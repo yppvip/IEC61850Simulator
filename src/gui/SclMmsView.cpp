@@ -1,6 +1,7 @@
 #include "SclMmsView.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
+#include "SclUnitButton.hpp"
 #include <QAbstractTableModel>
 #include <QClipboard>
 #include <QComboBox>
@@ -176,6 +177,12 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_source = new QPushButton(QStringLiteral("查看所选字段原文"), m_inspector); m_source->setObjectName("SclMmsSource");
     m_source->setEnabled(false); fieldActions->addWidget(m_fieldTitle, 1); fieldActions->addWidget(m_source);
     fieldsLayout->addLayout(fieldActions);
+    m_unitButton = new SclUnitButton(m_inspector); m_unitButton->setObjectName("SclMmsUnits");
+    fieldActions->insertWidget(1,m_unitButton);
+    connect(m_unitButton,&SclUnitButton::OpenEvidence,this,&SclMmsView::OpenEvidence);
+    connect(m_unitButton,&SclUnitButton::OpenTrace,this,[this](auto selection) {
+        if (const auto handler = m_fieldInteraction->TraceHandler()) handler(std::move(selection));
+    });
     SetupObjectEvidence(fieldsLayout);
     m_fields = new QTableView(m_inspector); m_fields->setObjectName("SclMmsFields");
     m_fieldModel = new SclMmsTableModel(this); m_fieldModel->headers = {QStringLiteral("字段"), QStringLiteral("完整值"), QStringLiteral("解释 / 来源")};
@@ -197,7 +204,8 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     ConnectSclReferenceMenu(fieldInteraction, [this](const QModelIndex& index) {
         if (!m_detail || index.row() >= int(m_detail->fields.size())) return SclReferenceMenuContext{};
         const auto& field = m_detail->fields[index.row()];
-        if (!field.present || field.value.isEmpty() || field.evidence.node == Scl::NoNode) return SclReferenceMenuContext{};
+        if (!field.present || (!field.key.startsWith("unit.") && (field.value.isEmpty() || field.evidence.node == Scl::NoNode)))
+            return SclReferenceMenuContext{};
         SclReferenceRequest request;
         request.anchor = SclReferenceAnchor::Field;
         request.mms = m_detail->request.key;
@@ -445,7 +453,15 @@ void SclMmsView::ApplyList() {
     default: break;
     }
     std::vector<QStringList> cells;
-    for (const auto& row : result->rows) { QStringList values; for (auto c : columns) values << row.cells.value(c); cells.push_back(std::move(values)); }
+    const bool showUnits = m_request.kind == SclMmsQueryKind::Signals || m_request.kind == SclMmsQueryKind::Addresses
+        || m_request.kind == SclMmsQueryKind::Attributes || m_request.kind == SclMmsQueryKind::Members
+        || m_request.kind == SclMmsQueryKind::AttributeReports || m_request.kind == SclMmsQueryKind::ReverseSignal;
+    if (showUnits) headers << QStringLiteral("单位");
+    for (const auto& row : result->rows) {
+        QStringList values; for (auto c : columns) values << row.cells.value(c);
+        if (showUnits) values << (row.units ? row.units->summary : QStringLiteral("无单位证据"));
+        cells.push_back(std::move(values));
+    }
     m_model->Reset(headers, std::move(cells));
     if (m_request.kind == SclMmsQueryKind::Addresses) { m_table->setColumnWidth(0, 140); m_table->setColumnWidth(1, 160); m_table->setColumnWidth(2, 300); m_table->setColumnWidth(3, 60); }
     const bool attributes = m_request.kind == SclMmsQueryKind::Attributes;
@@ -543,6 +559,10 @@ void SclMmsView::ApplyDetail() {
     std::vector<QStringList> rows;
     for (const auto& f : result->fields) rows.push_back({f.label, f.value, (!f.present ? f.key == "runtime" ? QStringLiteral("离线未获取 · ") : QStringLiteral("未声明 · ") : f.value.isEmpty() ? QStringLiteral("已声明空值 · ") : QString()) + f.explanation});
     m_fieldModel->Reset(m_fieldModel->headers, std::move(rows));
+    const auto snapshot = m_snapshot; const auto epoch = m_epoch; const auto key = *m_selected;
+    m_unitButton->Set(snapshot,result->units,m_fields,[this,snapshot,epoch,key,result] {
+        return m_snapshot == snapshot && m_epoch == epoch && m_selected && *m_selected == key && m_detail == result;
+    });
     int current = m_fieldModel->rowCount() ? 0 : -1;
     if (m_restore) for (int i = 0; i < int(result->fields.size()); ++i) if (result->fields[i].key == m_restore->field) current = i;
     if (current >= 0) m_fields->setCurrentIndex(m_fieldModel->index(current, 1));

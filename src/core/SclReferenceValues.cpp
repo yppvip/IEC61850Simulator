@@ -1,4 +1,5 @@
 #include "SclReferenceValues.hpp"
+#include "SclUnitPresentation.hpp"
 
 #include <QRegularExpression>
 #include <algorithm>
@@ -11,6 +12,10 @@ using Kind = SclReferenceValueKind;
 QString SclReferenceLabel(Kind kind)
 {
     switch (kind) {
+    case Kind::UnitCombined: return QStringLiteral("组合单位");
+    case Kind::UnitSiRaw: return QStringLiteral("SIUnit 文件原值");
+    case Kind::UnitMultiplierRaw: return QStringLiteral("multiplier 文件原值");
+    case Kind::UnitFormula: return QStringLiteral("完整单位组合式");
     case Kind::ObjectReference: return QStringLiteral("对象引用");
     case Kind::FunctionalConstraint: return QStringLiteral("功能约束");
     case Kind::MmsDomain: return QStringLiteral("MMS Domain");
@@ -53,7 +58,8 @@ QString SclReferenceLabel(Kind kind)
 bool CanTraceSclReference(Kind kind)
 {
     return kind == Kind::ObjectReference || kind == Kind::FunctionalConstraint || kind == Kind::MmsDomain
-        || kind == Kind::MmsItem || kind == Kind::TypeReference;
+        || kind == Kind::MmsItem || kind == Kind::TypeReference || kind == Kind::UnitCombined
+        || kind == Kind::UnitSiRaw || kind == Kind::UnitMultiplierRaw || kind == Kind::UnitFormula;
 }
 
 namespace
@@ -119,11 +125,13 @@ private:
 void Projection::Add(SclReferenceValue value, bool allowTrace)
 {
     checkpoint(task);
-    if (value.value.isEmpty()) return;
+    if (value.unit && (value.unit->document != snapshot.analysis.document || value.unit->sha256 != snapshot.analysis.sha256)) return;
+    if (value.value.isEmpty() && !value.unit) return;
     if (includeTrace && allowTrace && CanTraceSclReference(value.kind)) {
         const auto source = std::find_if(out.traceEntries.begin(), out.traceEntries.end(), [&](const auto& entry) {
             if (entry.kind != value.kind || entry.value != value.value || entry.evidence.node != value.evidence.node
                 || entry.evidence.attribute != value.evidence.attribute) return false;
+            if (entry.unit || value.unit) return entry.unit == value.unit;
             if (!entry.basis || !value.basis) return true;
             const auto& a = *entry.basis;
             const auto& b = *value.basis;
@@ -395,6 +403,11 @@ void Projection::Mms(const SclReferenceRequest& request)
 void Projection::Field(const SclReferenceRequest& request)
 {
     const auto& field = request.field;
+    if (field.key.startsWith("unit.")) {
+        for (const auto& value : request.prepared)
+            if (value.unit && value.unitField == field.key && value.value == field.value) Add(value);
+        return;
+    }
     const auto node = field.evidence.node;
     if (!field.present || field.value.isEmpty() || !Valid(node)) return;
     if (field.key.startsWith('@')) {
@@ -458,6 +471,25 @@ SclReferenceValues Projection::Run(const SclReferenceRequest& request)
     case SclReferenceAnchor::Mms: Mms(request); break;
     case SclReferenceAnchor::Field: Field(request); break;
     case SclReferenceAnchor::Hit: Hit(request.hit); break;
+    }
+    for (const auto& value : request.prepared) if (value.unit && request.anchor != SclReferenceAnchor::Field) Add(value);
+    if (request.anchor != SclReferenceAnchor::Field && std::none_of(out.entries.begin(),out.entries.end(),[](const auto& v) { return bool(v.unit); })) {
+        SclMmsRequest target; target.kind = SclMmsQueryKind::NodeEvidence; target.target = request.node;
+        if (request.anchor == SclReferenceAnchor::Mms) { target.kind = SclMmsQueryKind::ObjectEvidence; target.key = request.mms; }
+        else if (request.anchor == SclReferenceAnchor::Signal && request.record >= 0 && request.record < int(snapshot.tasks.catalog.instances.size())) {
+            target.kind = SclMmsQueryKind::ObjectEvidence;
+            const auto& instance = snapshot.tasks.catalog.instances[request.record];
+            target.key.kind = SclMmsRecordKind::Signal; target.key.record = request.record; target.key.node = instance.logicalNode;
+            target.key.field = snapshot.tasks.catalog.definitions[instance.definition].path;
+        }
+        const bool node = Valid(target.target) && (doc.nodes[target.target].name == "FCDA" || doc.nodes[target.target].name == "DOI"
+            || doc.nodes[target.target].name == "SDI" || doc.nodes[target.target].name == "DAI" || doc.nodes[target.target].name == "DO"
+            || doc.nodes[target.target].name == "SDO" || doc.nodes[target.target].name == "DA" || doc.nodes[target.target].name == "BDA");
+        if (node || target.kind == SclMmsQueryKind::ObjectEvidence) {
+            int budget = 100000;
+            const auto units = DescribeSclUnits(snapshot,target,task,budget);
+            if (units) for (const auto& value : units->references) Add(value);
+        }
     }
     if (request.input != NoNode) Node(request.input);
     if (request.control != NoNode)

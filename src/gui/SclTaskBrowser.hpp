@@ -43,6 +43,7 @@ public:
     bool IsPublicationPage() const;
     bool IsMmsPage() const { return m_page == SclTaskPages::Mms; }
     QString SignalPath() const;
+    std::shared_ptr<const SclUnitPresentation> Units() const { return IsSignalPage() ? m_detail.units : nullptr; }
     void LocateSignal();
     void OpenSignalEvidence(int index);
 
@@ -55,6 +56,9 @@ signals:
     void SignalSelectionChanged();
 
 private:
+    bool eventFilter(QObject*, QEvent*) override;
+    void ScheduleUnits();
+    void QueryVisibleUnits();
     void Schedule();
     void RunFilter();
     void SelectRow(const QModelIndex& row);
@@ -76,5 +80,8 @@ private:
     std::shared_ptr<Scl::TaskControl> m_query;
     std::shared_ptr<Scl::TaskControl> m_selection;
     QTimer m_delay;
+    QTimer m_unitDelay;
+    std::shared_ptr<Scl::TaskControl> m_unitControl;
+    bool m_unitRunning = false, m_unitPending = false;
 };
 }

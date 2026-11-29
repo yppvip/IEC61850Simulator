@@ -1,6 +1,7 @@
 #include "SclMmsView.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
+#include "SclUnitButton.hpp"
 #include <QGridLayout>
 #include <QLabel>
 #include <QMenu>
@@ -53,6 +54,7 @@ void SclMmsView::SetupObjectEvidence(QVBoxLayout* layout) {
 }
 
 void SclMmsView::ResetObjectEvidence() {
+    if (m_unitButton) m_unitButton->Clear();
     m_relations.Cancel(); m_relationRequest = 0; m_dataSets.reset();
     if (!m_objectSummary) return;
     m_objectSummary->clear();

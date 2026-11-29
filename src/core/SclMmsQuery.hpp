@@ -10,6 +10,8 @@
 
 namespace iec61850sim {
 struct SclSnapshot;
+struct SclUnitEvidence;
+struct SclUnitPresentation;
 
 // Lightweight indexes only: member data and descriptions stay shared in the
 // original snapshot. All integer record keys below are snapshot-local.
@@ -50,7 +52,8 @@ enum class SclReferenceValueKind { ObjectReference, FunctionalConstraint, MmsDom
     DataSetReference, ReportDefinition, ExpectedReportInstance, RawReportId, MmsDataSetList,
     ObjectPath, TypeIdentifier, DataSetDeclaration, ControlPath, SourceControlPath, CandidateControlPath,
     RawExtRef, RawReference, CandidatePath, InternalAddress, AppId, SmvId, NumericAppId, MacAddress,
-    VlanId, VlanPriority, NetworkAddress, EndpointPath, IedName, AccessPointName, HitValue };
+    VlanId, VlanPriority, NetworkAddress, EndpointPath, IedName, AccessPointName, HitValue,
+    UnitCombined, UnitSiRaw, UnitMultiplierRaw, UnitFormula };
 
 struct SclReferenceBasis {
     SclMmsScope scope;
@@ -73,6 +76,8 @@ struct SclReferenceValue {
     Scl::MmsEvidence evidence;
     Scl::MmsValueState origin = Scl::MmsValueState::Derived;
     std::shared_ptr<const SclReferenceBasis> basis;
+    std::shared_ptr<const SclUnitEvidence> unit;
+    QString unitField; // Same-snapshot detail field identity; equal text is not equal provenance.
 };
 
 struct SclMmsKey {
@@ -118,6 +123,7 @@ struct SclMmsRow {
     std::vector<SclReferenceValue> references;
     std::optional<SclDescription> description;
     std::shared_ptr<const SclDataSetRelation> dataSetRelation;
+    std::shared_ptr<const SclUnitPresentation> units;
 };
 enum class SclCheckInputKind { ObjectReference, MmsItem };
 enum class SclCheckState { Supported, Unsupported, ContextRequired, Uncertain, Rejected };
@@ -189,6 +195,7 @@ struct SclMmsResult {
     std::vector<SclMmsDetailField> fields;
     std::vector<SclReferenceValue> references; // Full values for the requested detail key.
     std::shared_ptr<const SclObjectEvidence> objectEvidence;
+    std::shared_ptr<const SclUnitPresentation> units;
     SclDataSetCoverage dataSetCoverage;
     std::shared_ptr<const SclOfflineCheck> check;
 };

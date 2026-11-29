@@ -1,4 +1,6 @@
 #include "SclWorkspace.hpp"
+#include "SclUnitPresentation.hpp"
+#include "SclReferenceMenu.hpp"
 #include <QCheckBox>
 #include <QStackedWidget>
 #include <QTabWidget>
@@ -18,6 +20,7 @@ void SclWorkspace::QueryAdvancedEvidence()
     m_advancedEvidence->SetContext(m_snapshot,scope);
     SclMmsRequest request; request.kind = SclMmsQueryKind::NodeEvidence; request.target = m_selected;
     request.identityDocument = m_snapshot->analysis.document;
+    request.presentation = true;
     m_advancedEvidenceId = m_advancedEvidence->Query(request);
 }
 
@@ -31,6 +34,18 @@ void SclWorkspace::ApplyAdvancedEvidence()
     const auto field = [&html](const QString& label, const QString& value) {
         html += QStringLiteral("<p><b>%1</b>：%2</p>").arg(label.toHtmlEscaped(),value.toHtmlEscaped());
     };
+    if (result->units) {
+        field(QStringLiteral("单位"),result->units->summary); field(QStringLiteral("单位证据边界"),result->units->status);
+        html += QStringLiteral("<p><a href='scl-unit://request-%1/0'>查看单位组成关系（完整值与原文）</a></p>").arg(m_advancedEvidenceId);
+        int remaining = 32;
+        for (const auto& f : result->units->fields) {
+            if (--remaining < 0) break;
+            field(f.label,f.present ? f.value.left(512) : QStringLiteral("未声明"));
+            if (f.evidence.node != Scl::NoNode)
+                html += QStringLiteral("<p><a href='scl-evidence://request-%1/%2'>%3 · %4</a></p>")
+                    .arg(m_advancedEvidenceId).arg(f.evidence.node).arg(f.label.toHtmlEscaped(),f.explanation.toHtmlEscaped());
+        }
+    }
     if (const auto e = result->objectEvidence) {
         field(QStringLiteral("解析状态"),SclMmsStateText(e->state));
         field(QStringLiteral("DO / SDO 路径"),e->objectPath);

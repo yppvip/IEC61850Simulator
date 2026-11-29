@@ -1,5 +1,6 @@
 #include "SclHierarchyQuery.hpp"
 #include "SclAnalysisService.hpp"
+#include "SclUnitPresentation.hpp"
 #include <QElapsedTimer>
 
 #include <QFutureWatcher>
@@ -69,6 +70,7 @@ public:
         m_result.hasMore = m_request.kind != SclHierarchyKind::Summary
             && m_result.total - m_result.offset > int(m_page.size());
         m_result.rows.reserve(m_page.size());
+        m_unitRemaining = std::max(0,m_request.workLimit-m_work);
         for (const auto& entry : m_page)
         {
             checkpoint(m_task);
@@ -286,7 +288,7 @@ private:
         }
     }
 
-    SclHierarchyRow Project(const Entry& entry) const
+    SclHierarchyRow Project(const Entry& entry)
     {
         SclHierarchyRow row;
         row.kind = entry.kind;
@@ -309,7 +311,7 @@ private:
         return row;
     }
 
-    SclHierarchyMember ProjectMember(const Entry& entry, int& reference) const
+    SclHierarchyMember ProjectMember(const Entry& entry, int& reference)
     {
         const auto node = entry.node;
         SclHierarchyMember member;
@@ -343,6 +345,10 @@ private:
             if (meta->declaration != NoNode) member.basicType = Attr(meta->declaration,"bType");
             member.level = SclMemberLevel(m_doc,meta->declaration);
         } else member.level = QStringLiteral("尚未确定（结构索引未覆盖）");
+        SclMmsRequest unitTarget; unitTarget.kind = SclMmsQueryKind::NodeEvidence;
+        unitTarget.target = node; unitTarget.scope = {m_request.scope.ied,m_request.scope.accessPoint,m_request.scope.server};
+        const auto units = DescribeSclUnits(m_snapshot,unitTarget,m_task,m_unitRemaining);
+        member.unit = units ? units->summary : QStringLiteral("无单位证据");
         return member;
     }
 
@@ -354,6 +360,7 @@ private:
     std::vector<Entry> m_page;
     std::vector<SortEntry> m_sorted;
     int m_work = 0;
+    int m_unitRemaining = 0;
 };
 } // namespace
 

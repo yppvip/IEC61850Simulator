@@ -1,4 +1,5 @@
 #include "SclReferenceTrace.hpp"
+#include "SclUnitPresentation.hpp"
 
 #include <algorithm>
 
@@ -525,6 +526,9 @@ SclReferenceTrace Projection::Run(const SclTraceNode& branch)
 SclReferenceTrace TraceSclReference(const SclSnapshot& snapshot, const SclReferenceValue& value,
     const SclTraceNode& branch, Scl::TaskControl* task)
 {
+    if (value.unit || value.kind == Kind::UnitCombined || value.kind == Kind::UnitSiRaw
+        || value.kind == Kind::UnitMultiplierRaw || value.kind == Kind::UnitFormula)
+        return branch.branch == SclTraceBranch::Root ? TraceSclUnit(snapshot,value,task) : SclReferenceTrace{branch};
     return Projection(snapshot, value, task).Run(branch);
 }
 }

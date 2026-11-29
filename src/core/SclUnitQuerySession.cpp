@@ -1,5 +1,6 @@
 #include "SclUnitQuerySession.hpp"
 #include "SclAnalysisService.hpp"
+#include "SclUnitPresentation.hpp"
 #include <QElapsedTimer>
 #include <QSet>
 #include <QtConcurrent/QtConcurrentRun>
@@ -11,7 +12,7 @@ namespace {
 struct Limited {};
 class UnitQuery {
 public:
-    UnitQuery(SclUnitResult& output, TaskControl* control) : out(output), s(*output.snapshot), task(control) {}
+    UnitQuery(const SclSnapshot& snapshot, SclUnitResult& output, TaskControl* control) : out(output), s(snapshot), task(control) {}
     void Run();
 private:
     SclUnitResult& out;
@@ -129,14 +130,24 @@ void UnitQuery::Run()
 
 SclUnitResult QuerySclUnits(std::shared_ptr<const SclSnapshot> snapshot, SclUnitRequest request, TaskControl* task)
 {
+    if (!snapshot) {
+        SclUnitResult out; out.request = std::move(request); out.limited = true;
+        out.limitation = QStringLiteral("没有文档快照。"); return out;
+    }
+    auto result = QuerySclUnits(*snapshot,std::move(request),task);
+    result.snapshot = std::move(snapshot); return result;
+}
+
+SclUnitResult QuerySclUnits(const SclSnapshot& snapshot, SclUnitRequest request, TaskControl* task)
+{
     checkpoint(task);
     request.offset = std::clamp(request.offset,0,1000000);
     request.pageSize = std::clamp(request.pageSize,1,200);
     request.workLimit = std::clamp(request.workLimit,1,100000);
-    SclUnitResult out; out.snapshot = std::move(snapshot); out.request = std::move(request);
+    SclUnitResult out; out.request = std::move(request);
     QElapsedTimer timer; timer.start();
-    if (out.snapshot) UnitQuery(out,task).Run();
-    else { out.limited = true; out.limitation = QStringLiteral("没有文档快照。"); }
+    UnitQuery(snapshot,out,task).Run();
+    out.presentation = PresentSclUnits(snapshot,out.rows,out.limited,out.limitation,task);
     out.workerUs = timer.nsecsElapsed()/1000;
     checkpoint(task); return out;
 }

@@ -1,4 +1,5 @@
 #include "SclReferenceTraceView.hpp"
+#include "SclUnitEvidence.hpp"
 #include "SclReferenceMenu.hpp"
 
 #include <QComboBox>
@@ -375,6 +376,10 @@ void SclReferenceTraceView::PopulateChooser()
     const auto& doc = *m_location->selection->snapshot->analysis.document;
     for (const auto& value : m_location->selection->values) {
         auto display = value.value;
+        if (value.unit) display = SclReferenceLabel(value.kind) + " · "
+            + (value.value.isEmpty() ? QStringLiteral("（空值）") : value.value.left(128))
+            + " · " + value.unit->objectPath + (value.unit->attributePath.isEmpty() ? QString() : '.'+value.unit->attributePath)
+            + (value.unit->arrayIndex >= 0 ? QStringLiteral(" [%1]").arg(value.unit->arrayIndex) : QString());
         if (value.basis) {
             for (const auto node : {value.basis->scope.ied, value.basis->scope.accessPoint}) {
                 if (node < 0 || node >= int(doc.nodes.size())) continue;

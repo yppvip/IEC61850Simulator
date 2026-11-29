@@ -1,4 +1,5 @@
 #include "SclMmsQuery.hpp"
+#include "SclUnitPresentation.hpp"
 #include "SclAnalysisService.hpp"
 #include <QtConcurrentRun>
 #include <QSet>
@@ -1526,6 +1527,12 @@ SclMmsResult QuerySclMms(const SclSnapshot& s, const SclMmsRequest& request, Tas
     for (auto& row : result.rows)
         row.references = ProjectSclMmsReferences(s, row, task);
     if (request.presentation && request.kind != SclMmsQueryKind::Detail) PresentSclMms(s, result, task);
+    if (request.presentation && request.kind == SclMmsQueryKind::NodeEvidence && result.objectEvidence) {
+        int budget = std::max(0,std::clamp(request.workLimit,1,100000)-result.workUsed);
+        const int initialBudget = budget;
+        result.units = DescribeSclUnits(s,request,task,budget);
+        result.workUsed += initialBudget-budget;
+    }
     if (result.check) {
         auto check = std::make_shared<SclOfflineCheck>(*result.check); check->elapsedUs = timer.nsecsElapsed()/1000;
         result.check = std::move(check);

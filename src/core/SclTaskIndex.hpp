@@ -9,6 +9,7 @@ namespace iec61850sim
 {
 struct SclBrowseIndex;
 struct SclSnapshot;
+struct SclUnitPresentation;
 
 enum class SclTaskKind { Signal, Input, Goose, GooseInput, Sv, SvInput, Finding };
 
@@ -27,6 +28,7 @@ struct SclTaskDetail
     std::vector<Descriptions> descriptions;
     QStringList signalFields;
     QStringList signalUsage;
+    std::shared_ptr<const SclUnitPresentation> units;
 };
 
 struct SclTaskIndex

@@ -1,5 +1,6 @@
 #include "SclAnalysisService.hpp"
 #include "SclConnections.hpp"
+#include "SclUnitPresentation.hpp"
 #include <algorithm>
 #include <QSet>
 
@@ -119,21 +120,16 @@ SclTaskDetail DescribeSclTaskRow(const SclSnapshot& snapshot, SclTaskRow row, Sc
             else
                 lines << QStringLiteral("类型声明了 CO/Oper。实例 ctlModel 未确认，遥控分类证据不足。");
         }
-        if (definition.capabilities & Scl::Measurement)
-        {
-            const auto declaration = UniqueChild(doc, definition.type, QStringLiteral("DA"), QStringLiteral("units"), task);
-            const auto unitType = MemberType(snapshot.analysis, declaration);
-            const auto unitDeclaration = UniqueChild(doc, unitType, QStringLiteral("BDA"), QStringLiteral("SIUnit"), task);
-            const auto units = UniqueChild(doc, object, QStringLiteral("SDI"), QStringLiteral("units"), task);
-            const auto unit = UniqueChild(doc, units, QStringLiteral("DAI"), QStringLiteral("SIUnit"), task);
-            const auto value = UniqueChild(doc, unit, QStringLiteral("Val"), {}, task);
-            if (unitDeclaration != NoNode && value != NoNode)
-            {
-                field(QStringLiteral("单位 SIUnit 原值"), doc.nodes[value].text.left(512));
-                evidence(QStringLiteral("单位原文"), value);
+        SclMmsRequest unitTarget; unitTarget.kind = SclMmsQueryKind::ObjectEvidence;
+        unitTarget.key.kind = SclMmsRecordKind::Signal; unitTarget.key.record = row.index;
+        unitTarget.key.node = instance.logicalNode; unitTarget.key.field = definition.path;
+        int unitBudget = 100000; detail.units = DescribeSclUnits(snapshot,unitTarget,task,unitBudget);
+        if (detail.units) {
+            field(QStringLiteral("单位"),detail.units->summary);
+            for (const auto& f : detail.units->fields) {
+                detail.signalFields << f.label + "  " + (f.present ? f.value : QStringLiteral("未声明")) + " · " + f.explanation;
+                evidence(f.label + " · " + f.explanation,f.evidence.node);
             }
-            else
-                lines << QStringLiteral("单位没有可确认的实例声明。");
         }
         if (definition.hasUnexpandedArray)
             lines << QStringLiteral("数组元素未展开，本行代表模板路径。");

@@ -32,10 +32,34 @@ def native(folder):
             "advancedTiming": "not collected by the frozen probe; functional assertions only"}
 
 
+def unit_ui(folder):
+    batch = json.loads((folder / "batch.json").read_text(encoding="utf-8-sig"))
+    records = []
+    for path in sorted(folder.glob("scale-*-round-??.log")):
+        content = path.read_text(encoding="utf-8")
+        if "0 failed" not in content or "FAIL!" in content:
+            raise ValueError(f"Incomplete unit UI log: {path}")
+        records.extend(json.loads(m) for m in re.findall(r"(\{[^\r\n]+\})", content) if '"detailVisibleUs"' in m)
+    if len(records) != batch["Rounds"] * len(batch["Scales"]) * 2:
+        raise ValueError(f"Expected both window sizes for every unit UI run: {folder}")
+    groups = {}
+    for record in records:
+        if batch["ScdSha256"] and record["sha256"].lower() != batch["ScdSha256"].lower():
+            raise ValueError("Unit UI source fingerprint mismatch")
+        key = (record["local"], record["scale"], record["windowWidth"], record["windowHeight"])
+        groups.setdefault(key, []).append(record)
+    return {"batch": str(folder), "binarySha256": batch["ExecutableSha256"], "cases": [
+        {"local": key[0], "scale": key[1], "width": key[2], "height": key[3], "sha256": rows[0]["sha256"],
+         **{name: stats([r[name] for r in rows]) for name in
+            ("detailVisibleUs", "graphVisibleUs", "returnVisibleUs", "summaryVisibleUs")}}
+        for key, rows in groups.items()]}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--native", type=Path, required=True)
     parser.add_argument("--units", type=Path)
+    parser.add_argument("--unit-ui", type=Path, nargs="+")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
@@ -58,5 +82,7 @@ if __name__ == "__main__":
             raise ValueError("Expected ten matching completed unit probes")
         result["units"] = {"workerUs": stats([e["workerUs"] for e in units]),
                            "workUsed": stats([e["workUsed"] for e in units])}
+    if args.unit_ui:
+        result["unitUi"] = [unit_ui(folder) for folder in args.unit_ui]
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=True, indent=2))

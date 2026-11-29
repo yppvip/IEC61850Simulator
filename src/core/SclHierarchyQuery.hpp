@@ -51,6 +51,7 @@ struct SclHierarchyMember
     int arrayIndex = -1;
     SclDescription description;
     QString objectPath, attributePath, cdc, objectType, basicType, level;
+    QString unit;
 };
 
 struct SclHierarchyRow

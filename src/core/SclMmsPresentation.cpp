@@ -1,5 +1,6 @@
 #include "SclAnalysisService.hpp"
 #include "SclMmsQuery.hpp"
+#include "SclUnitPresentation.hpp"
 #include <algorithm>
 
 namespace iec61850sim {
@@ -213,6 +214,8 @@ std::vector<SclReferenceValue> ProjectSclMmsReferences(const SclSnapshot& s, con
 }
 
 void PresentSclMms(const SclSnapshot& s, SclMmsResult& result, TaskControl* task) {
+    int unitBudget = std::max(0,std::clamp(result.request.workLimit,1,100000)-result.workUsed);
+    const int initialUnitBudget = unitBudget;
     for (auto& row : result.rows) {
         checkpoint(task);
         QString name, desc, type, parent;
@@ -334,6 +337,10 @@ void PresentSclMms(const SclSnapshot& s, SclMmsResult& result, TaskControl* task
             << (member ? rawDa.isNull() ? QStringLiteral("未声明") : rawDa.isEmpty() ? QStringLiteral("已声明空值") : rawDa : QString())
             << (member ? QString::number(row.key.ordinal) : QString())
             << (source.precision == SclEvidencePrecision::OpeningTag ? QStringLiteral("标签起始行 %1").arg(source.location.line) : QStringLiteral("无可信位置"));
+        SclMmsRequest unitTarget; unitTarget.kind = SclMmsQueryKind::ObjectEvidence; unitTarget.key = row.key;
+        unitTarget.scope = row.addressScope; unitTarget.report = row.report;
+        row.units = DescribeSclUnits(s,unitTarget,task,unitBudget);
+        if (row.units) row.references.insert(row.references.end(),row.units->references.begin(),row.units->references.end());
         QStringList users;
         if (row.dataSetRelation) {
             const auto& relation = *row.dataSetRelation;
@@ -352,6 +359,7 @@ void PresentSclMms(const SclSnapshot& s, SclMmsResult& result, TaskControl* task
         }
         row.cells << users.join('\n');
     }
+    result.workUsed += initialUnitBudget-unitBudget;
 }
 
 SclMmsResult DescribeSclMms(const SclSnapshot& s, const SclMmsRequest& request, TaskControl* task) {
@@ -538,6 +546,7 @@ SclMmsResult DescribeSclMms(const SclSnapshot& s, const SclMmsRequest& request, 
         auto query = request; query.kind = SclMmsQueryKind::ObjectEvidence;
         query.presentation = false; query.identityDocument = s.analysis.document;
         const auto evidence = QuerySclMms(s,query,task);
+        out.workUsed = evidence.workUsed;
         out.objectEvidence = evidence.objectEvidence;
         if (evidence.limited) { out.limited = true; out.limitation += evidence.limitation; }
         if (out.objectEvidence) {
@@ -567,6 +576,20 @@ SclMmsResult DescribeSclMms(const SclSnapshot& s, const SclMmsRequest& request, 
             }
         }
     }
+    if (out.objectEvidence) {
+        auto unitTarget = request; unitTarget.kind = SclMmsQueryKind::ObjectEvidence; unitTarget.key = key;
+        int budget = std::max(0,std::clamp(request.workLimit,1,100000)-out.workUsed);
+        const int initialBudget = budget;
+        out.units = DescribeSclUnits(s,unitTarget,task,budget);
+        out.workUsed += initialBudget-budget;
+        if (out.units) {
+            const auto count = std::min(out.units->fields.size(),size_t(std::max(0,256-int(out.fields.size()))));
+            out.fields.insert(out.fields.end(),out.units->fields.begin(),out.units->fields.begin()+count);
+            if (count < out.units->fields.size()) {
+                out.limited = true; out.limitation += QStringLiteral(" 单位字段达到详情 256 行上限；完整单位入口另有有界预览。");
+            }
+        }
+    }
     for (auto& f : out.fields) {
         checkpoint(task);
         const auto source = SclEvidenceAt(s,f.evidence.node,f.evidence.attribute);
@@ -575,6 +598,7 @@ SclMmsResult DescribeSclMms(const SclSnapshot& s, const SclMmsRequest& request, 
     }
     if (key.kind != SclMmsRecordKind::Address || referenceRow.key.declaration != NoNode)
         out.references = ProjectSclMmsReferences(s, referenceRow, task, true);
+    if (out.units) out.references.insert(out.references.end(),out.units->references.begin(),out.units->references.end());
     out.total = int(out.fields.size()); return out;
 }
 }

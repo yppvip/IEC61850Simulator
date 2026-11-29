@@ -15,6 +15,7 @@ namespace
 {
 QString Preview(QString value)
 {
+    if (value.isEmpty()) return QStringLiteral("（空值）");
     value.replace("\r\n", QStringLiteral(" ↵ "));
     value.replace('\n', QStringLiteral(" ↵ "));
     value.replace('\r', QStringLiteral(" ↵ "));

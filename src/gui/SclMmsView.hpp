@@ -12,6 +12,7 @@ class QVBoxLayout;
 namespace iec61850sim {
 class SclMmsTableModel;
 class SclTableInteraction;
+class SclUnitButton;
 class SclMmsView final : public QWidget {
     Q_OBJECT
 public:
@@ -114,6 +115,7 @@ private:
     QToolButton* m_objectCompact = nullptr;
     QVBoxLayout* m_evidenceLayout = nullptr;
     QHBoxLayout* m_fieldActions = nullptr;
+    SclUnitButton* m_unitButton = nullptr;
     QToolButton *m_dataSetSource = nullptr, *m_instanceSource = nullptr, *m_typeSource = nullptr, *m_composition = nullptr;
     SclTableInteraction *m_tableInteraction = nullptr, *m_fieldInteraction = nullptr;
     QTimer m_delay;

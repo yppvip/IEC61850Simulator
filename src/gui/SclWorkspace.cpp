@@ -2,6 +2,7 @@
 #include "SclTableInteraction.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclReferenceTraceView.hpp"
+#include "SclUnitButton.hpp"
 #include "SclOfflineCheckView.hpp"
 #include "SclTiming.hpp"
 #include "SclTopology.hpp"
@@ -1220,13 +1221,20 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_properties->setReadOnly(true);
     m_properties->setOpenLinks(false);
     connect(m_properties, &QTextBrowser::anchorClicked, this, [this](const QUrl& link) {
-        if (link.scheme() == "scl-evidence" || link.scheme() == "scl-attributes") {
+        if (link.scheme() == "scl-evidence" || link.scheme() == "scl-attributes" || link.scheme() == "scl-unit") {
             const auto result = m_advancedEvidence->result();
             if (!result || !m_snapshot || result->document != m_snapshot->analysis.document
                 || result->requestId != m_advancedEvidenceId || result->request.target != m_selected
                 || link.host() != QStringLiteral("request-%1").arg(m_advancedEvidenceId) || m_tableModes->currentIndex() != 0) return;
             bool valid = false; const auto target = link.path().mid(1).toInt(&valid);
             if (!valid) return;
+            if (link.scheme() == "scl-unit") {
+                if (!result->units) return;
+                auto selection = std::make_shared<SclReferenceTraceSelection>(); selection->snapshot = m_snapshot;
+                selection->values = result->units->references; selection->sourceView = m_tree; selection->limited = result->units->limited;
+                if (!selection->values.empty()) OpenReferenceTrace(std::move(selection));
+                return;
+            }
             if (link.scheme() == "scl-attributes") OpenMmsAttributeTarget(target);
             else { RememberView(); m_inspectorDock->toggleView(true); Select(target,false,-1,true,true); }
             return;
@@ -1384,6 +1392,12 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     signalActions->addWidget(m_signalTitle, 1);
     signalActions->addWidget(m_locateSignal);
     signalActions->addWidget(copySignal);
+    auto* signalUnits = new SclUnitButton(m_signalInspector); signalUnits->setObjectName("SclSignalUnits");
+    signalActions->addWidget(signalUnits);
+    connect(signalUnits,&SclUnitButton::OpenTrace,this,&SclWorkspace::OpenReferenceTrace);
+    connect(signalUnits,&SclUnitButton::OpenEvidence,this,[this](int node,const QString& label) {
+        RememberView(); Select(node,false,-1,true); m_signalEvidence = label; RefreshSourcePreview(); RememberView();
+    });
     signalLayout->addLayout(signalActions);
     auto* signalDetail = new QTextBrowser(m_signalInspector);
     signalDetail->setObjectName("SclSignalInspector");
@@ -1450,7 +1464,12 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             m_taskBrowser->OpenSignalEvidence(index);
     });
     connect(m_taskBrowser, &SclTaskBrowser::SignalDetailChanged, this,
-        [this, signalDetail, copySignal, returnSignal](const QString& path, const QString& html) {
+        [this, signalDetail, copySignal, returnSignal,signalUnits](const QString& path, const QString& html) {
+        const auto snapshot = m_snapshot; const auto units = m_taskBrowser->Units();
+        signalUnits->Set(snapshot,units,m_taskBrowser->View()->Table(),[this,snapshot,units] {
+            return m_snapshot == snapshot && m_taskBrowser->Units() == units && m_taskBrowser->IsSignalPage()
+                && m_tableModes->currentIndex() == 1;
+        });
         m_signalTitle->setText(path.isEmpty() ? QStringLiteral("请选择一个信号") : QStringLiteral("所选信号 · ") + path);
         m_locateSignal->setEnabled(!path.isEmpty());
         copySignal->setEnabled(!path.isEmpty());
@@ -2192,11 +2211,16 @@ void SclWorkspace::PushTaskHistory()
 
 void SclWorkspace::BalanceMmsPanels()
 {
-    if (m_closing || window()->height() >= 650 || !isVisible() || !m_snapshot || m_tableModes->currentIndex() != 1
+    if (m_closing || !isVisible() || !m_snapshot || m_tableModes->currentIndex() != 1
         || !m_taskBrowser->IsMmsPage() || m_inspectorDock->isClosed()) return;
     auto* view = m_taskBrowser->View()->MmsView();
     const bool source = m_inspector->currentIndex() == 2 && m_source->isVisible();
     if (!view->Table()->isVisible() || (!source && !view->Fields()->isVisible())) return;
+    // A scaled desktop can constrain a nominally normal window while leaving
+    // the inspector with only its header. Use the actual viewport as evidence.
+    auto* detail = source ? static_cast<QAbstractScrollArea*>(m_source) : view->Fields();
+    if (window()->height() >= 650 && detail->viewport()->height() >= detail->fontMetrics().height()+2
+        && view->Table()->viewport()->height() >= view->Table()->fontMetrics().height()+2) return;
     auto* area = m_tableDock->dockAreaWidget();
     if (!area || !m_inspectorDock->dockAreaWidget() || area->parentWidget() != m_inspectorDock->dockAreaWidget()->parentWidget()) return;
     auto* splitter = qobject_cast<QSplitter*>(area->parentWidget());

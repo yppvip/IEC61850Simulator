@@ -73,7 +73,7 @@ public:
         return index.internalId() ? Root(NodeId(index.internalId() - 1)) : QModelIndex{};
     }
 
-    int columnCount(const QModelIndex& = {}) const override { return 12; }
+    int columnCount(const QModelIndex& = {}) const override { return 13; }
 
     int rowCount(const QModelIndex& parent = {}) const override
     {
@@ -90,7 +90,7 @@ public:
     {
         static const QStringList headers{tr("名称 / 成员序号"), tr("所属位置 / 声明范围"), tr("类别 / FC"),
             tr("状态 / 数量"), tr("描述"), tr("原始 doName"), tr("原始 daName"), tr("DO / SDO 路径"),
-            tr("DA / BDA 路径"), tr("所属对象 CDC"), tr("DOType / 基本类型"), tr("成员层级 / 覆盖")};
+            tr("DA / BDA 路径"), tr("所属对象 CDC"), tr("DOType / 基本类型"), tr("成员层级 / 覆盖"),tr("单位")};
         return role == Qt::DisplayRole && orientation == Qt::Horizontal ? QVariant(headers.value(section)) : QVariant{};
     }
 
@@ -151,6 +151,7 @@ public:
             case 9: value = member.cdc; break;
             case 10: value = member.objectType + (member.basicType.isEmpty() ? QString() : " / " + member.basicType); break;
             case 11: value = member.level; break;
+            case 12: value = member.unit; break;
             }
         }
         if (role == Qt::DisplayRole && value.size() > SclTableInteraction::PreviewLimit)

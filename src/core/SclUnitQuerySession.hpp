@@ -19,10 +19,13 @@ struct SclUnitResult {
     int total = 0, workUsed = 0; // Observed lower bound when limited.
     bool limited = false, hasMore = false;
     QString limitation;
+    std::shared_ptr<const SclUnitPresentation> presentation;
 };
 
 // Worker-only, no I/O. Resolves targets through existing evidence/type indexes.
 SclUnitResult QuerySclUnits(std::shared_ptr<const SclSnapshot>, SclUnitRequest, Scl::TaskControl*);
+// Synchronous worker composition. Result does not own a snapshot; caller retains it.
+SclUnitResult QuerySclUnits(const SclSnapshot&, SclUnitRequest, Scl::TaskControl*);
 
 // Separate instances for list/selection/evidence/impact consumers. One worker
 // and one latest pending request; callers Cancel on hide and clear context on close.

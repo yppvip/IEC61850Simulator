@@ -47,6 +47,7 @@ target_link_libraries(SclAnalysis PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 
 add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAnalysisService.hpp
     src/core/SclUnitEvidence.cpp src/core/SclUnitEvidence.hpp
+    src/core/SclUnitPresentation.cpp src/core/SclUnitPresentation.hpp
     src/core/SclUnitQuerySession.cpp src/core/SclUnitQuerySession.hpp
     src/core/SclHierarchyQuery.cpp src/core/SclHierarchyQuery.hpp
     src/core/SclMmsQuery.cpp src/core/SclMmsQuery.hpp
@@ -80,6 +81,7 @@ add_subdirectory(third_party/Qt-Advanced-Docking-System-5.0.0)
 
 set(AppTarget IEC61850Simulator)
 set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMmsNavigation.cpp
+    src/gui/SclUnitButton.cpp src/gui/SclUnitButton.hpp
     src/gui/SclMmsEvidence.cpp
     src/gui/SclReferenceMenu.cpp src/gui/SclReferenceMenu.hpp)
 add_executable(${AppTarget}
@@ -195,6 +197,7 @@ install(FILES config/Redis.json DESTINATION ${CMAKE_INSTALL_BINDIR}/config)
 install(FILES third_party/hiredis-1.3.0/COPYING DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/hiredis)
 
 option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction prototype" OFF)
+option(IEC61850_BUILD_SCL_EDIT_PROTOTYPE "Build the isolated T11.3 SCL unit edit prototype" OFF)
 include(CTest)
 if(BUILD_TESTING)
     add_executable(SclUnitEvidenceTest tests/unit/SclUnitEvidenceTest.cpp)
@@ -307,6 +310,8 @@ if(BUILD_TESTING)
         add_test(NAME SclObjectEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10EvidenceWorkflow -o -,txt)
         add_test(NAME SclAdvancedEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10AdvancedWorkflow -o -,txt)
         add_test(NAME SclOfflineCheckWorkflow COMMAND MainWindowBaselineTest SclTask10OfflineWorkflow -o -,txt)
+        add_test(NAME SclUnitWorkflow COMMAND MainWindowBaselineTest SclTask11UnitWorkflow -o -,txt)
+        set_tests_properties(SclUnitWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclOfflineCheckWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         set_tests_properties(SclAdvancedEvidenceWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclObjectEvidenceWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
@@ -352,4 +357,7 @@ endif()
 
 if(IEC61850_BUILD_MMS_PROTOTYPE)
     add_subdirectory(tests/prototypes)
+endif()
+if(IEC61850_BUILD_SCL_EDIT_PROTOTYPE)
+    add_subdirectory(tests/prototypes/scl_edit)
 endif()

@@ -1,5 +1,7 @@
 #include "SclAnalysisService.hpp"
 #include "SclUnitQuerySession.hpp"
+#include "SclUnitPresentation.hpp"
+#include "SclReferenceTrace.hpp"
 #include <QtTest>
 #include <QFile>
 #include <QJsonDocument>
@@ -67,6 +69,56 @@ SclUnitEvidence One(std::shared_ptr<const SclSnapshot> s, const QString& object,
 class SclUnitEvidenceTest : public QObject {
     Q_OBJECT
 private slots:
+    void PresentationCopyAndSourceIdentity()
+    {
+        const auto s = Snapshot();
+        auto query = QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.mag.f"),nullptr);
+        QVERIFY(query.presentation); QCOMPARE(query.presentation->summary,QStringLiteral("kV"));
+        const auto& p = *query.presentation;
+        QCOMPARE(p.references.size(),size_t(4));
+        const auto stalePresentation = PresentSclUnits(*Snapshot(),query.rows,false,{},nullptr);
+        QVERIFY(stalePresentation->limited && stalePresentation->references.empty() && stalePresentation->fields.empty());
+        QVERIFY(stalePresentation->summary != p.summary);
+        for (const auto& ref : p.references) {
+            if (ref.kind == SclReferenceValueKind::UnitSiRaw || ref.kind == SclReferenceValueKind::UnitMultiplierRaw)
+                QCOMPARE(ref.origin,MmsValueState::Explicit);
+            const auto trace = TraceSclUnit(*s,ref,nullptr);
+            QVERIFY(!trace.limited); QCOMPARE(trace.node.value,ref.value);
+            QVERIFY(!trace.children.empty());
+            bool anchored = false;
+            for (const auto& child : trace.children) if (child.source != NoNode) {
+                QCOMPARE(child.location.line,s->analysis.document->nodes[child.source].source.line);
+                QVERIFY(child.location.line > 0); anchored = true;
+            }
+            QVERIFY(anchored);
+            SclReferenceRequest r; r.anchor = SclReferenceAnchor::Field; r.prepared = p.references;
+            for (const auto& field : p.fields) if (field.key == ref.unitField) r.field = field;
+            const auto values = CollectSclReferences(*s,r,nullptr,true);
+            QCOMPARE(values.entries.size(),size_t(1)); QCOMPARE(values.entries.front().kind,ref.kind);
+            QCOMPARE(values.entries.front().value,ref.value);
+            auto stale = Snapshot(); QVERIFY(TraceSclUnit(*stale,ref,nullptr).limited);
+            auto forged = ref; forged.value += "changed"; QVERIFY(TraceSclUnit(*s,forged,nullptr).limited);
+        }
+        auto empty = QuerySclUnits(s,Target(*s,"Dimensionless","mag.f"),nullptr);
+        int emptyRaw = 0;
+        for (const auto& ref : empty.presentation->references) if (ref.value.isEmpty()) {
+            ++emptyRaw;
+            SclReferenceRequest r; r.anchor = SclReferenceAnchor::Field; r.prepared = empty.presentation->references;
+            for (const auto& field : empty.presentation->fields) if (field.key == ref.unitField) r.field = field;
+            const auto values = CollectSclReferences(*s,r,nullptr,true);
+            QCOMPARE(values.entries.size(),size_t(1)); QCOMPARE(values.entries.front().kind,ref.kind);
+        }
+        QCOMPARE(emptyRaw,2); // Two empty strings retain different SIUnit / multiplier provenance.
+        auto defaults = QuerySclUnits(s,Target(*s,"NoDataSet","mag.f"),nullptr);
+        QVERIFY(std::none_of(defaults.presentation->references.begin(),defaults.presentation->references.end(),
+            [](const auto& ref) { return ref.kind == SclReferenceValueKind::UnitMultiplierRaw; }));
+        auto limited = Target(*s,"PhV.phsA"); limited.workLimit = 1;
+        QCOMPARE(QuerySclUnits(s,limited,nullptr).presentation->summary,QStringLiteral("单位查询受限"));
+        auto angle = QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.ang.f"),nullptr);
+        QVERIFY(angle.presentation->summary != "kV");
+        auto aggregate = QuerySclUnits(s,Target(*s,"PhV"),nullptr);
+        QVERIFY(aggregate.rows.size() > 1); QCOMPARE(aggregate.presentation->summary,QStringLiteral("多个单位语境"));
+    }
     void InstanceTemplateAndDefaults()
     {
         const auto s = Snapshot(); const auto u = One(s,"PhV.phsA","cVal.mag.f");

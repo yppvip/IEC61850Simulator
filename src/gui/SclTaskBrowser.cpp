@@ -1,6 +1,8 @@
 #include "SclTaskBrowser.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
+#include "SclUnitPresentation.hpp"
+#include <QEvent>
 
 #include <QAbstractTableModel>
 #include <QFutureWatcher>
@@ -21,7 +23,7 @@ QStringList Headers(SclTaskKind kind)
     {
     case SclTaskKind::Signal:
         return {QStringLiteral("对象名称"), QStringLiteral("对象描述（来源）"), QStringLiteral("对象引用"),
-                QStringLiteral("类别"), QStringLiteral("CDC"), QStringLiteral("状态")};
+                QStringLiteral("类别"), QStringLiteral("CDC"), QStringLiteral("状态"),QStringLiteral("单位")};
     case SclTaskKind::Input:
     case SclTaskKind::GooseInput:
     case SclTaskKind::SvInput:
@@ -51,6 +53,7 @@ public:
         m_snapshot = std::move(snapshot);
         m_rows = std::move(rows);
         m_headers = Headers(kind);
+        m_units.clear(); ++m_revision;
         m_cachedRow = -1;
         m_cells.clear();
         endResetModel();
@@ -67,6 +70,11 @@ public:
         if (!m_snapshot || !index.isValid() || (role != Qt::DisplayRole && role != Qt::ToolTipRole
             && role != SclTableInteraction::FullValueRole))
             return {};
+        if (index.column() == 6 && m_rows[index.row()].kind == SclTaskKind::Signal) {
+            const auto units = m_units.value(m_rows[index.row()].index);
+            const auto value = m_units.contains(m_rows[index.row()].index) ? units.first : QStringLiteral("单位待查（可见行后台）");
+            return role == Qt::ToolTipRole ? (value + '\n'+units.second).toHtmlEscaped() : value;
+        }
         if (m_cachedRow != index.row())
         {
             m_cachedRow = index.row();
@@ -97,6 +105,17 @@ public:
         return role == Qt::ToolTipRole ? cell.toHtmlEscaped() : cell;
     }
 
+    quint64 Revision() const { return m_revision; }
+    bool HasUnit(int record) const { return m_units.contains(record); }
+    void SetUnit(int record,std::shared_ptr<const SclUnitPresentation> units) {
+        const auto index = Locate({SclTaskKind::Signal,record}); if (!index.isValid()) return;
+        if (m_units.size() >= 2000) {
+            m_units.clear();
+            if (rowCount()) emit dataChanged(this->index(0,6),this->index(rowCount()-1,6));
+        }
+        m_units.insert(record,{units ? units->summary : QStringLiteral("无单位证据"),units ? units->status : QString()});
+        emit dataChanged(index.siblingAtColumn(6),index.siblingAtColumn(6));
+    }
     std::optional<SclTaskRow> Row(const QModelIndex& index) const
     {
         return index.isValid() && index.row() < int(m_rows.size()) ? std::optional(m_rows[index.row()]) : std::nullopt;
@@ -111,6 +130,8 @@ public:
     }
 
 private:
+    QHash<int,QPair<QString,QString>> m_units;
+    quint64 m_revision = 0;
     std::shared_ptr<const SclSnapshot> m_snapshot;
     QStringList m_headers;
     std::vector<SclTaskRow> m_rows;
@@ -123,6 +144,10 @@ SclTaskBrowser::SclTaskBrowser(QWidget* parent)
     : QObject(parent), m_view(new SclTaskPages(parent)), m_model(new SclTaskTableModel(this))
 {
     m_view->SetModel(m_model);
+    m_unitDelay.setSingleShot(true); m_unitDelay.setInterval(80);
+    m_view->Table()->viewport()->installEventFilter(this);
+    connect(&m_unitDelay,&QTimer::timeout,this,&SclTaskBrowser::QueryVisibleUnits);
+    connect(m_view->Table()->verticalScrollBar(),&QScrollBar::valueChanged,this,[this] { ScheduleUnits(); });
     ConnectSclReferenceMenu(m_view->Table()->findChild<SclTableInteraction*>(), [this](const QModelIndex& index) {
         const auto row = m_model->Row(index);
         if (!m_snapshot || !row) return SclReferenceMenuContext{};
@@ -192,6 +217,9 @@ SclTaskBrowser::~SclTaskBrowser()
 
 void SclTaskBrowser::Cancel()
 {
+    m_unitDelay.stop(); m_unitPending = false;
+    if (m_unitControl) m_unitControl->cancelled = true;
+    m_unitControl.reset();
     m_delay.stop();
     if (m_query)
         m_query->cancelled = true;
@@ -427,6 +455,7 @@ void SclTaskBrowser::RunFilter()
         }
         const auto count = rows->size();
         m_model->Reset(snapshot, kind, std::move(*rows));
+        ScheduleUnits();
         auto* header = m_view->Table()->horizontalHeader();
         header->setSectionResizeMode(QHeaderView::Interactive);
         const bool signalOrInput = kind == SclTaskKind::Signal || kind == SclTaskKind::Input
@@ -440,6 +469,7 @@ void SclTaskBrowser::RunFilter()
             header->resizeSection(3, 120);
             header->resizeSection(4, 60);
             header->resizeSection(5, 90);
+            header->resizeSection(6, 135);
         }
         m_view->SetStatus(count ? QStringLiteral("%1 条").arg(count)
             : m_filter.isEmpty() ? (kind == SclTaskKind::Finding
@@ -548,6 +578,62 @@ void SclTaskBrowser::SelectRow(const QModelIndex& row)
         try { return DescribeSclTaskRow(*snapshot, *item, task.get()); }
         catch (const Scl::TaskCancelled&) { return std::nullopt; }
         catch (const std::exception&) { return std::nullopt; }
+    }));
+}
+
+bool SclTaskBrowser::eventFilter(QObject* object, QEvent* event)
+{
+    if (object == m_view->Table()->viewport()) {
+        if (event->type() == QEvent::Hide) {
+            if (m_unitControl) m_unitControl->cancelled = true;
+            m_unitDelay.stop();
+        } else if (event->type() == QEvent::Show || event->type() == QEvent::Resize || event->type() == QEvent::Paint)
+            ScheduleUnits();
+    }
+    return QObject::eventFilter(object,event);
+}
+void SclTaskBrowser::ScheduleUnits()
+{
+    if (IsSignalPage() && m_snapshot && m_view->Table()->isVisible() && !m_unitDelay.isActive()) m_unitDelay.start();
+}
+void SclTaskBrowser::QueryVisibleUnits()
+{
+    if (!IsSignalPage() || !m_snapshot || !m_view->Table()->isVisible()) return;
+    if (m_unitRunning) { m_unitPending = true; return; }
+    std::vector<int> records;
+    auto* table = m_view->Table();
+    int first = table->rowAt(0); if (first < 0) first = 0;
+    for (int row = first; row < m_model->rowCount() && records.size() < 200; ++row) {
+        if (table->rowViewportPosition(row) > table->viewport()->height()) break;
+        const auto identity = m_model->Row(m_model->index(row,0));
+        if (identity && !m_model->HasUnit(identity->index)) records.push_back(identity->index);
+    }
+    if (records.empty()) return;
+    const auto snapshot = m_snapshot; const auto revision = m_model->Revision(); const auto ied = m_ied;
+    const auto control = m_unitControl = std::make_shared<Scl::TaskControl>(); m_unitRunning = true;
+    using Results = std::vector<std::pair<int,std::shared_ptr<const SclUnitPresentation>>>;
+    auto* watcher = new QFutureWatcher<Results>(this);
+    connect(watcher,&QFutureWatcherBase::finished,this,[this,watcher,snapshot,revision,ied,control] {
+        auto values = watcher->result(); watcher->deleteLater(); m_unitRunning = false;
+        if (m_unitControl == control && !control->cancelled && m_snapshot == snapshot && m_ied == ied
+            && m_model->Revision() == revision && IsSignalPage() && m_view->Table()->isVisible())
+            for (auto& [record,value] : values) m_model->SetUnit(record,std::move(value));
+        if (m_unitPending) { m_unitPending = false; ScheduleUnits(); }
+    });
+    watcher->setFuture(QtConcurrent::run([snapshot,records,control]() -> Results {
+        Results out;
+        try {
+            int budget = 100000;
+            for (const auto record : records) {
+                Scl::checkpoint(control.get()); const auto& instance = snapshot->tasks.catalog.instances[record];
+                SclMmsRequest target; target.kind = SclMmsQueryKind::ObjectEvidence;
+                target.key.kind = SclMmsRecordKind::Signal; target.key.record = record; target.key.node = instance.logicalNode;
+                target.key.field = snapshot->tasks.catalog.definitions[instance.definition].path;
+                out.emplace_back(record,DescribeSclUnits(*snapshot,target,control.get(),budget));
+            }
+        } catch (const Scl::TaskCancelled&) { return {}; }
+        catch (const std::exception&) { return {}; }
+        return out;
     }));
 }
 
