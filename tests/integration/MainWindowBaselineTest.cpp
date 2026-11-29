@@ -403,6 +403,7 @@ private slots:
     void SclTask10AdvancedWorkflow();
     void SclTask10OfflineWorkflow_data();
     void SclTask10OfflineWorkflow();
+    void SclTask10Review();
     void SclTask8LocalAcceptance();
     void SclMmsLocalAcceptance();
     void SclMmsReview();
@@ -1044,6 +1045,29 @@ void MainWindowBaselineTest::SclMmsReview()
     window.findChild<SclMmsView*>()->Open(SclMmsQueryKind::Reports);
     QEventLoop loop; connect(qApp, &QGuiApplication::lastWindowClosed, &loop, &QEventLoop::quit);
     QTimer::singleShot(300000, &loop, &QEventLoop::quit); loop.exec();
+}
+
+void MainWindowBaselineTest::SclTask10Review()
+{
+    if (!QCoreApplication::arguments().contains(QStringLiteral("SclTask10Review")))
+        QSKIP("Explicit Task10 synthetic desktop review host only");
+    QCOMPARE(QGuiApplication::platformName(),QStringLiteral("windows"));
+    using namespace iec61850sim;
+    QTemporaryDir temp; QVERIFY(temp.isValid()); IsolateSettings(temp.path());
+    QSettings settings(QSettings::IniFormat,QSettings::UserScope,"IEC61850Simulator","IEC61850Simulator");
+    settings.setValue("SclWorkspace/TaskView",true);
+    MainWindow window; window.setWindowTitle(QStringLiteral("Task10 综合鼠标走查（隔离合成样本）"));
+    const bool narrow = qEnvironmentVariableIntValue("IEC61850_T105_NARROW") == 1;
+    window.resize(narrow ? QSize(620,560) : QSize(1280,800)); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* service = window.findChild<SclAnalysisService*>();
+    service->Open(QStringLiteral(SCL_FIXTURE_DIR "/Task10Evidence.scd"));
+    QTRY_COMPARE(service->state(),SclAnalysisService::State::Ready);
+    window.findChild<SclTaskPages*>()->SetPage(SclTaskPages::Mms);
+    window.findChild<SclMmsView*>()->Open(SclMmsQueryKind::Reports);
+    QEventLoop loop; connect(qApp,&QGuiApplication::lastWindowClosed,&loop,&QEventLoop::quit);
+    QTimer::singleShot(900000,&loop,&QEventLoop::quit); loop.exec();
+    qInfo() << "T10.5 desktop review host closed; independent human acceptance is recorded separately.";
 }
 
 void MainWindowBaselineTest::SclMmsLocalAcceptance()

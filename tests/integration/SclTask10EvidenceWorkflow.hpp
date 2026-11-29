@@ -138,6 +138,11 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
                 QTRY_VERIFY(!summary->text().isEmpty() && !summary->text().contains(QStringLiteral("查询中")));
             }
             // The dataset table preserves independent occurrences and all user kinds.
+            // Actions deliberately reject a hidden/disabled inspector. Returning
+            // from the trace can deliver its list before the inspector layout;
+            // wait for the same surface a user needs to open this menu.
+            QTRY_VERIFY(view->Fields()->isVisible() && view->Fields()->isEnabled()
+                && inspector->currentWidget() == view->Inspector());
             auto* all = dataSource->menu()->findChild<QAction*>("SclMmsAllDataSets"); QVERIFY(all); all->trigger();
             QTRY_VERIFY(view->Result() && view->Result()->request.kind == SclMmsQueryKind::DataSetRelations);
             QVERIFY(view->Result()->request.key == attribute.key);

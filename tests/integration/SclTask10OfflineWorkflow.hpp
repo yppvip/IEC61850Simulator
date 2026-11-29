@@ -97,7 +97,9 @@ void MainWindowBaselineTest::SclTask10OfflineWorkflow() {
             return {};
         });
         QTRY_VERIFY(magnitudeOnly.isFinished()); const auto mv = magnitudeOnly.result();
-        if (qEnvironmentVariableIsSet("IEC61850_T104_EXPECT_MV")) QVERIFY(mv);
+        // Empty native-process environment values must not enable an ICD-only
+        // acceptance assertion when the explicitly selected input is the SCD.
+        if (qEnvironmentVariableIntValue("IEC61850_T104_EXPECT_MV") == 1) QVERIFY(mv);
         if (mv) {
             QVERIFY(mv->first.check && mv->first.check->mappingPassed);
             QVERIFY(mv->second.check && !mv->second.check->mappingPassed && !mv->second.check->target);
