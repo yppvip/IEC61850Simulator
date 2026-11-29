@@ -180,6 +180,7 @@ struct SclMmsResult {
     std::vector<SclMmsRow> rows;
     std::vector<SclMmsEdge> edges;
     int total = 0; // Exact when !limited; otherwise observed lower bound.
+    int workUsed = 0; // Allows composed worker queries to share the hard work ceiling.
     bool limited = false, hasMore = false;
     bool locateFound = false;
     std::optional<SclMmsDirectState> attributeDirect;

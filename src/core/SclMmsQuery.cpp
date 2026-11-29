@@ -1513,6 +1513,7 @@ SclMmsResult Query::Run()
     if (out.check) {
         auto check = std::make_shared<SclOfflineCheck>(*out.check); check->workUsed = work; out.check = std::move(check);
     }
+    out.workUsed = std::min(work,r.workLimit);
     checkpoint(task);
     return std::move(out);
 }

@@ -40,11 +40,14 @@ add_library(SclAnalysis STATIC
     src/iec61850/scl/SclSignalCatalog.hpp
     src/iec61850/scl/SclSourceIndex.cpp
     src/iec61850/scl/SclSourceIndex.hpp
+    src/iec61850/scl/SclUnitRules.cpp src/iec61850/scl/SclUnitRules.hpp
     src/iec61850/scl/SclTaskControl.hpp)
 target_include_directories(SclAnalysis PUBLIC src/iec61850/scl)
 target_link_libraries(SclAnalysis PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 
 add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAnalysisService.hpp
+    src/core/SclUnitEvidence.cpp src/core/SclUnitEvidence.hpp
+    src/core/SclUnitQuerySession.cpp src/core/SclUnitQuerySession.hpp
     src/core/SclHierarchyQuery.cpp src/core/SclHierarchyQuery.hpp
     src/core/SclMmsQuery.cpp src/core/SclMmsQuery.hpp
     src/core/SclMmsPresentation.cpp
@@ -194,6 +197,11 @@ install(FILES third_party/hiredis-1.3.0/COPYING DESTINATION ${CMAKE_INSTALL_DATA
 option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction prototype" OFF)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(SclUnitEvidenceTest tests/unit/SclUnitEvidenceTest.cpp)
+    target_link_libraries(SclUnitEvidenceTest PRIVATE SclApplication Qt${QT_VERSION_MAJOR}::Test)
+    target_compile_definitions(SclUnitEvidenceTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
+    add_test(NAME SclUnitEvidenceTest COMMAND SclUnitEvidenceTest -o -,txt)
+    set_tests_properties(SclUnitEvidenceTest PROPERTIES TIMEOUT 30)
     add_executable(SclReaderTest tests/unit/SclReaderTest.cpp)
     target_link_libraries(SclReaderTest PRIVATE SclAnalysis Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(SclReaderTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
