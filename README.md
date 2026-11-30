@@ -1,5 +1,7 @@
 # IEC61850Simulator
 
+当前已实现功能、UI 页面层级、交互操作和数据关系的设计交接说明见 [FunctionSummary](docs/FunctionSummary.md)，含默认布局及业务流程文本图，按当前正式源码整理至 Task11 T11.5。
+
 IEC61850Simulator 是一个基于 C++、Qt/QML 和 CMake 开发的 IEC 61850 仿真工具，目标是在同一程序中同时提供客户端与服务端仿真能力，并为后续 Python 脚本扩展预留接口。
 
 项目支持在 Windows 和 Linux 上编译与运行。跨平台代码应优先使用 C++ 标准库及 Qt 提供的抽象，平台专用实现需要隔离在独立模块中。

@@ -20,6 +20,7 @@
 - Redis 客户端使用 `third_party/hiredis-1.3.0`，静态链接；命令与响应通过 hiredis 处理，不继续手写 RESP。封装位于 `src/core/RedisClient.*`，UI 不直接调用 hiredis。
 - 当前 PING 在 Qt Concurrent 后台任务执行，每次独占 context；不得跨线程共享 context，不得在 GUI 线程执行阻塞 Redis I/O。订阅另行接入。
 - 开发时同步维护 `README.md`、`AGENTS.md`、`docs/DEVELOPMENT.md` 及适用的第三方依赖记录。
+- 当前功能与 UI / 交互交接汇总见 [docs/FunctionSummary.md](docs/FunctionSummary.md)，已按正式源码整理至 Task11 T11.5；后续页面或交互变更应同步该汇总，并保留占位、受限支持与验证边界。
 - `.gitignore` 区分库构建产物与 `tools/` 中需要分发的 EXE/DLL，不得全局忽略 EXE/DLL。历史已跟踪的 Redis PID 本轮保留用户修改及跟踪状态。
 
 ## QtADS 构建与部署

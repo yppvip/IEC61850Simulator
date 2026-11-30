@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEC61850Simulator · UI / 图标 / 配色 设计方案</title>
+<style>
+  /* ============ tokens (dark default) ============ */
+  :root{
+    --bg-base:#0B1219; --bg-panel:#131C26; --bg-raised:#1A2530; --bg-sunken:#0E1620;
+    --border-subtle:#26333F; --border-strong:#35485A;
+    --text-primary:#E6EDF2; --text-secondary:#9FB0BF; --text-muted:#6E8091;
+    --accent:#35C2E8; --accent-soft:rgba(53,194,232,.12); --accent-line:rgba(53,194,232,.45);
+    --live:#3FD9A4; --sim:#FFB74A; --alarm:#FF6B6B; --warn:#F2C744; --info:#7AA2FF; --offline:#6E8091;
+    --shadow:none;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+    --sans:Inter,"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+  }
+  html[data-theme="light"]{
+    --bg-base:#F2F5F7; --bg-panel:#FFFFFF; --bg-raised:#FFFFFF; --bg-sunken:#E9EEF2;
+    --border-subtle:#D9E1E7; --border-strong:#B9C6D0;
+    --text-primary:#15202A; --text-secondary:#4C5C69; --text-muted:#788894;
+    --accent:#0E85A8; --accent-soft:rgba(14,133,168,.10); --accent-line:rgba(14,133,168,.40);
+    --live:#0F8A61; --sim:#A96200; --alarm:#C23A31; --warn:#84650A; --info:#2E5FD0; --offline:#8996A1;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg-base); color:var(--text-primary);
+    font-family:var(--sans); font-size:14px; line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,kbd,.mono{font-family:var(--mono); font-size:.86em}
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  h1,h2,h3,h4{line-height:1.28; margin:0 0 10px; letter-spacing:-.01em}
+  h1{font-size:30px; font-weight:650}
+  h2{font-size:21px; font-weight:650; margin-top:8px}
+  h3{font-size:15px; font-weight:650}
+  h4{font-size:12.5px; font-weight:650; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.07em}
+  p{margin:0 0 10px; color:var(--text-secondary)}
+  ul,ol{margin:0 0 12px; padding-left:20px; color:var(--text-secondary)}
+  li{margin:3px 0}
+  strong{color:var(--text-primary); font-weight:600}
+
+  /* ============ layout ============ */
+  .wrap{max-width:1220px; margin:0 auto; padding:0 28px}
+  header.top{
+    position:sticky; top:0; z-index:50; background:color-mix(in srgb,var(--bg-base) 88%, transparent);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--border-subtle);
+  }
+  header.top .wrap{display:flex; align-items:center; gap:18px; height:48px}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:650; letter-spacing:-.01em; white-space:nowrap}
+  .brand img{width:22px;height:22px;display:block}
+  nav.sections{display:flex; gap:2px; overflow-x:auto; flex:1; scrollbar-width:none}
+  nav.sections::-webkit-scrollbar{display:none}
+  nav.sections a{
+    color:var(--text-secondary); font-size:12px; padding:5px 9px; border-radius:4px; white-space:nowrap;
+  }
+  nav.sections a:hover{background:var(--bg-raised); color:var(--text-primary); text-decoration:none}
+  .toggle{
+    border:1px solid var(--border-strong); background:var(--bg-raised); color:var(--text-secondary);
+    font-family:var(--sans); font-size:11.5px; padding:5px 10px; border-radius:4px; cursor:pointer; white-space:nowrap;
+  }
+  .toggle:hover{border-color:var(--accent); color:var(--text-primary)}
+
+  section{padding:44px 0 8px; border-top:1px solid var(--border-subtle)}
+  section:first-of-type{border-top:0}
+  .eyebrow{font-family:var(--mono); font-size:11px; color:var(--accent); letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px}
+  .lead{font-size:15px; color:var(--text-secondary); max-width:82ch}
+
+  .grid{display:grid; gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+  .card{background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px; padding:16px}
+  .card h3{margin-bottom:6px}
+  .card p:last-child{margin-bottom:0}
+  .note{border-left:2px solid var(--accent); padding:2px 0 2px 12px; color:var(--text-secondary); font-size:13px}
+  .warnbox{border:1px solid color-mix(in srgb,var(--warn) 45%, var(--border-subtle)); background:color-mix(in srgb,var(--warn) 7%, transparent); border-radius:6px; padding:12px 14px}
+  .badbox{border:1px solid color-mix(in srgb,var(--alarm) 45%, var(--border-subtle)); background:color-mix(in srgb,var(--alarm) 6%, transparent); border-radius:6px; padding:12px 14px}
+
+  /* ============ generic UI atoms ============ */
+  .chip{display:inline-flex; align-items:center; gap:5px; height:18px; padding:0 6px; border-radius:3px;
+        font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.04em; white-space:nowrap}
+  .chip.live{background:color-mix(in srgb,var(--live) 16%, transparent); color:var(--live)}
+  .chip.sim{background:color-mix(in srgb,var(--sim) 16%, transparent); color:var(--sim)}
+  .chip.file{background:color-mix(in srgb,var(--info) 16%, transparent); color:var(--info)}
+  .chip.derived{background:color-mix(in srgb,var(--offline) 22%, transparent); color:var(--text-secondary)}
+  .chip.alarm{background:color-mix(in srgb,var(--alarm) 16%, transparent); color:var(--alarm)}
+  .chip.warn{background:color-mix(in srgb,var(--warn) 16%, transparent); color:var(--warn)}
+  .chip.acc{background:var(--accent-soft); color:var(--accent)}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:10.5px; letter-spacing:.06em;
+         text-transform:uppercase; color:var(--text-secondary); font-weight:600}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .dot.live{background:var(--live)} .dot.sim{background:var(--sim)} .dot.alarm{background:var(--alarm)}
+  .dot.off{background:var(--offline)} .dot.acc{background:var(--accent)} .dot.warn{background:var(--warn)}
+  .kbd{border:1px solid var(--border-strong); border-bottom-width:2px; border-radius:3px; padding:0 4px;
+        font-family:var(--mono); font-size:10.5px; color:var(--text-secondary); background:var(--bg-sunken)}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px}
+  th,td{text-align:left; padding:7px 9px; border-bottom:1px solid var(--border-subtle); vertical-align:top}
+  th{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); font-weight:600;
+     background:var(--bg-panel); position:sticky; top:0}
+  td{color:var(--text-secondary)}
+  td:first-child{color:var(--text-primary)}
+  tr:hover td{background:color-mix(in srgb,var(--bg-raised) 60%, transparent)}
+  .tbl-wrap{border:1px solid var(--border-subtle); border-radius:6px; overflow:auto}
+
+  /* ============ wireframe mock ============ */
+  .mock{border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; background:var(--bg-base);
+        font-size:10.5px; line-height:1.45; user-select:none}
+  .mock + .mock{margin-top:14px}
+  .mock .titlebar{display:flex; align-items:center; gap:8px; height:24px; padding:0 9px;
+        background:var(--bg-panel); border-bottom:1px solid var(--border-subtle); color:var(--text-muted); font-family:var(--mono); font-size:10px}
+  .mock .titlebar .lights{display:flex; gap:4px}
+  .mock .titlebar .lights i{width:7px;height:7px;border-radius:50%;background:var(--border-strong);display:block}
+  .shell{display:flex; min-height:0}
+  .rail{width:40px; flex:0 0 40px; background:var(--bg-panel); border-right:1px solid var(--border-subtle);
+        display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0}
+  .rail .ico{width:28px;height:28px;border-radius:4px;display:grid;place-items:center;position:relative}
+  .rail .ico img{width:19px;height:19px;display:block}
+  .rail .ico.on{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line)}
+  .rail .ico.on::before{content:"";position:absolute;left:-6px;top:5px;bottom:5px;width:2px;background:var(--accent);border-radius:1px}
+  .rail .spacer{flex:1}
+  .body{flex:1; min-width:0; display:flex; flex-direction:column}
+  .ctx{display:flex; align-items:center; gap:6px; height:30px; padding:0 8px; background:var(--bg-panel);
+       border-bottom:1px solid var(--border-subtle); overflow:hidden}
+  .ctx .bc{font-family:var(--mono); font-size:10px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .scope{display:flex; gap:0; border:1px solid var(--border-subtle); border-radius:4px; overflow:hidden; background:var(--bg-sunken)}
+  .scope span{padding:1px 6px; font-size:9.5px; color:var(--text-muted); border-right:1px solid var(--border-subtle)}
+  .scope span:last-child{border-right:0}
+  .scope span.on{background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 -1px 0 var(--accent)}
+  .search{margin-left:auto; display:flex; align-items:center; gap:5px; height:20px; padding:0 7px; min-width:150px;
+          border:1px solid var(--border-subtle); border-radius:4px; background:var(--bg-sunken); color:var(--text-muted); font-size:10px}
+  .panes{display:flex; flex:1; min-height:0}
+  .nav{width:180px; flex:0 0 180px; background:var(--bg-panel); border-right:1px solid var(--border-subtle); padding:6px 0; overflow:hidden}
+  .nav .grp{padding:3px 9px 2px; font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted)}
+  .nav .it{display:flex; align-items:center; gap:6px; padding:3px 9px; color:var(--text-secondary); font-size:10.5px; white-space:nowrap}
+  .nav .it.on{background:var(--accent-soft); color:var(--text-primary); box-shadow:inset 2px 0 0 var(--accent)}
+  .nav .it .cnt{margin-left:auto; font-family:var(--mono); font-size:9px; color:var(--text-muted)}
+  .nav .it.sub{padding-left:22px}
+  .main{flex:1; min-width:0; background:var(--bg-sunken); display:flex; flex-direction:column}
+  .insp{width:200px; flex:0 0 200px; background:var(--bg-panel); border-left:1px solid var(--border-subtle); overflow:hidden}
+  .statusbar{display:flex; align-items:center; gap:10px; height:20px; padding:0 8px; background:var(--bg-panel);
+             border-top:1px solid var(--border-subtle); font-family:var(--mono); font-size:9.5px; color:var(--text-muted)}
+  .statusbar .r{margin-left:auto}
+
+  .tabs{display:flex; align-items:center; gap:0; height:26px; padding:0 6px; background:var(--bg-panel);
+        border-bottom:1px solid var(--border-subtle); overflow:hidden}
+  .tabs .t{padding:0 9px; height:26px; display:flex; align-items:center; font-size:10.5px; color:var(--text-muted); border-bottom:2px solid transparent}
+  .tabs .t.on{color:var(--text-primary); border-bottom-color:var(--accent)}
+  .tabs .r{margin-left:auto; display:flex; gap:4px; align-items:center}
+  .btn{height:18px; padding:0 6px; border:1px solid var(--border-subtle); border-radius:3px; background:var(--bg-raised);
+       display:inline-flex; align-items:center; font-size:9.5px; color:var(--text-secondary); white-space:nowrap}
+  .btn.acc{border-color:var(--accent-line); background:var(--accent-soft); color:var(--accent)}
+  .seg{display:inline-flex; border:1px solid var(--border-subtle); border-radius:3px; overflow:hidden; background:var(--bg-sunken)}
+  .seg span{padding:1px 6px; font-size:9.5px; color:var(--text-muted); border-right:1px solid var(--border-subtle)}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:var(--bg-raised); color:var(--text-primary); box-shadow:inset 0 0 0 1px var(--border-strong)}
+  .toolbar{display:flex; align-items:center; gap:5px; height:26px; padding:0 7px; background:var(--bg-panel); border-bottom:1px solid var(--border-subtle)}
+  .field{height:18px; display:flex; align-items:center; padding:0 6px; border:1px solid var(--border-subtle); border-radius:3px; background:var(--bg-sunken); color:var(--text-muted); font-size:9.5px; min-width:90px}
+  .tbl{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:9.5px}
+  .tbl th{background:var(--bg-panel); color:var(--text-muted); font-family:var(--sans); font-size:8.5px; text-transform:uppercase;
+          letter-spacing:.06em; padding:3px 6px; border-bottom:1px solid var(--border-subtle); white-space:nowrap; position:static}
+  .tbl td{padding:3px 6px; border-bottom:1px solid var(--border-subtle); color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px}
+  .tbl tr.on td{background:var(--accent-soft); color:var(--text-primary); box-shadow:inset 0 0 0 1px var(--accent-line)}
+  .tbl tr.hov td{background:var(--bg-raised)}
+  .tbl td.num{text-align:right}
+  .kv{display:grid; grid-template-columns:62px 1fr; gap:2px 8px; padding:6px 9px; font-family:var(--mono); font-size:9.5px}
+  .kv dt{color:var(--text-muted)} .kv dd{margin:0; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis}
+  .src{padding:5px 9px; font-family:var(--mono); font-size:9px; color:var(--text-muted); background:var(--bg-sunken); border-top:1px solid var(--border-subtle); line-height:1.5; white-space:pre; overflow:hidden}
+  .divider{height:1px;background:var(--border-subtle);margin:4px 0}
+  .lbl{padding:5px 9px 2px; font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted)}
+  .flag{display:inline-flex; align-items:center; gap:4px; font-size:9.5px; color:var(--text-muted)}
+  .mock .caption{border-top:1px solid var(--border-subtle); padding:5px 9px; font-family:var(--mono); font-size:9.5px; color:var(--text-muted); background:var(--bg-panel)}
+
+  /* ============ concept screens ============ */
+  .gallery{display:grid; gap:14px; margin-top:14px}
+  figure.shot{margin:0; border:1px solid var(--border-subtle); border-radius:6px; overflow:hidden; background:var(--bg-panel)}
+  figure.shot img{display:block; width:100%; height:auto}
+  figure.shot figcaption{padding:8px 12px; font-size:12px; color:var(--text-secondary); border-top:1px solid var(--border-subtle); display:flex; gap:8px; align-items:center}
+  figure.shot figcaption b{color:var(--text-primary); font-weight:600}
+  figure.shot figcaption .path{margin-left:auto; font-family:var(--mono); font-size:10.5px; color:var(--text-muted)}
+
+  /* ============ icon wall ============ */
+  .iconwall{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px}
+  .iconcell{background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px; padding:14px 12px; text-align:center}
+  .iconcell .pad{height:72px; display:grid; place-items:center; border-radius:4px;
+                 background:repeating-conic-gradient(from 0deg, var(--bg-sunken) 0% 25%, transparent 0% 50%) 50%/16px 16px}
+  .iconcell img{width:64px;height:64px;display:block}
+  .iconcell .nm{font-family:var(--mono); font-size:10.5px; color:var(--text-primary); margin-top:8px; word-break:break-all}
+  .iconcell .ds{font-size:10.5px; color:var(--text-muted); margin-top:2px}
+  html[data-theme="light"] .iconcell .pad{background:repeating-conic-gradient(from 0deg, #eaeff3 0% 25%, #fff 0% 50%) 50%/16px 16px}
+  .only-dark{display:block} .only-light{display:none}
+  html[data-theme="light"] .only-dark{display:none} html[data-theme="light"] .only-light{display:block}
+  .swatches{display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px}
+  .sw{border:1px solid var(--border-subtle); border-radius:6px; overflow:hidden; background:var(--bg-panel)}
+  .sw .c{height:52px}
+  .sw .m{padding:7px 9px}
+  .sw .t{font-size:11px; color:var(--text-primary); font-weight:600}
+  .sw .h{font-family:var(--mono); font-size:10px; color:var(--text-muted)}
+  .map{display:grid; grid-template-columns:1fr 22px 1fr; gap:8px; align-items:center; font-size:12.5px}
+  .map .a{color:var(--text-muted); font-family:var(--mono); font-size:11px}
+  .map .b{color:var(--text-primary)}
+  .map .ar{color:var(--accent); text-align:center}
+  pre{background:var(--bg-sunken); border:1px solid var(--border-subtle); border-radius:6px; padding:12px 14px;
+      overflow:auto; font-family:var(--mono); font-size:11.5px; color:var(--text-secondary); line-height:1.6}
+  pre b{color:var(--accent); font-weight:500}
+  .anchor{scroll-margin-top:60px}
+  footer{margin-top:40px; padding:24px 0 48px; border-top:1px solid var(--border-subtle); color:var(--text-muted); font-size:12px}
+  .tagrow{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0}
+  .tag{font-family:var(--mono); font-size:10.5px; color:var(--text-secondary); border:1px solid var(--border-subtle);
+       border-radius:3px; padding:1px 6px; background:var(--bg-panel)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <img class="only-dark" src="icons/app.png" alt="">
+      <img class="only-light" src="icons/light/app.png" alt="">
+      IEC61850Simulator
+    </div>
+    <nav class="sections">
+      <a href="#s0">0 问题澄清</a>
+      <a href="#s1">1 设计原则</a>
+      <a href="#s2">2 应用外壳</a>
+      <a href="#s3">3 模块设计</a>
+      <a href="#s4">4 配色</a>
+      <a href="#s5">5 图标</a>
+      <a href="#s6">6 交互规范</a>
+      <a href="#s7">7 落地映射</a>
+      <a href="#s8">8 Stitch 稿</a>
+    </nav>
+    <button class="toggle" id="themeBtn">浅色预览</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div style="padding:40px 0 6px">
+    <div class="eyebrow">UI / UX Redesign · Grid Cyan Industrial</div>
+    <h1 style="max-width:24ch">IEC 61850 工程与仿真平台<br>界面重构方案</h1>
+    <p class="lead" style="margin-top:12px">
+      针对既有功能堆叠导致的导航分叉、详情区争夺空间、在线/离线/仿真三种数据混在一起的问题，
+      本方案给出一个<strong>应用外壳 + 六个一级模块 + 统一三段式工作台</strong>的信息架构，
+      并用一套双色工业图标系统与深色控制室配色把六个模块绑定成同一个产品。
+    </p>
+    <div class="tagrow">
+      <span class="tag">桌面端 Qt Widgets + ADS</span>
+      <span class="tag">6 个一级模块</span>
+      <span class="tag">三段式：导航 / 工作区 / 检查器</span>
+      <span class="tag">9 枚 64×64 透明图标</span>
+      <span class="tag">深色默认 + 浅色预览</span>
+      <span class="tag">5 个 Stitch 概念屏</span>
+    </div>
+  </div>
+
+<!-- ============================================================ -->
+<section id="s0" class="anchor">
+  <div class="eyebrow">Section 0</div>
+  <h2>需求是否清晰：结论与必须裁决的冲突</h2>
+  <p class="lead">
+    需求方向清晰（六个功能域、桌面形态、要解决“页面混乱”），但<strong>存在 4 处会直接改变 UI 结构的定义冲突</strong>，
+    以及 8 项需要你确认的信息。下表按“影响面大小”排序，每条给出建议决策；未确认项本方案已按建议值落地，可在评审后调整。
+  </p>
+
+  <div class="grid g2" style="margin:14px 0 18px">
+    <div class="card">
+      <h4>可判定为清晰的</h4>
+      <ul style="margin-bottom:0">
+        <li>目标用户是工程调试/集成人员，不是运维值班员。</li>
+        <li>单机桌面应用，界面语言中文，工程数据来自本地 SCL 与局域网 IED。</li>
+        <li>“只发不收、不做逻辑”的仿真定位明确，边界应当显式表达。</li>
+        <li>观测台要“一屏看联动”，即跨源变量的自由组合视图，这一诉求是本方案的骨架。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>不清晰 / 互相矛盾的</h4>
+      <ul style="margin-bottom:0">
+        <li>“模型读取”和“数据监控”都写“读取装置信息”，职责重叠。</li>
+        <li>“数据监控”和“数据观测”语义几乎同义，用户无法预期分工。</li>
+        <li>观测台要求“修改仿真的值”，但仿真模块又声明不做逻辑 —— 写权限归属未定义。</li>
+        <li>要求“借助 MDI 组合”，但 ADS 层已有停靠体系，两套窗口模型会互相干扰。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th style="width:34px">#</th><th style="width:170px">问题</th><th>为什么必须裁决</th><th style="width:300px">本方案的建议决策</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><strong>“模型读取” vs “数据监控”</strong>职责重叠</td>
+          <td>两者都描述为“连接装置读取信息”。若都做，会出现两套连接管理、两套日志、两套进度，是最容易再次堆叠的地方。</td>
+          <td>按<strong>读什么</strong>切分：模型读取 = 读<em>结构与目录</em>（ServerDirectory / LD / LN / DataSet / RCB / GOCB 目录、类型定义、模型版本）；数据监控 = 读<em>值与事件</em>（报告、读写、GOOSE/SV 订阅、时标与质量）。两者共享一个「连接中心」，只是同一条连接的两种视图。</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><strong>“数据监控” vs “数据观测”</strong>命名冲突</td>
+          <td>中文里“监控/观测”几乎同义，用户看到左侧六个图标无法区分该点哪个。</td>
+          <td>改名并差异化：<strong>数据监控（Monitor）</strong>= 面向<em>装置</em>的实时值表/报告订阅；<strong>观测台（Observe）</strong>= 面向<em>场景</em>的自定义看板。图标也刻意区分为“屏幕上的一条曲线”和“四宫格画布 + 卡片”。</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><strong>仿真“不做逻辑”</strong> 与 观测台“修改仿真的值”</td>
+          <td>值从哪来、谁能改、改了谁受影响，决定 3 个模块的权限模型与视觉提示。若不定，会出现“看似改了但没发出去”的陷阱。</td>
+          <td>定义单一写入通道：<strong>仿真实例的值 = 值源（手动 / 定时扫描 / 数据集回放）+ 强制锁</strong>。观测台对 SIM 变量只做“写请求”，落到仿真实例并标 <span class="chip sim">SIM</span> + 锁图标；对 LIVE 变量默认只读，写/控制需显式开启“工程师模式”并二次确认。不做值到值的联动逻辑（那属于脚本/逻辑模块，后续再加）。</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><strong>MDI 自由组合</strong> 与现有 ADS 停靠体系</td>
+          <td>AGENTS.md 明确“不设固定中央 MDI 工作区”，MDI 必须封装进 ADS Dock；而 QMdiSubWindow 的标题栏/边框在深色主题里很难做干净，拖拽体验也弱于卡片网格。</td>
+          <td>观测台改为 <strong>“画布 Dock 内的卡片网格（可吸附 12 栏栅格 + 自由浮动作为增强）”</strong>：多画布用 Tab 切换，卡片有 28px 头部（拖拽点 + 标题 + 源色点 + 图钉 + 菜单）。仍由 ADS 管理画布整体，满足既有架构约束，同时保留“自由组合”的体验。</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>现存“仿真工作区 / SCL 工作台”双模式</td>
+          <td>旧「视图」菜单切换模式，会让用户丢失“我现在在哪”的判断，也是混乱来源之一。</td>
+          <td>删除双模式：改为<strong>左侧 6 个一级模块常驻</strong>。SCL 文档是“当前工程”，不是“当前模式”；未打开文件时 SCL 分析页显示引导态而非切走整个界面。</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>“任务视图 / 高级视图”两套并行浏览</td>
+          <td>同一批数据两个入口，是现有 UI 最重的认知负担。</td>
+          <td>收敛为<strong>同一页面的两个镜头（Lens）</strong>：业务视图（按工程语义：概览/信号/报告/GOOSE-SV/MMS/检查）与结构视图（按 XML 结构树 + 技术表）。切换用分段控件，<em>不是</em>两套导航。</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>单文档会话 vs 多实例并行</td>
+          <td>现状是“一个当前 SCL 文档”；而仿真要多实例、监控要多连接、观测要跨源。会话模型不明确，后续所有计数和颜色语义都会含糊。</td>
+          <td>引入<strong>工程（Project）为中心</strong>的会话模型：1 个工程（0..1 个 SCL 快照）+ N 个在线连接 + M 个仿真实例 + K 个画布。所有列表项都带 <span class="chip file">FILE</span>/<span class="chip live">LIVE</span>/<span class="chip sim">SIM</span> 来源签，跨启动可保存“连接与实例清单”，不保存瞬时值。</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>单位修订入口位置</td>
+          <td>它是有严格门槛的受控功能（默认只出提案），若做成一级入口会误导为通用编辑器。</td>
+          <td>维持“从详情 → 单位 → 提出单位修订”的深路径，页面以<strong>工作区表单（Sheet）</strong>形式占满中央区，顶部常驻“仅提案 / 受控副本”状态条。</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>需要你确认的信息</td>
+          <td colspan="2">
+            ① 最小支持分辨率与目标（建议 1600×900，1366×768 可用，1280 以下仅保证可滚动）；
+            ② 是否需要中英双语（建议接口预留 <code>tr()</code>，首版只出中文）；
+            ③ 时标显示口径（建议：本地时间默认，可切 UTC，精度到 ms，微秒保留在详情）；
+            ④ 是否需要浅色主题（本方案已出双主题 token，建议保留）；
+            ⑤ 仿真并发上限与观测台卡片上限（建议：仿真 8 实例、观测台 6 画布 × 单画布 24 卡片 × 200 变量）；
+            ⑥ 是否允许观测台写真实装置（建议首版禁止，只开放仿真写入）；
+            ⑦ 是否保留 ADS 布局保存（建议保留，布局版本 2 → 3）；
+            ⑧ 是否需要“脚本/自动化”模块占位（建议先留 rail 底部弱入口，不占六个一级位）。
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="warnbox" style="margin-top:14px">
+    <strong>一句话结论：</strong>需求可以做，但请先确认第 1、2、3、4 条 —— 它们决定信息架构；
+    其余 8 项可按建议值先实施，不影响骨架。
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s1" class="anchor">
+  <div class="eyebrow">Section 1</div>
+  <h2>设计原则：先修结构，再修皮肤</h2>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>① 一个外壳，六个模块</h3>
+      <p>所有能力挂在同一套外壳上，模块之间不靠“模式切换”，而靠左侧图标栏（Rail）切换。用户永远知道自己在第几层。</p>
+    </div>
+    <div class="card">
+      <h3>② 三段式是唯一的页面语法</h3>
+      <p>每个模块都是 <strong>导航（我在选什么）→ 工作区（我在看什么/改什么）→ 检查器（它的细节与证据）</strong>。学会一次，六个模块通用。</p>
+    </div>
+    <div class="card">
+      <h3>③ 每个值都必须带“来源 / 质量 / 时标”</h3>
+      <p>这是本产品最核心的语义：<span class="chip file">FILE</span> 文件原值、<span class="chip derived">DERIVED</span> 推导值、<span class="chip live">LIVE</span> 在线值、<span class="chip sim">SIM</span> 仿真值。颜色只在表达这四件事时使用，其余界面保持中性。</p>
+    </div>
+    <div class="card">
+      <h3>④ 只读优先，写入显式</h3>
+      <p>写值、控制、导出、修改一律是显式动作并带后果提示；查看、复制、跳转永远是零副作用。默认锁住写权限，解锁要看得见。</p>
+    </div>
+    <div class="card">
+      <h3>⑤ 密度优先，行高优先于留白</h3>
+      <p>26px 表格行、28px 控件、8px 内边距、1px 发丝线。工业场景一屏的信息量比呼吸感更重要；留白只用于分组。</p>
+    </div>
+    <div class="card">
+      <h3>⑥ 单色图标 + 单一强调色</h3>
+      <p>九个图标全部是“中性描边 + 青色强调”，不做彩色图标、不做渐变大图标。模块身份靠图形，不靠彩虹。</p>
+    </div>
+    <div class="card">
+      <h3>⑦ 状态必须可辨，且不可美化</h3>
+      <p>受限、歧义、候选、未验证、提案未应用，都有独立文案与视觉标记，不用灰色小字糊过去，也不把“没查到”写成“没有”。</p>
+    </div>
+    <div class="card">
+      <h3>⑧ 一次一个主动作</h3>
+      <p>每个页面只有一个主按钮（青色实心/描边强调），其余为幽灵按钮。危险与远程动作永远与它分离。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s2" class="anchor">
+  <div class="eyebrow">Section 2</div>
+  <h2>应用外壳：五层结构与全局行为</h2>
+  <p class="lead">外壳是所有模块共用的“房间”，它决定 80% 的秩序感。下面是完整标注的默认 1600×1000 布局。</p>
+
+  <div class="mock" style="margin-top:14px">
+    <div class="titlebar">
+      <span class="lights"><i></i><i></i><i></i></span>
+      <span>IEC61850Simulator — 实验站工程.scd</span>
+      <span style="margin-left:auto">DOC-01 · 已保存</span>
+    </div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico on" title="SCL 分析"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico" title="模型读取"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico" title="IED 仿真"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico" title="数据监控"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico" title="观测台"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+        <div class="ico" title="设置"><img class="only-dark" src="icons/module-settings.png"><img class="only-light" src="icons/light/module-settings.png"></div>
+        <div class="spacer"></div>
+        <div class="ico" title="日志与诊断"><img class="only-dark" src="icons/module-diagnostics.png"><img class="only-light" src="icons/light/module-diagnostics.png"></div>
+        <div class="ico" title="帮助 F1"><img class="only-dark" src="icons/module-help.png"><img class="only-light" src="icons/light/module-help.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="btn">←</span><span class="btn">→</span>
+          <span class="bc">实验站工程.scd › IED1 › LLN0</span>
+          <span class="scope"><span class="on">工程</span><span>IED1</span><span>AP1</span><span>Server</span></span>
+          <span class="pill"><span class="dot live"></span>快照 OK</span>
+          <span class="search">⌘K 搜索引用 / MMS 地址</span>
+          <span class="btn">详情</span>
+        </div>
+        <div class="panes" style="height:250px">
+          <div class="nav">
+            <div class="grp">业务视图</div>
+            <div class="it on"><span class="dot acc"></span>工程概览<span class="cnt">1 234</span></div>
+            <div class="it"><span class="dot off"></span>信号查阅<span class="cnt">812</span></div>
+            <div class="it sub">本机对象</div>
+            <div class="it sub">外部输入<span class="cnt">96</span></div>
+            <div class="it"><span class="dot off"></span>报告与数据集<span class="cnt">687</span></div>
+            <div class="it"><span class="dot off"></span>GOOSE / SV<span class="cnt">41</span></div>
+            <div class="it"><span class="dot off"></span>MMS 查阅</div>
+            <div class="it"><span class="dot warn"></span>校核与问题<span class="cnt">18</span></div>
+          </div>
+          <div class="main">
+            <div class="toolbar">
+              <span class="seg"><span class="on">业务视图</span><span>结构视图</span></span>
+              <span class="field">筛选对象引用…</span>
+              <span class="btn">列</span><span class="btn">导出</span>
+              <span class="flag" style="margin-left:auto">整工程 · 812 条</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>#</th><th>对象引用</th><th>描述</th><th>分类</th><th>CDC</th><th>FC</th><th>单位</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>IED1/MMXU1.Vol.instMag</td><td>三相电压</td><td>遥测</td><td>MV</td><td>MX</td><td>V</td></tr>
+                <tr class="on"><td>2</td><td>IED1/MMXU1.Vol.instMag.i</td><td>A 相电压瞬时值</td><td>遥测</td><td>MV</td><td>MX</td><td>V</td></tr>
+                <tr class="hov"><td>3</td><td>IED1/CSWI1.Pos.stVal</td><td>断路器位置</td><td>遥信</td><td>SPS</td><td>ST</td><td>—</td></tr>
+                <tr><td>4</td><td>IED1/XCBR1.Pos.stVal</td><td>开关位置</td><td>遥信</td><td>DPC</td><td>ST</td><td>—</td></tr>
+                <tr><td>5</td><td>IED1/MMXU1.Hz.mag</td><td>频率</td><td>遥测</td><td>MV</td><td>MX</td><td>Hz</td></tr>
+                <tr><td>6</td><td>IED1/PTOC1.Op.general</td><td>过流动作</td><td>事件</td><td>SPS</td><td>ST</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <div class="caption">业务表格：同一批数据在两套镜头下呈现，不再有“任务页/高级页”两套导航</div>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">属性</span><span class="t">依据</span><span class="t">原文</span><span class="t">单位</span></div>
+            <dl class="kv">
+              <dt>IED</dt><dd>IED1</dd><dt>LD</dt><dd>MMXU1</dd><dt>DO</dt><dd>Vol</dd><dt>DA</dt><dd>instMag.i</dd>
+              <dt>CDC</dt><dd>MV</dd><dt>FC</dt><dd>MX</dd><dt>单位</dt><dd>V（SIUnit）</dd>
+            </dl>
+            <div class="divider"></div>
+            <div class="lbl">原文 · 第 214 行</div>
+            <div class="src">&lt;DAI name="instMag"&gt;
+  &lt;Struct&gt;
+    &lt;i&gt;57.735&lt;/i&gt;
+  &lt;/Struct&gt;
+&lt;/DAI&gt;</div>
+          </div>
+        </div>
+        <div class="statusbar">
+          <span class="pill"><span class="dot live"></span>Redis 12ms</span>
+          <span>快照 #3 · 34 872 对象</span>
+          <span>后台任务 1 · 搜索 68%</span>
+          <span class="r">DPI 150% · 布局 v3</span>
+        </div>
+      </div>
+    </div>
+    <div class="caption">外壳五层：① 标题/文档栏 ② 模块图标栏 40px ③ 上下文栏 30px ④ 三段式工作区 ⑤ 状态栏 20px</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h3>层级与固定尺寸</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>层</th><th>尺寸</th><th>内容</th><th>行为</th></tr></thead>
+          <tbody>
+            <tr><td>标题 / 文档栏</td><td>32px</td><td>工程名、快照状态、保存态</td><td>双击抬头可见工程路径</td></tr>
+            <tr><td>模块图标栏 Rail</td><td>48px</td><td>6 主模块 + 诊断 / 帮助</td><td>常驻，不滚动；带运行态角标</td></tr>
+            <tr><td>上下文栏</td><td>40px</td><td>返回/前进、面包屑、范围签、快照状态、搜索</td><td>每模块自适应内容，高度不变</td></tr>
+            <tr><td>导航区 Navigator</td><td>280px（可拖 220–380）</td><td>树 / 列表 / 实例 / 变量库</td><td>可折叠为 0，状态记忆</td></tr>
+            <tr><td>工作区 Workbench</td><td>自适应</td><td>表格 / 画布 / 表单 / 向导</td><td>唯一可变宽度区域</td></tr>
+            <tr><td>检查器 Inspector</td><td>360px（可拖 280–520）</td><td>属性、依据、原文、单位、运行态</td><td>可折叠进右侧抽屉（&lt;1440px 自动）</td></tr>
+            <tr><td>状态栏</td><td>24px</td><td>连接、任务、计数、DPI</td><td>点击任务 → 任务中心</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>全局能力的落点</h3>
+      <ul>
+        <li><strong>命令面板</strong> <span class="kbd">Ctrl</span>+<span class="kbd">K</span>：跳转任意对象 / 执行任意命令，解决“功能太多记不住入口”。</li>
+        <li><strong>统一历史</strong> <span class="kbd">Alt</span>+<span class="kbd">←/→</span>：跨业务跳转共享一个栈，返回恢复选择与滚动位置。</li>
+        <li><strong>任务中心</strong>：所有后台解析/读取/查询在此汇总，状态栏只显示摘要与百分比。</li>
+        <li><strong>连接中心</strong>（监控与模型读取共享）：一条连接 = 一个 TCP 会话，两侧只是不同视图。</li>
+        <li><strong>工作区 Sheet</strong>：引用组成、离线校核、单位修订等“临时页”占满工作区并保留“返回来源”面包屑，不再新增 Dock。</li>
+        <li><strong>布局预设</strong>：默认 / 分析 / 调试 / 演示 四套 ADS 布局，随模块自动建议。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">旧结构到新结构的迁移对照</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>现有</th><th style="width:24px"></th><th>新位置</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>「视图 → 仿真工作区 / SCL 分析工作台」双模式</td><td style="color:var(--accent);text-align:center">→</td><td>左侧 Rail 六个一级模块</td><td>模式概念消失，SCL 文档成为“当前工程”</td></tr>
+        <tr><td>外层 ADS（服务器 / 客户端侧栏 + 详情 Dock）</td><td style="color:var(--accent);text-align:center">→</td><td>IED 仿真 / 数据监控 的导航区</td><td>占位实体升级为真实实例列表</td></tr>
+        <tr><td>任务导航树 + 高级视图 9 个 Tab</td><td style="color:var(--accent);text-align:center">→</td><td>一份导航 + 业务/结构双镜头</td><td>Tab 数从 9 降到 2 个镜头 + 6 个业务分组</td></tr>
+        <tr><td>「属性与依据」详情 Dock（标签按上下文增删）</td><td style="color:var(--accent);text-align:center">→</td><td>检查器 Inspector（固定四个页签 + 一条上下文条）</td><td>页签不再忽隐忽现，缺内容显示引导而非隐藏</td></tr>
+        <tr><td>MMS 查阅内的 12 个子路由 + “更多”</td><td style="color:var(--accent);text-align:center">→</td><td>导航区二级树（全展开，无“更多”隐藏项）</td><td>所有入口可见可搜索</td></tr>
+        <tr><td>单位修订作为中央页</td><td style="color:var(--accent);text-align:center">→</td><td>工作区 Sheet（带“仅提案/受控副本”状态条）</td><td>仍是深路径，但不新建 Dock</td></tr>
+        <tr><td>工具栏“新建服务器 / 新建客户端”</td><td style="color:var(--accent);text-align:center">→</td><td>各模块导航区底部主按钮 + Rail 右键快捷</td><td>动作靠近它所作用的对象列表</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s3" class="anchor">
+  <div class="eyebrow">Section 3</div>
+  <h2>六个模块的设计方案与层级</h2>
+  <p class="lead">
+    每个模块都按同一模板给出：<strong>职责 → 线框 → 层级树 → 关键交互 → 状态与空态</strong>。
+    线框中的尺寸、颜色、字号就是最终实现应使用的规格。
+  </p>
+
+  <!-- ---------------- 3.1 ---------------- -->
+  <h3 id="m1" class="anchor" style="margin-top:26px">3.1 SCL 文件分析（Analysis）</h3>
+  <p>离线读取 ICD/SCD/CID/CCD，把<strong>文件里写了什么</strong>讲清楚：对象、信号、报告、数据集、GOOSE/SV、MMS 地址、问题与校核。这是产品目前唯一成熟的能力，重构目标是<em>把 9 个 Tab + 12 个子路由收敛成一条可预期的主线</em>。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>实验站工程.scd — 信号查阅 / 本机对象</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico on"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-settings.png"><img class="only-light" src="icons/light/module-settings.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="btn">←</span><span class="btn">→</span>
+          <span class="bc">工程 › IED1 › 信号查阅 › 本机对象</span>
+          <span class="scope"><span>工程</span><span class="on">IED1</span><span>AP1</span><span>Server</span></span>
+          <span class="pill"><span class="dot live"></span>快照 #3</span>
+          <span class="search">搜索引用…</span>
+        </div>
+        <div class="panes" style="height:260px">
+          <div class="nav">
+            <div class="grp">业务导航</div>
+            <div class="it">工程概览<span class="cnt">1 234</span></div>
+            <div class="it on">信号查阅<span class="cnt">812</span></div>
+            <div class="it sub">本机对象</div>
+            <div class="it sub">外部输入<span class="cnt">96</span></div>
+            <div class="it">报告与数据集<span class="cnt">687</span></div>
+            <div class="it sub">BRCB / URCB</div>
+            <div class="it sub">数据集成员</div>
+            <div class="it">GOOSE / SV<span class="cnt">41</span></div>
+            <div class="it">MMS 查阅</div>
+            <div class="it sub">信号地址</div>
+            <div class="it sub">查找属性</div>
+            <div class="it sub">客户端声明</div>
+            <div class="it">校核与问题<span class="cnt" style="color:var(--warn)">18</span></div>
+          </div>
+          <div class="main">
+            <div class="toolbar">
+              <span class="seg"><span class="on">业务视图</span><span>结构视图</span></span>
+              <span class="field">筛选：Vol</span>
+              <span class="btn">FC MX</span><span class="btn">列</span>
+              <span class="btn acc" style="margin-left:auto">导出问题</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>#</th><th>对象引用</th><th>描述（来源）</th><th>分类建议</th><th>CDC</th><th>单位</th></tr></thead>
+              <tbody>
+                <tr class="on"><td>1</td><td>IED1/MMXU1.Vol.instMag.i</td><td>A 相电压瞬时值 · dsc</td><td>遥测</td><td>MV</td><td>V</td></tr>
+                <tr><td>2</td><td>IED1/MMXU1.Vol.instMag.f</td><td>品质 · 派生</td><td>遥测</td><td>MV</td><td>—</td></tr>
+                <tr><td>3</td><td>IED1/MMXU1.Vol.phsA.cVal.mag.f</td><td>—</td><td>遥测</td><td>CMV</td><td>V</td></tr>
+                <tr class="hov"><td>4</td><td>IED1/MMXU1.Vol.ang.f</td><td>相角 · 未确认单位</td><td>遥测</td><td>MV</td><td>?</td></tr>
+              </tbody>
+            </table>
+            <div class="caption">选中行 → 右侧检查器；双击复制完整值；右键出引用菜单（不改变选择）</div>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">属性</span><span class="t">依据</span><span class="t">原文</span><span class="t">单位</span></div>
+            <dl class="kv"><dt>IED</dt><dd>IED1</dd><dt>LD / LN</dt><dd>MMXU1</dd><dt>DO / DA</dt><dd>Vol / instMag.i</dd><dt>CDC</dt><dd>MV</dd><dt>单位</dt><dd>V · SIUnit</dd></dl>
+            <div class="divider"></div>
+            <div class="lbl">用在哪里</div>
+            <div style="padding:0 9px; font-size:9.5px; color:var(--text-secondary); line-height:1.7">数据集 ×2 · 报告 ×1 · GOOSE ×1</div>
+          </div>
+        </div>
+        <div class="statusbar"><span class="pill"><span class="dot live"></span>已就绪</span><span>快照 #3</span><span class="r">832 / 812 行</span></div>
+      </div>
+    </div>
+    <div class="caption">SCL 分析：导航（业务分组树）+ 工作区（双镜头表格）+ 检查器（属性/依据/原文/单位）</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>层级树</h4>
+      <pre><b>SCL 分析</b>
+├─ <b>上下文栏</b>：返回/前进 · 面包屑 · 范围签 · 快照状态 · 搜索
+├─ <b>导航区</b>（业务分组 · 6 组）
+│  ├─ 工程概览          —— 范围统计、受限提示、任务引导
+│  ├─ 信号查阅
+│  │  ├─ 本机对象        （DO/SDO 目录 + 属性地址）
+│  │  └─ 外部输入        （ExtRef / intAddr / 端点）
+│  ├─ 报告与数据集
+│  │  ├─ BRCB / URCB     （定义 → 预期实例 → 客户端声明）
+│  │  ├─ 数据集成员      （原始 FCDA 序号，保留重复）
+│  │  └─ 模板与类型      （LNodeType/DOType/DAType/EnumType）
+│  ├─ GOOSE / SV
+│  │  ├─ 发送配置        （控制块 → 数据集 → 成员 → 端点）
+│  │  ├─ 接收声明
+│  │  └─ 双向收发关系    （方向 → 对端 IED → 发布流）
+│  ├─ MMS 查阅
+│  │  ├─ 信号地址 / 查找属性 / 报告使用 / 数据集覆盖
+│  │  └─ 连接配置 / 访问点 / 服务能力
+│  └─ 校核与问题        （基础 + MMS 规则、级别、证据、导出）
+├─ <b>工作区</b>：业务镜头 ⇄ 结构镜头（同一数据，不换导航）
+│  ├─ 数据表（26px 行，粘性表头，mono 值列）
+│  ├─ 树表（数据集层级、模板展开）
+│  └─ Sheet：引用组成关系 / 离线校核 / 单位修订
+└─ <b>检查器</b>：属性 · 依据 · 原文 · 单位（+ 上下文条）</pre>
+    </div>
+    <div class="card">
+      <h4>关键交互与状态</h4>
+      <ul>
+        <li><strong>单击</strong>选行 → 检查器联动；<strong>双击</strong>复制单元格；<strong>Ctrl+Shift+C</strong> 复制行（Tab 分隔）。</li>
+        <li><strong>右键引用菜单</strong>作用于鼠标命中行，不改变当前选择与历史；导航必须显式点击。</li>
+        <li><strong>业务 / 结构镜头</strong>切换保留同一选中对象、滚动位置与筛选。</li>
+        <li><strong>范围签</strong>（工程 / IED / AP / Server）是全局上下文，任何列表都显示“当前范围 + 结果数”。</li>
+        <li><strong>空态</strong>：区分“该范围无此类内容 / 筛选后为空 / 规则未执行 / 结果受限（已观察下界）”。</li>
+        <li><strong>单位</strong>：幅值/相角分别解释；相角未确认时不继承 V。</li>
+        <li><strong>未打开文件</strong>：工作区显示打开引导 + 最近文件，导航区置灰但不隐藏。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------------- 3.2 ---------------- -->
+  <h3 id="m2" class="anchor" style="margin-top:26px">3.2 模型读取（Model Read）</h3>
+  <p>连接真实装置，把装置里<strong>有什么模型</strong>读回来，并与本地 SCL 做差异，输出 ICD 或差异报告。<strong>只读</strong>，不写装置。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>模型读取 — 10.128.4.12:102 · 读取与发现</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico on"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="bc">模型读取 › IED1 · 10.128.4.12:102</span>
+          <span class="scope"><span>① 连接</span><span class="on">② 读取</span><span>③ 差异</span></span>
+          <span class="pill"><span class="dot live"></span>在线</span>
+          <span class="search">搜索模型…</span>
+        </div>
+        <div class="panes" style="height:236px">
+          <div class="nav">
+            <div class="grp">装置</div>
+            <div class="it on"><span class="dot live"></span>IED1 · 4.12:102<span class="cnt">62%</span></div>
+            <div class="it sub">AP1 › Server</div>
+            <div class="it sub">LD 8 / LN 412</div>
+            <div class="it"><span class="dot live"></span>IED2 · 4.14:102</div>
+            <div class="it"><span class="dot off"></span>IED3 · 4.19:102</div>
+            <div class="divider"></div>
+            <div class="it"><span class="btn acc" style="width:100%;justify-content:center">+ 新建连接</span></div>
+          </div>
+          <div class="main">
+            <div class="toolbar"><span class="flag">读取任务</span><span class="seg"><span class="on">全部</span><span>仅结构</span><span>含值域</span></span><span class="btn" style="margin-left:auto">取消</span></div>
+            <table class="tbl">
+              <thead><tr><th>#</th><th>读取步骤</th><th>请求</th><th>耗时</th><th>结果</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>服务发现</td><td>getServerDirectory</td><td class="num">12 ms</td><td><span class="dot live"></span> 完成</td></tr>
+                <tr><td>2</td><td>逻辑设备</td><td>getLogicalDevice</td><td class="num">9 ms</td><td><span class="dot live"></span> 完成</td></tr>
+                <tr class="on"><td>3</td><td>逻辑节点 / 数据类型</td><td>getLogicalNode</td><td class="num">61 ms</td><td><span class="dot acc"></span> 62% …</td></tr>
+                <tr><td>4</td><td>数据集与 FCDA</td><td>getDataSet</td><td class="num">—</td><td><span class="dot off"></span> 等待</td></tr>
+                <tr><td>5</td><td>报告控制块</td><td>getRCB</td><td class="num">—</td><td><span class="dot off"></span> 等待</td></tr>
+                <tr><td>6</td><td>GOOSE / SV 目录</td><td>getGoCB</td><td class="num">—</td><td><span class="dot off"></span> 等待</td></tr>
+              </tbody>
+            </table>
+            <div class="caption">进度与结果同处一表：每步都有请求名、耗时与明确结果，失败不掩盖</div>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">差异</span><span class="t">模型</span><span class="t">日志</span></div>
+            <div class="lbl">在线 vs 本地 SCD</div>
+            <div style="padding:0 9px; font-family:var(--mono); font-size:9.5px; line-height:1.9">
+              <div style="color:var(--live)">+3 新增节点</div>
+              <div style="color:var(--alarm)">−1 本地独有</div>
+              <div style="color:var(--sim)">~2 版本不同</div>
+            </div>
+            <div class="divider"></div>
+            <div style="padding:0 9px; display:flex; gap:4px; flex-wrap:wrap"><span class="btn">导出 ICD</span><span class="btn acc">差异报告</span></div>
+          </div>
+        </div>
+        <div class="statusbar"><span>已读 8 431 节点 · 128 ms</span><span class="r">只读 · 不写装置</span></div>
+      </div>
+    </div>
+    <div class="caption">模型读取：三步向导常驻上下文栏；导航=装置；工作区=读取步骤表；检查器=差异与导出</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>层级树</h4>
+      <pre><b>模型读取</b>
+├─ <b>上下文栏</b>：三步向导（连接 · 读取 · 差异/导出）· 连接状态
+├─ <b>导航区</b>：装置 / 连接
+│  ├─ 连接卡片（IP:port、状态、MMS 版本、客户端数）
+│  ├─ 展开：AP → Server → LD → LN 计数
+│  └─ 新建连接 · 最近连接
+├─ <b>工作区</b>
+│  ├─ 读取步骤表（请求名 / 耗时 / 结果 / 重试）
+│  ├─ 模型树表（层级 · 名称 · 类型引用 · FC · 数量）
+│  └─ 差异视图（+新增 / −缺失 / ~版本不同，可逐项定位）
+└─ <b>检查器</b>：差异摘要 · 导出 ICD · 差异报告 · 读取日志</pre>
+    </div>
+    <div class="card">
+      <h4>关键交互与状态</h4>
+      <ul>
+        <li>连接失败给出<strong>分层原因</strong>（网络不可达 / MMS 拒绝 / 认证 / 版本不支持），不合并成“连接失败”。</li>
+        <li>读取可<strong>暂停与取消</strong>，已读部分保留为“不完整快照”并显式标注。</li>
+        <li>差异行可<strong>双栏对照</strong>（在线/本地），不自动应用任何修改。</li>
+        <li>导出 ICD 前必须选择“仅结构 / 含数据集 / 含报告”，并显示将导出多少节点。</li>
+        <li>与 SCL 分析关系：读取结果作为<strong>第二个快照源</strong>进入同一工作台（标签 <span class="chip live">LIVE-MODEL</span>），可在分析页对比查看。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------------- 3.3 ---------------- -->
+  <h3 id="m3" class="anchor" style="margin-top:26px">3.3 IED 设备仿真（Simulator）</h3>
+  <p>按 SCL 模型起一个或多个装置，<strong>只发不判</strong>：MMS 服务端、GOOSE、SV。值来自三种值源，可手动改、可强制锁。<em>“不做逻辑”必须写进界面</em>，否则用户会以为有保护逻辑。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>IED 仿真 — IED_SIM_1（GL10-1）· 数据模型</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico on"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="bc">仿真 › IED_SIM_1 › AP1</span>
+          <span class="pill"><span class="dot live"></span>运行中</span>
+          <span class="pill">3 客户端</span>
+          <span class="pill"><span class="dot sim"></span>MMS 2101 · GOOSE 3 · SV 1</span>
+          <span class="search">过滤信号…</span>
+        </div>
+        <div class="panes" style="height:246px">
+          <div class="nav">
+            <div class="grp">仿真实例</div>
+            <div class="it on"><span class="dot live"></span>IED_SIM_1 GL10-1<span class="cnt">▶</span></div>
+            <div class="it"><span class="dot off"></span>IED_SIM_2 PMU-9<span class="cnt">■</span></div>
+            <div class="it"><span class="dot live"></span>IED_SIM_3 PROT-2<span class="cnt">▶</span></div>
+            <div class="divider"></div>
+            <div class="it"><span class="btn acc" style="width:100%;justify-content:center">+ 新建仿真实例</span></div>
+            <div class="grp">实例来源</div>
+            <div class="it sub">来自 SCD 装置</div>
+            <div class="it sub">来自 ICD</div>
+            <div class="it sub">空模型</div>
+          </div>
+          <div class="main">
+            <div class="tabs"><span class="t on">数据模型</span><span class="t">GOOSE 发布</span><span class="t">SV 发布</span><span class="t">行为模式</span><span class="t">运行日志</span></div>
+            <div class="toolbar">
+              <span class="seg"><span class="on">手动值</span><span>定时扫描</span><span>数据集回放</span></span>
+              <span class="field">筛选 Vol</span>
+              <span class="btn" style="margin-left:auto">批量置值</span><span class="btn">锁定全部</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>#</th><th>对象引用</th><th>类型</th><th>当前值</th><th>质量</th><th>时标</th><th>值源</th><th>锁</th></tr></thead>
+              <tbody>
+                <tr class="on"><td>1</td><td>MMXU1.Vol.instMag.i</td><td>MV</td><td style="color:var(--sim)">57.735</td><td>GOOD</td><td>12:45:32.108</td><td><span class="chip sim">手动</span></td><td>🔒</td></tr>
+                <tr><td>2</td><td>MMXU1.Hz.mag.f</td><td>MV</td><td>50.000</td><td>GOOD</td><td>12:45:32.108</td><td><span class="chip derived">定时</span></td><td>—</td></tr>
+                <tr class="hov"><td>3</td><td>CSWI1.Pos.stVal</td><td>DPC</td><td style="color:var(--sim)">1 (ON)</td><td>GOOD</td><td>12:45:31.004</td><td><span class="chip sim">手动</span></td><td>🔒</td></tr>
+                <tr><td>4</td><td>LLN0.Beh.stVal</td><td>INC</td><td>1 (on)</td><td>GOOD</td><td>12:45:30.900</td><td><span class="chip file">模型</span></td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">运行</span><span class="t">连接</span><span class="t">计数</span></div>
+            <div class="lbl">报文速率</div>
+            <div class="src" style="border-top:0; background:transparent">MMS   ▁▂▃▅▂▁▂  12/s
+GOOSE ▂▂▂▂▂▂▂  3/s
+SV    ▅▅▅▅▅▅▅  1.2k/s</div>
+            <div class="divider"></div>
+            <div class="lbl">客户端</div>
+            <div style="padding:0 9px; font-family:var(--mono); font-size:9px; line-height:1.8; color:var(--text-secondary)">10.128.4.12 · MMS R/W<br>10.128.4.15 · GOOSE<br>10.128.4.22 · SV</div>
+            <div style="padding:8px 9px"><div class="badbox" style="padding:7px 8px; font-size:9.5px">修改将立即影响订阅方</div></div>
+          </div>
+        </div>
+        <div class="statusbar"><span>仿真时钟 12:45:32.108</span><span class="r">只发送 · 无逻辑</span></div>
+      </div>
+    </div>
+    <div class="caption">仿真：导航=实例（带启停与端口）；工作区=数据模型/发布/行为模式；检查器=运行态与连接</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>层级树</h4>
+      <pre><b>IED 仿真</b>
+├─ <b>导航区</b>：仿真实例
+│  ├─ 实例卡片（名称 · IED 型号 · 运行态 · 端口 · 客户端数）
+│  ├─ 启停 / 重启 / 复制为新实例
+│  └─ 新建：来自 SCD 装置 / 来自 ICD / 空模型
+├─ <b>工作区</b>（每实例一组 Tab）
+│  ├─ 数据模型   —— 信号表：值 / 质量 / 时标 / 值源 / 强制锁
+│  ├─ GOOSE 发布 —— 控制块 · 数据集 · APPID/MAC/VLAN · 周期
+│  ├─ SV 发布    —— smvID · 采样率 · 通道映射 · 品质
+│  ├─ 行为模式   —— 手动值 / 定时扫描 / 数据集回放 / 故障注入
+│  └─ 运行日志   —— 报文、连接、写请求、异常（可过滤可导出）
+└─ <b>检查器</b>：运行态 · 报文速率 · 客户端列表 · 计数器 · 写入警示</pre>
+    </div>
+    <div class="card">
+      <h4>关键交互与状态</h4>
+      <ul>
+        <li><strong>值源徽标</strong>必须显式：<span class="chip sim">手动</span> <span class="chip derived">定时</span> <span class="chip file">模型</span> <span class="chip acc">回放</span>，颜色 + 文字双编码。</li>
+        <li><strong>强制锁</strong>：被锁的值在回放/扫描时不覆盖，表格用琥珀色 + 🔒，并在状态栏计数。</li>
+        <li><strong>运行中修改</strong>：输入 150ms 防抖后生效，检查器持续显示“影响订阅方”警示。</li>
+        <li><strong>客户端写请求</strong>：默认拒绝并记日志；可在“行为模式”开启“接受写请求（仅标记来源）”。</li>
+        <li><strong>停止实例</strong>：二次确认，按钮在实例卡片上而非全局工具栏。</li>
+        <li><strong>空态</strong>：无实例时给出“从当前 SCD 装置一键创建”的主按钮。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------------- 3.4 ---------------- -->
+  <h3 id="m4" class="anchor" style="margin-top:26px">3.4 数据监控（Monitor）</h3>
+  <p>连接真实装置，<strong>看值与事件</strong>：报告订阅、读写、GOOSE/SV 订阅、连接诊断。<strong>面向装置</strong>，一行一信号，按会话分页。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>数据监控 — 会话 A · 10.128.4.12:102 / IED1</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico on"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="bc">监控 › 会话 A · IED1</span>
+          <span class="pill"><span class="dot live"></span>LIVE</span><span class="pill">RTT 3ms</span><span class="pill">报告 8</span>
+          <span class="search">过滤信号…</span>
+          <span class="btn">冻结</span>
+        </div>
+        <div class="panes" style="height:236px">
+          <div class="nav">
+            <div class="grp">在线会话</div>
+            <div class="it on"><span class="dot live"></span>会话 A IED1<span class="cnt">8</span></div>
+            <div class="it sub">数据集组</div>
+            <div class="it sub">报告订阅</div>
+            <div class="it sub">GOOSE 订阅</div>
+            <div class="it sub">事件</div>
+            <div class="it"><span class="dot warn"></span>会话 B IED2<span class="cnt">…</span></div>
+            <div class="it"><span class="dot off"></span>会话 C · 4.31</div>
+            <div class="divider"></div>
+            <div class="it"><span class="btn acc" style="width:100%;justify-content:center">+ 新建连接</span></div>
+          </div>
+          <div class="main">
+            <div class="tabs"><span class="t on">实时表</span><span class="t">报告订阅</span><span class="t">事件日志</span><span class="t">连接诊断</span></div>
+            <table class="tbl">
+              <thead><tr><th>#</th><th>信号引用</th><th>值</th><th>质量</th><th>时标</th><th>来源</th><th>变化</th><th>趋势</th></tr></thead>
+              <tbody>
+                <tr class="on"><td>1</td><td>IED1/MMXU1.Vol.phsA</td><td>57.735</td><td>GOOD</td><td>12:45:32.108</td><td><span class="chip live">REPORT</span></td><td style="color:var(--live)">↑ 0.02</td><td>▁▂▃▅▆</td></tr>
+                <tr><td>2</td><td>IED1/MMXU1.Hz.mag</td><td>50.001</td><td>GOOD</td><td>12:45:32.108</td><td><span class="chip live">REPORT</span></td><td style="color:var(--alarm)">↓ 0.01</td><td>▇▆▆▅▅</td></tr>
+                <tr class="hov"><td>3</td><td>IED1/CSWI1.Pos.stVal</td><td>1</td><td>GOOD</td><td>12:45:31.004</td><td><span class="chip live">GOOSE</span></td><td>—</td><td>▁▁▇▇▇</td></tr>
+                <tr><td>4</td><td>IED1/LLN0.Beh.stVal</td><td>—</td><td style="color:var(--warn)">STALE</td><td>12:44:02.881</td><td><span class="chip derived">POLL</span></td><td>—</td><td>▁▁▁▁▁</td></tr>
+              </tbody>
+            </table>
+            <div class="caption">“—” 与 STALE 必须区分：未取到 ≠ 值为零，也 ≠ 质量坏</div>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">值</span><span class="t">来源链</span><span class="t">趋势</span></div>
+            <dl class="kv"><dt>值</dt><dd>57.735</dd><dt>质量</dt><dd>GOOD</dd><dt>时标</dt><dd>12:45:32.108</dd><dt>来源</dt><dd>RCB rpt01</dd></dl>
+            <div class="divider"></div>
+            <div style="padding:0 9px; display:flex; gap:4px"><span class="btn">读取</span><span class="btn" style="opacity:.45">写值 🔒</span></div>
+            <div style="padding:6px 9px; font-size:9px; color:var(--text-muted)">安全锁：禁止在线遥控写值</div>
+          </div>
+        </div>
+        <div class="statusbar"><span class="pill"><span class="dot live"></span>2 145 值/秒</span><span>丢帧 0</span><span class="r">订阅 3 · 缓冲 512</span></div>
+      </div>
+    </div>
+    <div class="caption">监控：导航=会话；工作区=实时表/报告/事件/诊断；检查器=值详情，写入默认锁定</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>层级树</h4>
+      <pre><b>数据监控</b>
+├─ <b>导航区</b>：在线会话（一条连接 = 一条 TCP 会话）
+│  ├─ 会话卡片（装置 · IP:port · RTT · 报告数 · 状态）
+│  ├─ 数据集组 / 报告订阅 / GOOSE 订阅 / SV 订阅
+│  └─ 事件（连接、断链、报告缓冲溢出、控制失败）
+├─ <b>工作区</b>
+│  ├─ 实时表（值 · 质量 · 时标 · 来源 · 变化 · 迷你趋势）
+│  ├─ 报告订阅（RCB · 触发 · 条目 · 最近上送 · 缓冲状态）
+│  ├─ 事件日志（时间 · 类型 · 对象 · 原因）
+│  └─ 连接诊断（协商 · AP · 服务支持 · 时延分布）
+└─ <b>检查器</b>：值详情 · 来源链（RCB/DataSet/FCDA）· 迷你趋势 · 读写</pre>
+    </div>
+    <div class="card">
+      <h4>关键交互与状态</h4>
+      <ul>
+        <li><strong>冻结表格</strong>：暂停刷新但继续收集，恢复时显示“已缓存 N 条”。</li>
+        <li><strong>变化方向</strong>用颜色 + 箭头双编码，色盲友好；变化量可关。</li>
+        <li><strong>写入</strong>默认锁定，解锁后按钮变琥珀色，每次写入记录到事件日志。</li>
+        <li><strong>断链</strong>：行保持但质量转 STALE，顶部出现黄色条“会话已断开 · 重连中 3/5”。</li>
+        <li><strong>与观测台</strong>：行右键“加入观测台”，把该信号绑定到当前画布新卡片。</li>
+        <li><strong>与模型读取</strong>共享连接中心：同一 IP 只允许一条 MMS 连接，避免装置侧会话冲突。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------------- 3.5 ---------------- -->
+  <h3 id="m5" class="anchor" style="margin-top:26px">3.5 数据观测台（Observe）</h3>
+  <p>本方案的“主角”：把<strong>仿真变量</strong>与<strong>监控变量</strong>自由组合到一块画布上，改仿真的值、看监控侧的变化，一屏完成联动验证。用卡片网格代替 MDI 子窗口。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>观测台 — 画布 1 · 变电站联动测试</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico on"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-settings.png"><img class="only-light" src="icons/light/module-settings.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx">
+          <span class="bc">观测台 › 画布 1</span>
+          <span class="pill"><span class="dot sim"></span>SIM 3</span><span class="pill"><span class="dot live"></span>LIVE 1</span>
+          <span class="seg"><span class="on">网格吸附</span><span>自由</span></span>
+          <span class="btn acc" style="margin-left:auto">▶ 运行</span><span class="btn">清除</span>
+          <span class="search">过滤变量…</span>
+        </div>
+        <div class="panes" style="height:266px">
+          <div class="nav">
+            <div class="grp">变量库</div>
+            <div class="it"><span class="dot sim"></span>IED_SIM_1<span class="cnt">3</span></div>
+            <div class="it sub">MMXU1.Vol.instMag<span class="cnt">+</span></div>
+            <div class="it sub">CSWI1.Pos.stVal<span class="cnt">+</span></div>
+            <div class="it sub">MMXU1.Hz.mag<span class="cnt">+</span></div>
+            <div class="it"><span class="dot live"></span>IED_LIVE_A<span class="cnt">1</span></div>
+            <div class="it sub">MMXU1$MX$TotW<span class="cnt">+</span></div>
+            <div class="divider"></div>
+            <div class="grp">画布</div>
+            <div class="it on">画布 1 · 联动测试</div>
+            <div class="it">画布 2 · 保护动作</div>
+          </div>
+          <div class="main" style="background:radial-gradient(circle, var(--border-subtle) 1px, transparent 1px) 0 0/12px 12px, var(--bg-sunken)">
+            <div style="display:grid; grid-template-columns:1.1fr .9fr; gap:8px; padding:8px">
+              <div style="background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px">
+                <div style="display:flex; align-items:center; gap:5px; height:20px; padding:0 6px; border-bottom:1px solid var(--border-subtle); font-size:9.5px; color:var(--text-secondary)">
+                  <span style="color:var(--text-muted)">⠿</span> A 相电压 <span class="dot sim" style="margin-left:auto"></span><span style="color:var(--text-muted)">⋯</span>
+                </div>
+                <div style="padding:6px 8px">
+                  <div style="font-family:var(--mono); font-size:20px; color:var(--sim); line-height:1.1">57.735<span style="font-size:10px"> kV</span></div>
+                  <div style="height:4px; background:var(--bg-sunken); border-radius:2px; margin-top:6px; position:relative">
+                    <div style="position:absolute; left:0; top:0; bottom:0; width:62%; background:var(--sim); border-radius:2px"></div>
+                    <div style="position:absolute; left:62%; top:-2px; width:8px; height:8px; border-radius:50%; background:var(--sim)"></div>
+                  </div>
+                  <div style="font-size:8.5px; color:var(--text-muted); margin-top:4px">拖动写入仿真值 · MMS 立即生效</div>
+                </div>
+              </div>
+              <div style="background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px">
+                <div style="display:flex; align-items:center; gap:5px; height:20px; padding:0 6px; border-bottom:1px solid var(--border-subtle); font-size:9.5px; color:var(--text-secondary)">
+                  <span style="color:var(--text-muted)">⠿</span> 趋势对比 <span class="dot live" style="margin-left:auto"></span>
+                </div>
+                <div style="padding:4px 6px">
+                  <svg viewBox="0 0 120 42" width="100%" height="42" preserveAspectRatio="none">
+                    <polyline points="0,34 12,30 24,32 36,22 48,26 60,14 72,18 84,10 96,14 108,8 120,12" fill="none" stroke="var(--sim)" stroke-width="1.4"/>
+                    <polyline points="0,36 12,35 24,34 36,31 48,32 60,27 72,28 84,24 96,25 108,21 120,22" fill="none" stroke="var(--live)" stroke-width="1.4" stroke-dasharray="3 2"/>
+                  </svg>
+                  <div style="font-size:8.5px; display:flex; gap:8px; color:var(--text-muted)"><span style="color:var(--sim)">━ SIM 电压</span><span style="color:var(--live)">┄ LIVE 功率</span></div>
+                </div>
+              </div>
+              <div style="background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px">
+                <div style="display:flex; align-items:center; gap:5px; height:20px; padding:0 6px; border-bottom:1px solid var(--border-subtle); font-size:9.5px; color:var(--text-secondary)">
+                  <span style="color:var(--text-muted)">⠿</span> 开关状态 <span class="dot sim" style="margin-left:auto"></span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:4px; padding:6px">
+                  <div style="border:1px solid var(--live); border-radius:3px; padding:2px 5px; font-size:8.5px; color:var(--live)">1# 主变 CLOSED</div>
+                  <div style="border:1px solid var(--offline); border-radius:3px; padding:2px 5px; font-size:8.5px; color:var(--text-muted)">2# 母联 OPEN</div>
+                  <div style="border:1px solid var(--alarm); border-radius:3px; padding:2px 5px; font-size:8.5px; color:var(--alarm)">3# 馈线 TRIP</div>
+                  <div style="border:1px solid var(--live); border-radius:3px; padding:2px 5px; font-size:8.5px; color:var(--live)">4# 电容 CLOSED</div>
+                </div>
+              </div>
+              <div style="background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:6px">
+                <div style="display:flex; align-items:center; gap:5px; height:20px; padding:0 6px; border-bottom:1px solid var(--border-subtle); font-size:9.5px; color:var(--text-secondary)">
+                  <span style="color:var(--text-muted)">⠿</span> 变量组 <span class="pill" style="margin-left:auto">5</span>
+                </div>
+                <table class="tbl" style="font-size:8.5px">
+                  <thead><tr><th>变量</th><th>值</th><th>质量</th><th>源</th></tr></thead>
+                  <tbody>
+                    <tr><td>Vol.instMag</td><td>57.735</td><td>GOOD</td><td>S</td></tr>
+                    <tr><td>Hz.mag</td><td>50.000</td><td>GOOD</td><td>S</td></tr>
+                    <tr><td>TotW</td><td>12.48</td><td>GOOD</td><td>L</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">卡片</span><span class="t">画布</span></div>
+            <dl class="kv"><dt>绑定</dt><dd>1 个变量</dd><dt>格式</dt><dd>小数 3 位</dd><dt>单位</dt><dd>kV（来自 SCL）</dd></dl>
+            <div class="divider"></div>
+            <div class="lbl">阈值配色</div>
+            <div style="padding:0 9px; font-size:9px; color:var(--text-secondary)">正常 &lt; 58 · 警告 &lt; 62 · 越限 ≥ 62</div>
+            <div class="divider"></div>
+            <div class="lbl">写回</div>
+            <div style="padding:0 9px; font-size:9px; color:var(--sim)">允许 → IED_SIM_1</div>
+          </div>
+        </div>
+        <div class="statusbar"><span class="pill"><span class="dot live"></span>运行中</span><span>4 卡片 · 6 变量</span><span class="r">60 fps · 采样 100ms</span></div>
+      </div>
+    </div>
+    <div class="caption">观测台：导航=变量库；工作区=吸附网格卡片；检查器=所选卡片的绑定与阈值</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>层级树</h4>
+      <pre><b>观测台</b>
+├─ <b>上下文栏</b>：画布名 · 源计数（SIM/LIVE）· 运行/暂停 · 布局模式
+├─ <b>导航区</b>：变量库（按源分组）
+│  ├─ 仿真实例 → 变量（琥珀点，可写）
+│  ├─ 监控会话 → 变量（绿点，只读）
+│  ├─ 工程 / SCL 变量（蓝点，静态参考值）
+│  └─ 画布列表（多画布 Tab）
+├─ <b>工作区</b>：卡片网格（12 栏吸附，自由浮动可选）
+│  ├─ 数值卡（大号 mono + 滑块/输入，仅 SIM 可写）
+│  ├─ 趋势卡（多曲线、时间窗、暂停）
+│  ├─ 状态卡（开关/质量/连接灯组）
+│  ├─ 表格卡（多变量：值/质量/时标/源）
+│  ├─ 相量卡（电压电流相角，后续）
+│  └─ 说明卡（Markdown 备注，用于试验记录）
+└─ <b>检查器</b>：卡片绑定 · 显示格式 · 阈值配色 · 采样 · 写回权限</pre>
+    </div>
+    <div class="card">
+      <h4>关键交互与状态</h4>
+      <ul>
+        <li><strong>加入变量</strong>：变量库“+”或从监控/仿真表格右键 → 生成新卡片或追加到表格卡。</li>
+        <li><strong>卡片拖拽</strong>：抓 28px 头部；吸附 12 栏；四角缩放手柄；<span class="kbd">Shift</span> 拖动为自由位置。</li>
+        <li><strong>源色点</strong>在卡片头部：<span class="dot sim"></span> 可写、<span class="dot live"></span> 只读，卡片左侧 2px 边条同色，一眼看出这排卡片能不能动。</li>
+        <li><strong>写回</strong>：滑块/输入框改动即向仿真实例发写请求，卡片短暂闪琥珀边确认；失败则红边 + 原因。</li>
+        <li><strong>暂停</strong>只停刷新，不停数据收集；恢复时曲线补齐。</li>
+        <li><strong>空态</strong>：空画布显示“从左侧拖入变量，或按 Ctrl+K 搜索变量”。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------------- 3.6 ---------------- -->
+  <h3 id="m6" class="anchor" style="margin-top:26px">3.6 设置（Settings）</h3>
+  <p>把散落在各处的配置收进一个模块：主题与密度、布局预设、连接与网络、仿真默认、存储与导出、日志、快捷键、脚本与插件。</p>
+
+  <div class="mock">
+    <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>设置 — 连接与网络</span></div>
+    <div class="shell">
+      <div class="rail">
+        <div class="ico"><img class="only-dark" src="icons/module-scl-analysis.png"><img class="only-light" src="icons/light/module-scl-analysis.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-model-read.png"><img class="only-light" src="icons/light/module-model-read.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-ied-sim.png"><img class="only-light" src="icons/light/module-ied-sim.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-monitor.png"><img class="only-light" src="icons/light/module-monitor.png"></div>
+        <div class="ico"><img class="only-dark" src="icons/module-observe.png"><img class="only-light" src="icons/light/module-observe.png"></div>
+        <div class="ico on"><img class="only-dark" src="icons/module-settings.png"><img class="only-light" src="icons/light/module-settings.png"></div>
+      </div>
+      <div class="body">
+        <div class="ctx"><span class="bc">设置 › 连接与网络</span><span class="search">搜索设置项…</span></div>
+        <div class="panes" style="height:212px">
+          <div class="nav">
+            <div class="grp">设置分类</div>
+            <div class="it">外观与主题</div>
+            <div class="it">布局与工作台</div>
+            <div class="it on">连接与网络</div>
+            <div class="it">仿真默认值</div>
+            <div class="it">数据与存储</div>
+            <div class="it">日志与诊断</div>
+            <div class="it">快捷键</div>
+            <div class="it">脚本与插件</div>
+            <div class="it">关于</div>
+          </div>
+          <div class="main">
+            <div class="lbl">MMS 连接</div>
+            <table class="tbl">
+              <tbody>
+                <tr><td style="width:120px">默认端口</td><td>102</td><td style="color:var(--text-muted)">IEC 61850-8-1</td></tr>
+                <tr><td>连接超时</td><td>5 000 ms</td><td style="color:var(--text-muted)">可 1 000 – 30 000</td></tr>
+                <tr><td>重连策略</td><td>指数退避 · 最多 5 次</td><td style="color:var(--text-muted)">断链后自动</td></tr>
+                <tr><td>单装置并发</td><td>1 条 MMS 会话</td><td style="color:var(--text-muted)">与模型读取共享</td></tr>
+              </tbody>
+            </table>
+            <div class="lbl">网卡与组播（GOOSE / SV）</div>
+            <table class="tbl">
+              <tbody>
+                <tr><td style="width:120px">监听网卡</td><td>以太网 2 · 10.128.4.100</td><td style="color:var(--text-muted)">需支持组播</td></tr>
+                <tr><td>VLAN 过滤</td><td>开启 · 优先级 4</td><td style="color:var(--text-muted)">仅接收配置内 VLAN</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="insp">
+            <div class="tabs"><span class="t on">说明</span></div>
+            <div style="padding:8px 9px; font-size:9.5px; color:var(--text-secondary)">修改连接参数只影响<strong>新建</strong>会话；活动会话需重连后生效。此处不提供写入装置的选项。</div>
+            <div class="divider"></div>
+            <div style="padding:6px 9px"><span class="btn acc">应用</span> <span class="btn">恢复默认</span></div>
+          </div>
+        </div>
+        <div class="statusbar"><span>配置文件：config/App.json</span><span class="r">已保存</span></div>
+      </div>
+    </div>
+    <div class="caption">设置：导航=分类；工作区=分组表单；检查器=该项说明与影响范围</div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>分组与内容</h4>
+      <pre><b>设置</b>
+├─ 外观与主题     主题（深/浅）· 字号 · 表格密度 · 强调色（锁定青）
+├─ 布局与工作台   布局预设 · 面板默认宽 · 自动折叠阈值 · 重置
+├─ 连接与网络     MMS 端口/超时/重连 · 网卡 · VLAN · 组播
+├─ 仿真默认值     MMS/GOOSE/SV 端口 · 周期 · 初始品质 · 写请求策略
+├─ 数据与存储     缓存上限 · 自动保存间隔 · 导出目录 · 临时目录
+├─ 日志与诊断     级别 · 文件保留 · 报文抓包开关 · 诊断包导出
+├─ 快捷键         全部命令可搜索、可重绑、可冲突检测
+├─ 脚本与插件     预留（Python 脚本目录、启用开关）
+└─ 关于           版本 · 许可证 · 第三方库 · 环境信息（可复制）</pre>
+    </div>
+    <div class="card">
+      <h4>设计要点</h4>
+      <ul>
+        <li><strong>左分类 + 中表单 + 右说明</strong>：每个设置项都说明“影响什么”，避免盲改。</li>
+        <li><strong>变更标注</strong>：已改未保存项在左侧分类与项上标黄点；底部固定“应用 / 恢复默认”。</li>
+        <li><strong>作用域提示</strong>：“只影响新建会话 / 立即生效 / 需重启”三档明确标注。</li>
+        <li><strong>危险项隔离</strong>：抓包、清除缓存、重置布局放在各自分组底部，二次确认。</li>
+        <li><strong>可复制环境信息</strong>：便于远程支持时核对版本与依赖。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s4" class="anchor">
+  <div class="eyebrow">Section 4</div>
+  <h2>配色设计：Grid Cyan Industrial</h2>
+  <p class="lead">
+    深色为默认（控制室/调试间环境光低、长时间盯屏），浅色为可选。整套方案只有<strong>一个强调色</strong>（青）
+    与<strong>六个语义色</strong>；颜色不是装饰，而是“这个值是什么、能不能动”的编码。
+  </p>
+
+  <h3 style="margin-top:18px">4.1 表面与文字（深色，默认）</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#0B1219"></div><div class="m"><div class="t">base 底色</div><div class="h">#0B1219</div></div></div>
+    <div class="sw"><div class="c" style="background:#131C26"></div><div class="m"><div class="t">panel 面板</div><div class="h">#131C26</div></div></div>
+    <div class="sw"><div class="c" style="background:#1A2530"></div><div class="m"><div class="t">raised 抬升</div><div class="h">#1A2530</div></div></div>
+    <div class="sw"><div class="c" style="background:#0E1620"></div><div class="m"><div class="t">sunken 凹陷/表格</div><div class="h">#0E1620</div></div></div>
+    <div class="sw"><div class="c" style="background:#26333F"></div><div class="m"><div class="t">border 细线</div><div class="h">#26333F</div></div></div>
+    <div class="sw"><div class="c" style="background:#35485A"></div><div class="m"><div class="t">border 强线/控件</div><div class="h">#35485A</div></div></div>
+    <div class="sw"><div class="c" style="background:#E6EDF2"></div><div class="m"><div class="t">text 主</div><div class="h">#E6EDF2</div></div></div>
+    <div class="sw"><div class="c" style="background:#9FB0BF"></div><div class="m"><div class="t">text 次</div><div class="h">#9FB0BF</div></div></div>
+    <div class="sw"><div class="c" style="background:#6E8091"></div><div class="m"><div class="t">text 弱</div><div class="h">#6E8091</div></div></div>
+    <div class="sw"><div class="c" style="background:#35C2E8"></div><div class="m"><div class="t">accent 强调</div><div class="h">#35C2E8</div></div></div>
+  </div>
+
+  <h3 style="margin-top:22px">4.2 语义色（唯一允许使用彩色的地方）</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#3FD9A4"></div><div class="m"><div class="t">LIVE 在线/有效</div><div class="h">#3FD9A4</div></div></div>
+    <div class="sw"><div class="c" style="background:#FFB74A"></div><div class="m"><div class="t">SIM 仿真/可写</div><div class="h">#FFB74A</div></div></div>
+    <div class="sw"><div class="c" style="background:#7AA2FF"></div><div class="m"><div class="t">FILE 文件/静态</div><div class="h">#7AA2FF</div></div></div>
+    <div class="sw"><div class="c" style="background:#9FB0BF"></div><div class="m"><div class="t">DERIVED 推导/候选</div><div class="h">#9FB0BF</div></div></div>
+    <div class="sw"><div class="c" style="background:#F2C744"></div><div class="m"><div class="t">WARN 警告/受限</div><div class="h">#F2C744</div></div></div>
+    <div class="sw"><div class="c" style="background:#FF6B6B"></div><div class="m"><div class="t">ALARM 越限/错误</div><div class="h">#FF6B6B</div></div></div>
+    <div class="sw"><div class="c" style="background:#6E8091"></div><div class="m"><div class="t">OFFLINE 离线/未取</div><div class="h">#6E8091</div></div></div>
+    <div class="sw"><div class="c" style="background:rgba(53,194,232,.14); border-bottom:1px solid #26333F"></div><div class="m"><div class="t">选中填充 12%</div><div class="h">accent @ 12%</div></div></div>
+  </div>
+
+  <h3 style="margin-top:22px">4.3 浅色主题（可选）</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#F2F5F7"></div><div class="m"><div class="t">base</div><div class="h">#F2F5F7</div></div></div>
+    <div class="sw"><div class="c" style="background:#FFFFFF"></div><div class="m"><div class="t">panel</div><div class="h">#FFFFFF</div></div></div>
+    <div class="sw"><div class="c" style="background:#E9EEF2"></div><div class="m"><div class="t">sunken</div><div class="h">#E9EEF2</div></div></div>
+    <div class="sw"><div class="c" style="background:#D9E1E7"></div><div class="m"><div class="t">border 细线</div><div class="h">#D9E1E7</div></div></div>
+    <div class="sw"><div class="c" style="background:#15202A"></div><div class="m"><div class="t">text 主</div><div class="h">#15202A</div></div></div>
+    <div class="sw"><div class="c" style="background:#4C5C69"></div><div class="m"><div class="t">text 次</div><div class="h">#4C5C69</div></div></div>
+    <div class="sw"><div class="c" style="background:#0E85A8"></div><div class="m"><div class="t">accent</div><div class="h">#0E85A8</div></div></div>
+    <div class="sw"><div class="c" style="background:#0F8A61"></div><div class="m"><div class="t">LIVE</div><div class="h">#0F8A61</div></div></div>
+    <div class="sw"><div class="c" style="background:#A96200"></div><div class="m"><div class="t">SIM</div><div class="h">#A96200</div></div></div>
+    <div class="sw"><div class="c" style="background:#C23A31"></div><div class="m"><div class="t">ALARM</div><div class="h">#C23A31</div></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card">
+      <h4>使用规则（硬约束）</h4>
+      <ol style="margin-bottom:0">
+        <li><strong>彩色只用于状态与数据来源。</strong>按钮、标题、图标不用彩色填充；唯一的“主动作”用青色描边/12% 填充。</li>
+        <li><strong>选中 = 12% 青填充 + 1px 青边 + 左/底边 2px 青条。</strong>不做整行反白、不做渐变。</li>
+        <li><strong>不做阴影。</strong>层级靠 1px 边框 + 四档表面明度；浮层（对话框/菜单）用 border-strong + 加深底色。</li>
+        <li><strong>同一屏最多 2 种语义色高频出现</strong>，超过说明信息没分层。</li>
+        <li><strong>颜色必须伴随非颜色编码</strong>：文字（GOOD/STALE）、形状（▲▼）、图标（🔒）、徽标（SIM/LIVE）。</li>
+        <li>深色下正文字号 ≥11px、行高 ≥1.5，避免细体小字（低亮度环境更易疲劳）。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>Token 对照表（可直接落到代码）</h4>
+      <div class="tbl-wrap" style="max-height:290px">
+        <table>
+          <thead><tr><th>Token</th><th>深色</th><th>浅色</th><th>用在哪</th></tr></thead>
+          <tbody>
+            <tr><td><code>surface.base</code></td><td><code>#0B1219</code></td><td><code>#F2F5F7</code></td><td>窗口底、画布</td></tr>
+            <tr><td><code>surface.panel</code></td><td><code>#131C26</code></td><td><code>#FFFFFF</code></td><td>导航/检查器/状态栏</td></tr>
+            <tr><td><code>surface.raised</code></td><td><code>#1A2530</code></td><td><code>#FFFFFF</code></td><td>卡片、悬浮行</td></tr>
+            <tr><td><code>surface.sunken</code></td><td><code>#0E1620</code></td><td><code>#E9EEF2</code></td><td>表格体、输入框</td></tr>
+            <tr><td><code>border.subtle</code></td><td><code>#26333F</code></td><td><code>#D9E1E7</code></td><td>发丝线、行分隔</td></tr>
+            <tr><td><code>border.strong</code></td><td><code>#35485A</code></td><td><code>#B9C6D0</code></td><td>控件边、浮层边</td></tr>
+            <tr><td><code>text.primary</code></td><td><code>#E6EDF2</code></td><td><code>#15202A</code></td><td>值、标题</td></tr>
+            <tr><td><code>text.secondary</code></td><td><code>#9FB0BF</code></td><td><code>#4C5C69</code></td><td>说明、列名</td></tr>
+            <tr><td><code>text.muted</code></td><td><code>#6E8091</code></td><td><code>#788894</code></td><td>占位、禁用</td></tr>
+            <tr><td><code>accent.primary</code></td><td><code>#35C2E8</code></td><td><code>#0E85A8</code></td><td>选中、焦点、链接</td></tr>
+            <tr><td><code>data.live</code></td><td><code>#3FD9A4</code></td><td><code>#0F8A61</code></td><td>在线值、运行中</td></tr>
+            <tr><td><code>data.sim</code></td><td><code>#FFB74A</code></td><td><code>#A96200</code></td><td>仿真值、手动强制</td></tr>
+            <tr><td><code>data.file</code></td><td><code>#7AA2FF</code></td><td><code>#2E5FD0</code></td><td>文件原值、模型</td></tr>
+            <tr><td><code>data.warn</code></td><td><code>#F2C744</code></td><td><code>#84650A</code></td><td>受限、部分、歧义</td></tr>
+            <tr><td><code>data.alarm</code></td><td><code>#FF6B6B</code></td><td><code>#C23A31</code></td><td>越限、错误、否决</td></tr>
+            <tr><td><code>data.offline</code></td><td><code>#6E8091</code></td><td><code>#8996A1</code></td><td>离线、未获取</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:14px">
+    <strong>为什么不做“每模块一色”：</strong>六个模块各配一种主色会在同屏出现 3–4 种彩色，破坏“颜色=状态”的编码，
+    也让图表无法再用颜色区分数值系列。模块身份由<strong>图形 + 标题</strong>表达；若需要弱区分，仅在 Rail 选中态使用青色，其余保持中性。
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s5" class="anchor">
+  <div class="eyebrow">Section 5</div>
+  <h2>图标系统：9 枚 64×64 透明图标</h2>
+  <p class="lead">
+    规格：<strong>64×64 px，透明背景，4px 安全区，主笔画 3.4px，细节笔画 2.1px，圆头圆角接头，2px 网格对齐</strong>。
+    风格为“中性描边 + 单一强调色”，强调色面积 ≤ 12%，保证在深色与浅色主题、16px 与 64px 下都成立。
+  </p>
+
+  <h3 style="margin-top:16px">5.1 应用图标 + 六个模块图标（深色主题用）</h3>
+  <div class="iconwall">
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/app.png" alt="app"><img class="only-light" src="icons/light/app.png" alt="app"></div><div class="nm">app.png</div><div class="ds">应用 / 任务栏</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-scl-analysis.png" alt=""><img class="only-light" src="icons/light/module-scl-analysis.png" alt=""></div><div class="nm">module-scl-analysis.png</div><div class="ds">SCL 文件分析</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-model-read.png" alt=""><img class="only-light" src="icons/light/module-model-read.png" alt=""></div><div class="nm">module-model-read.png</div><div class="ds">模型读取</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-ied-sim.png" alt=""><img class="only-light" src="icons/light/module-ied-sim.png" alt=""></div><div class="nm">module-ied-sim.png</div><div class="ds">IED 设备仿真</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-monitor.png" alt=""><img class="only-light" src="icons/light/module-monitor.png" alt=""></div><div class="nm">module-monitor.png</div><div class="ds">数据监控</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-observe.png" alt=""><img class="only-light" src="icons/light/module-observe.png" alt=""></div><div class="nm">module-observe.png</div><div class="ds">数据观测台</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-settings.png" alt=""><img class="only-light" src="icons/light/module-settings.png" alt=""></div><div class="nm">module-settings.png</div><div class="ds">设置</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-diagnostics.png" alt=""><img class="only-light" src="icons/light/module-diagnostics.png" alt=""></div><div class="nm">module-diagnostics.png</div><div class="ds">日志与诊断</div></div>
+    <div class="iconcell"><div class="pad"><img class="only-dark" src="icons/module-help.png" alt=""><img class="only-light" src="icons/light/module-help.png" alt=""></div><div class="nm">module-help.png</div><div class="ds">帮助</div></div>
+  </div>
+  <p style="margin-top:10px; font-size:12px">
+    当前预览使用“深色/浅色”两套 PNG（切换右上角按钮可对比）。每枚图标同时提供
+    <code>icons/svg/*.svg</code> 矢量版，供 Qt 在任意 DPI 下渲染。
+  </p>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h4>图形语义（为什么这样画）</h4>
+      <ul style="margin-bottom:0">
+        <li><strong>应用</strong>：圆角方框内一条阶梯脉冲 —— 方框 = 装置/工程，脉冲 = 遥测与报文；不接受“字母缩写”图标（缩小后不可读）。</li>
+        <li><strong>SCL 分析</strong>：翻角文档 + 放大镜 —— 文件 + 查阅，与“读取装置”区分。</li>
+        <li><strong>模型读取</strong>：装置方块 + 向下箭头 + 分层线 —— 从装置“拉取”结构成层。</li>
+        <li><strong>IED 仿真</strong>：机架（3 单元 + 指示灯）+ 向右三道弧 —— 机架=装置本体，弧=对外发送 MMS/GOOSE/SV。</li>
+        <li><strong>数据监控</strong>：显示器 + 脉冲曲线 —— 屏幕上的实时值，强调“看”。</li>
+        <li><strong>观测台</strong>：画布四宫格 + 一张高亮卡片 —— 自由组合，强调“摆”。</li>
+        <li><strong>诊断</strong>：单条心电波形 + 刻度线 —— 健康度/日志。</li>
+        <li><strong>设置</strong>：三条滑杆 —— 比齿轮在 16px 下更清晰，且避免“机械齿轮”陈词。</li>
+        <li><strong>帮助</strong>：圆环 + 感叹点 —— 通用。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>文件清单与使用规则</h4>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>文件</th><th>用途</th><th>尺寸</th></tr></thead>
+          <tbody>
+            <tr><td><code>icons/*.png</code></td><td>深色主题（浅描边）</td><td>64×64 透明</td></tr>
+            <tr><td><code>icons/light/*.png</code></td><td>浅色主题（深描边）</td><td>64×64 透明</td></tr>
+            <tr><td><code>icons/svg/*.svg</code></td><td>Qt 矢量渲染（任意 DPI）</td><td>viewBox 64</td></tr>
+            <tr><td><code>icons/GenerateIcons.js</code></td><td>唯一图形源；改图形只改这里，重跑即生成全部产物</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul style="margin-top:10px; margin-bottom:0">
+        <li>界面内使用 <strong>20px</strong>（Rail）、<strong>16px</strong>（工具栏）、<strong>24px</strong>（空态/卡片）。</li>
+        <li>不允许在图标上加底板、渐变、投影；选中态由外层 12% 青底 + 左青条表达。</li>
+        <li>应用图标另需导出 <code>.ico</code>（16/24/32/48/64/128/256）用于 EXE 与窗口，替换现有 <code>res/pic/函数发生器.png</code>。</li>
+        <li>小尺寸（16px）建议直接使用 16px 专用导出版，避免 3.4px 笔画退化 —— 需在 Qt 侧用 <code>QIcon::addFile</code> 多尺寸注册。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s6" class="anchor">
+  <div class="eyebrow">Section 6</div>
+  <h2>跨模块交互与状态规范</h2>
+  <p class="lead">这套规范决定“手感是否一致”。任何模块私自发明交互，都会重新长成混乱。</p>
+
+  <h3 style="margin-top:16px">6.1 全局快捷键</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:190px">按键</th><th>动作</th><th>作用域</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">K</span></td><td>命令面板：搜索对象、信号、命令、模块跳转</td><td>全局</td></tr>
+        <tr><td><span class="kbd">F1</span> / <span class="kbd">F2</span>…<span class="kbd">F6</span></td><td>切换到第 1–6 个模块</td><td>全局</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">O</span> / <span class="kbd">Ctrl</span>+<span class="kbd">W</span></td><td>打开 / 关闭 SCL 文档</td><td>全局</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">F</span></td><td>在当前模块搜索（结果范围随范围签）</td><td>模块</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F</span></td><td>全工程搜索（不受 IED 范围限制）</td><td>SCL / 监控</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">C</span> / <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">C</span></td><td>复制单元格完整值 / 复制整行（Tab 分隔）</td><td>表格</td></tr>
+        <tr><td><span class="kbd">Enter</span></td><td>查看当前记录的原文/证据</td><td>表格</td></tr>
+        <tr><td><span class="kbd">Alt</span>+<span class="kbd">←</span> / <span class="kbd">→</span></td><td>后退 / 前进（统一历史）</td><td>全局</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">D</span></td><td>显示/隐藏检查器</td><td>全局</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">L</span></td><td>切换布局预设</td><td>全局</td></tr>
+        <tr><td><span class="kbd">Space</span></td><td>观测台：运行 / 暂停</td><td>观测台</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">S</span></td><td>保存布局与画布（不保存瞬时值）</td><td>全局</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:22px">6.2 通用表格行为（所有列表共用）</h3>
+  <div class="grid g3">
+    <div class="card"><h4>读</h4><ul style="margin-bottom:0"><li>单击选中，键盘上下移动</li><li>双击复制完整单元格</li><li>Enter 打开原文/证据</li><li>列宽可拖、可隐藏、可记住</li></ul></div>
+    <div class="card"><h4>查</h4><ul style="margin-bottom:0"><li>筛选作用于当前页面 + 当前范围</li><li>“当前页 / 全工程”始终显示在输入框右侧</li><li>零行时保留筛选并给出清除按钮</li></ul></div>
+    <div class="card"><h4>动</h4><ul style="margin-bottom:0"><li>右键菜单作用于命中行，不改选择</li><li>导航类动作必须显式点击菜单项</li><li>危险动作单独分隔 + 二次确认</li></ul></div>
+  </div>
+
+  <h3 style="margin-top:22px">6.3 状态矩阵（必须可视化，禁止用空白代替）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:150px">状态</th><th>视觉</th><th>文案示例</th><th>允许的动作</th></tr></thead>
+      <tbody>
+        <tr><td>加载中</td><td>骨架行 + 顶部细进度条</td><td>正在读取模型（3/6）…</td><td>取消</td></tr>
+        <tr><td>无数据（确实没有）</td><td>居中图标 + 中性说明</td><td>该装置没有声明 GOOSE 控制块</td><td>切换范围</td></tr>
+        <tr><td>筛选后为空</td><td>行内提示条（黄色左边条）</td><td>当前筛选无匹配，共 812 条可用</td><td>清除筛选</td></tr>
+        <tr><td>结果受限</td><td>底部提示条 + 下界计数</td><td>已达查询预算，仅显示已观察的 512 条</td><td>缩小范围 / 继续加载</td></tr>
+        <tr><td>歧义 / 候选</td><td><span class="chip warn">候选</span> + 候选列表</td><td>3 个候选，未确认绑定</td><td>查看证据 / 显式选择</td></tr>
+        <tr><td>未验证</td><td><span class="chip derived">未验证</span></td><td>在线状态未获取</td><td>发起验证</td></tr>
+        <tr><td>断链</td><td>顶部黄条 + 行质量 STALE</td><td>会话已断开 · 重连 3/5</td><td>立即重连 / 停止</td></tr>
+        <tr><td>错误</td><td>顶部红条 + 详情折叠</td><td>读取失败：MMS 服务拒绝（0x0A）</td><td>重试 / 查看日志 / 复制诊断</td></tr>
+        <tr><td>只写提案</td><td>琥珀色状态条常驻</td><td>仅提案模式：不会写入原文件</td><td>保存 JSON / 返回</td></tr>
+        <tr><td>运行中（仿真）</td><td>表头绿色运行点 + 状态栏时钟</td><td>运行中 · 3 客户端</td><td>暂停 / 停止 / 强制值</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:22px">6.4 图表与小部件规则</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>数据可视化</h4>
+      <ul style="margin-bottom:0">
+        <li>趋势线只使用语义色（SIM 琥珀、LIVE 绿、FILE 蓝），不用彩虹系列色。</li>
+        <li>坐标轴与网格用 <code>border.subtle</code>，数值用等宽字体；单位标在轴端而非图例。</li>
+        <li>所有曲线必须有时间窗与采样率标注；暂停时角标 <span class="chip derived">PAUSED</span>。</li>
+        <li>缺数据用断线 + 空心点，不插值成实线。</li>
+        <li>相量图/条形图不引入新配色，靠透明度分层次。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>响应式与窄窗</h4>
+      <ul style="margin-bottom:0">
+        <li>≥1440px：导航 + 工作区 + 检查器三栏全开。</li>
+        <li>1200–1440px：检查器默认折叠为右侧抽屉（点“详情”滑出，浮于工作区之上）。</li>
+        <li>&lt;1200px：导航可折叠为图标条；表格允许横向滚动且冻结前两列。</li>
+        <li>100%–200% 缩放下，行高随字号线性放大，禁止出现半像素边框丢失。</li>
+        <li>短窗（高 &lt; 720px）：仿真/观测页优先压缩图表卡，不压缩表格行。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s7" class="anchor">
+  <div class="eyebrow">Section 7</div>
+  <h2>落地映射与实施路径</h2>
+  <p class="lead">现状是 Qt Widgets + ADS（布局 v2）。本方案不改变技术栈，只改变外壳与页面组织，因此可以分期演进，不必重写。</p>
+
+  <div class="tbl-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th style="width:210px">设计元素</th><th>Qt 实现建议</th><th>复用现有代码</th></tr></thead>
+      <tbody>
+        <tr><td>应用外壳 / 图标栏</td><td><code>QMainWindow</code> + 垂直 <code>QToolBar</code>（或自绘 <code>QWidget</code>，48px）</td><td>MainWindow.cpp</td></tr>
+        <tr><td>三段式面板</td><td>ADS 三个 <code>CDockWidget</code>（Navigator / Workbench / Inspector），Inspector 支持 pin 与自动隐藏</td><td>SclWorkspace.cpp（现有 ADS 逻辑）</td></tr>
+        <tr><td>上下文栏</td><td><code>QToolBar</code> + 自绘面包屑 <code>QLabel</code> + 范围签 <code>QButtonGroup</code></td><td>原搜索栏 / 历史逻辑</td></tr>
+        <tr><td>业务/结构镜头</td><td>分段控件切换 <code>QStackedWidget</code>，共用 selection model</td><td>SclTaskPages / 高级表</td></tr>
+        <tr><td>数据表</td><td><code>QTableView</code> + 自定义 delegate（来源徽标、质量、时标、趋势微图）</td><td>SclTableInteraction.cpp</td></tr>
+        <tr><td>检查器页签</td><td><code>QTabWidget</code> 固定四页 + 顶部上下文条</td><td>SclSourcePreview / SclMmsEvidence</td></tr>
+        <tr><td>观测台画布</td><td><code>QGraphicsView</code> + 卡片 <code>QGraphicsProxyWidget</code>（吸附栅格、缩放、多画布 Tab）；如坚持 MDI，须主题化子窗标题栏</td><td>新增（可复用 QMdiArea 原型）</td></tr>
+        <tr><td>主题</td><td>集中 <code>ThemeTokens.hpp</code> + <code>QPalette</code> + <code>app.qss</code>；禁止散落硬编码颜色</td><td>新增</td></tr>
+        <tr><td>图标</td><td><code>QIcon</code> 注册 SVG + 16/24/32 PNG 多尺寸；<code>Application.ico</code> 重新生成</td><td>res/Application.qrc</td></tr>
+        <tr><td>命令面板</td><td><code>QLineEdit</code> + <code>QSortFilterProxyModel</code>（命令注册表）</td><td>新增</td></tr>
+        <tr><td>连接中心</td><td>共享服务：一条 MMS 会话对象被“模型读取”和“数据监控”两个视图引用</td><td>SclAnalysisService 之上新增</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h4>分期实施（每期可独立验收）</h4>
+      <ol style="margin-bottom:0">
+        <li><strong>P1 外壳与主题</strong>：Rail + 上下文栏 + 三段式 Dock + 主题 token + 新图标。SCL 分析页先整体搬进新壳（功能不变）。验收：布局保存/恢复、DPI 100/150/200、窄窗折叠。</li>
+        <li><strong>P2 导航收敛</strong>：任务树 + 高级 Tab → 6 组业务导航 + 双镜头；统一检查器页签。验收：同一对象在两种镜头下选择/滚动/筛选可往返。</li>
+        <li><strong>P3 仿真模块</strong>：实例列表 + 信号表（值/质量/时标/值源/锁）+ GOOSE/SV 发布页 + 运行检查器。验收：起停、并发客户端、值源切换、强制锁。</li>
+        <li><strong>P4 监控 + 连接中心</strong>：会话列表 + 实时表 + 报告订阅 + 事件 + 诊断。验收：断链/重连/冻结/写入锁定。</li>
+        <li><strong>P5 观测台</strong>：变量库 + 卡片网格 + 写回仿真 + 画布保存。验收：跨源联动、卡片上限、重开恢复布局。</li>
+        <li><strong>P6 设置模块与命令面板</strong>：把散落配置收拢，补命令面板与快捷键表。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>风险与对策</h4>
+      <ul style="margin-bottom:0">
+        <li><strong>ADS 布局版本</strong>：外壳结构变化会使旧布局失效 —— 版本 2 → 3，损坏时回退默认并提示一次。</li>
+        <li><strong>功能回归面大</strong>：P1 只搬壳不改逻辑；P2 只改导航不改查询，确保每期都有可对比的基线。</li>
+        <li><strong>观测台性能</strong>：卡片数量与刷新频率需上限（建议 24 卡 / 200 变量 / 60fps，超出降采样），并限制单画布变量数。</li>
+        <li><strong>“MDI”预期差异</strong>：卡片网格不支持任意重叠窗口 —— 需要提前与使用方确认，或保留“自由模式”作为增强而非默认。</li>
+        <li><strong>写权限合规</strong>：任何写真实装置的能力需独立开关 + 审计日志，首版不开放。</li>
+        <li><strong>中英混排</strong>：MMS/GOOSE 术语保留英文，界面文案中文；等宽字体需覆盖两者。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s8" class="anchor">
+  <div class="eyebrow">Section 8</div>
+  <h2>Stitch 概念稿（设计参考屏）</h2>
+  <p class="lead">
+    已在 Stitch 项目 <code>IEC61850 Simulator Desktop UI</code> 中按本套设计系统
+    <code>Grid Cyan Industrial</code> 生成 5 张概念屏，用于快速看整体气氛与密度；具体控件、字段与状态以本文线框与规范为准。
+  </p>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>1 · SCL 分析工作台</h3><p>Rail + 面包屑 + 范围签 + 业务树 + 密集信号表 + 四页签检查器 + 状态栏。用于校验“三段式”是否成立。</p></div>
+    <div class="card"><h3>2 · 模型读取</h3><p>三步向导、装置列表、读取步骤表（含请求名与耗时）、右侧在线/本地差异与导出。</p></div>
+    <div class="card"><h3>3 · IED 设备仿真</h3><p>实例列表 + 可编辑信号表（值/质量/时标/值源/锁）+ 运行检查器（速率、客户端、影响告警）。</p></div>
+    <div class="card"><h3>4 · 数据监控</h3><p>会话列表 + 实时表（来源徽标、变化、微趋势）+ 值检查器（写值默认锁定）。</p></div>
+    <div class="card"><h3>5 · 数据观测台</h3><p>变量库 + 吸附网格卡片（数值/趋势/状态/表格）+ 卡片属性检查器 + 写回权限。</p></div>
+    <div class="card" style="border-color:var(--accent-line)">
+      <h3>打开方式</h3>
+      <p style="margin-bottom:6px">Stitch 项目：<code>projects/10048283270440008970</code></p>
+      <p style="margin-bottom:0">若 Stitch 界面未自动打开，可访问 <a href="https://stitch.withgoogle.com" target="_blank" rel="noreferrer">stitch.withgoogle.com</a> 后在项目列表中找到同名项目。</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">概念屏原图（已下载到 <code>design/stitch/screens/</code>）</h3>
+  <div class="gallery">
+    <figure class="shot">
+      <img src="stitch/screens/scl-analysis-v1.png" alt="SCL 分析工作台概念屏">
+      <figcaption><b>① SCL 分析工作台</b> 三段式外壳、对象引用表、检查器四页签<span class="path">scl-analysis-v1.png</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="stitch/screens/model-read.png" alt="模型读取概念屏">
+      <figcaption><b>② 模型读取</b> 三步向导、读取步骤表、在线/本地差异<span class="path">model-read.png</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="stitch/screens/ied-simulator.png" alt="IED 仿真概念屏">
+      <figcaption><b>③ IED 设备仿真</b> 实例列表、可编辑信号表（值源/锁）、运行检查器<span class="path">ied-simulator.png</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="stitch/screens/live-monitoring.png" alt="数据监控概念屏">
+      <figcaption><b>④ 数据监控</b> 会话列表、实时表（来源徽标/变化）、锁定写值<span class="path">live-monitoring.png</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="stitch/screens/observe-desk.png" alt="数据观测台概念屏">
+      <figcaption><b>⑤ 数据观测台</b> 变量库、吸附网格卡片、卡片属性检查器<span class="path">observe-desk.png</span></figcaption>
+    </figure>
+  </div>
+
+  <h3 style="margin-top:24px">概念稿与本方案的差异（以本方案为准）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:180px">项目</th><th>Stitch 概念稿</th><th>最终规格</th></tr></thead>
+      <tbody>
+        <tr><td>画布尺寸</td><td>2560×2048 溢出的网页画布</td><td>桌面窗口 1600×1000，最小 1280×800</td></tr>
+        <tr><td>图标</td><td>占位线性图标</td><td>本仓库 <code>design/icons</code> 的 9 枚 64×64 双主题图标</td></tr>
+        <tr><td>字体</td><td>网页字体近似</td><td>Inter（界面）+ JetBrains Mono（数据），缺字回退中文黑体</td></tr>
+        <tr><td>交互</td><td>静态视觉稿</td><td>以第 6 节交互与状态规范为准（概念稿不表达状态机）</td></tr>
+        <tr><td>观测台</td><td>自由浮动卡片</td><td>12 栏吸附网格 + 可选自由模式</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap">
+    <div>
+      <strong style="color:var(--text-secondary)">IEC61850Simulator · UI 设计方案 v1</strong><br>
+      目录：<code>D:/Code/IEC61850Simulator/design</code> · 图标源：<code>icons/GenerateIcons.js</code><br>
+      配套文档：<code>DESIGN.md</code>（设计系统 token 与规范，可直接给 Stitch 或前端使用）
+    </div>
+    <div style="text-align:right">
+      默认主题：深色（Grid Cyan Industrial）<br>
+      强调色：<code>#35C2E8</code> · 数据语义色 6 枚<br>
+      图标：9 × (PNG 深 / PNG 浅 / SVG)
+    </div>
+  </div>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    var root = document.documentElement;
+    btn.addEventListener('click', function () {
+      var light = root.getAttribute('data-theme') === 'light';
+      root.setAttribute('data-theme', light ? 'dark' : 'light');
+      btn.textContent = light ? '浅色预览' : '深色预览';
+    });
+  })();
+</script>
+</body>
+</html>
