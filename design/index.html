@@ -263,29 +263,35 @@
 <!-- ============================================================ -->
 <section id="s0" class="anchor">
   <div class="eyebrow">Section 0</div>
-  <h2>需求是否清晰：结论与必须裁决的冲突</h2>
+  <h2>需求澄清结果（已定稿）</h2>
   <p class="lead">
-    需求方向清晰（六个功能域、桌面形态、要解决“页面混乱”），但<strong>存在 4 处会直接改变 UI 结构的定义冲突</strong>，
-    以及 8 项需要你确认的信息。下表按“影响面大小”排序，每条给出建议决策；未确认项本方案已按建议值落地，可在评审后调整。
+    四条关键定义已由产品方明确，信息架构据此定稿：<strong>模型读取 = 一次性读装置配置并导出 ICD</strong>；
+    <strong>数据监控 = 客户端持续读报文里的信号并全量展示</strong>；
+    <strong>观测台 = 跨设备/节点/服务端/客户端挑选信号，在自己的 MDI 画布内自由排列做关联观察</strong>。
+    仿真“不做逻辑”指不做继保逻辑（不因电压电流异常联跳），值可以任意改，但必须通过<strong>类型 / 范围 / 精度</strong>校验。
   </p>
 
   <div class="grid g2" style="margin:14px 0 18px">
     <div class="card">
-      <h4>可判定为清晰的</h4>
+      <h4>定稿后的职责边界</h4>
       <ul style="margin-bottom:0">
-        <li>目标用户是工程调试/集成人员，不是运维值班员。</li>
-        <li>单机桌面应用，界面语言中文，工程数据来自本地 SCL 与局域网 IED。</li>
-        <li>“只发不收、不做逻辑”的仿真定位明确，边界应当显式表达。</li>
-        <li>观测台要“一屏看联动”，即跨源变量的自由组合视图，这一诉求是本方案的骨架。</li>
+        <li><strong>模型读取</strong>：配置信息，<em>读一次即可</em>，产物是 ICD / 差异报告；不常驻连接。</li>
+        <li><strong>数据监控</strong>：报文中的信号数据，<em>持续</em>读取与展示；<em>不承担“挑重点”</em>。</li>
+        <li><strong>观测台</strong>：把“要盯的几个信号”从不同源挑出来，<em>自由排列</em>，观察它们如何一起变化。</li>
+        <li><strong>IED 仿真</strong>：只发不判；值可任意改（类型/范围/精度内），输出供他人订阅。</li>
+        <li><strong>写权限</strong>：观测台只能写<strong>自己仿真的 IED</strong>，真实装置一律只读。</li>
+        <li><strong>MDI</strong>：子窗口活动范围<strong>限定在观测台画布区域内</strong>，不与 ADS 停靠区争夺屏幕。</li>
       </ul>
     </div>
     <div class="card">
-      <h4>不清晰 / 互相矛盾的</h4>
+      <h4>本次同步进设计的内容</h4>
       <ul style="margin-bottom:0">
-        <li>“模型读取”和“数据监控”都写“读取装置信息”，职责重叠。</li>
-        <li>“数据监控”和“数据观测”语义几乎同义，用户无法预期分工。</li>
-        <li>观测台要求“修改仿真的值”，但仿真模块又声明不做逻辑 —— 写权限归属未定义。</li>
-        <li>要求“借助 MDI 组合”，但 ADS 层已有停靠体系，两套窗口模型会互相干扰。</li>
+        <li>3.2 模型读取：一次性向导 + 读完可断开 + 导出 ICD 为主产物。</li>
+        <li>3.4 数据监控：客户端视角、全量信号表、<span class="chip acc">加入观测台</span> 交接动作。</li>
+        <li>3.5 观测台：跨源挑选 + MDI 自由排列 + 统一时间基准 + 类型校验写入。</li>
+        <li>6.4 新增：MDI 子窗口行为规则（限定区域 / 平铺 / 层叠 / 吸附 / 保存）。</li>
+        <li>6.5 新增：中英双语、时区与时间格式规则。</li>
+        <li>截图与提示词同步更新到 <code>design/stitch/</code>。</li>
       </ul>
     </div>
   </div>
@@ -293,78 +299,56 @@
   <div class="tbl-wrap">
     <table>
       <thead>
-        <tr><th style="width:34px">#</th><th style="width:170px">问题</th><th>为什么必须裁决</th><th style="width:300px">本方案的建议决策</th></tr>
+        <tr><th style="width:34px">#</th><th style="width:150px">议题</th><th style="width:330px">产品方定义</th><th>设计落点</th></tr>
       </thead>
       <tbody>
         <tr>
           <td>1</td>
-          <td><strong>“模型读取” vs “数据监控”</strong>职责重叠</td>
-          <td>两者都描述为“连接装置读取信息”。若都做，会出现两套连接管理、两套日志、两套进度，是最容易再次堆叠的地方。</td>
-          <td>按<strong>读什么</strong>切分：模型读取 = 读<em>结构与目录</em>（ServerDirectory / LD / LN / DataSet / RCB / GOCB 目录、类型定义、模型版本）；数据监控 = 读<em>值与事件</em>（报告、读写、GOOSE/SV 订阅、时标与质量）。两者共享一个「连接中心」，只是同一条连接的两种视图。</td>
+          <td><strong>模型读取 vs 数据监控</strong></td>
+          <td>模型读取读的是<strong>装置中的配置信息</strong>，读一次即可，可输出为 ICD 文件；数据监控是<strong>持续监控报文中传递的信号数据</strong>。</td>
+          <td>两者不是同一件事的两个视图，而是<strong>两种会话</strong>：模型读取 = 短会话（连→读全量配置→断开→导出/比对）；数据监控 = 长会话（连接保持、订阅、持续刷新）。因此各自独立的模块入口与连接状态，<strong>不合并</strong>；仅共用底层连接库与“最近连接”列表。</td>
         </tr>
         <tr>
           <td>2</td>
-          <td><strong>“数据监控” vs “数据观测”</strong>命名冲突</td>
-          <td>中文里“监控/观测”几乎同义，用户看到左侧六个图标无法区分该点哪个。</td>
-          <td>改名并差异化：<strong>数据监控（Monitor）</strong>= 面向<em>装置</em>的实时值表/报告订阅；<strong>观测台（Observe）</strong>= 面向<em>场景</em>的自定义看板。图标也刻意区分为“屏幕上的一条曲线”和“四宫格画布 + 卡片”。</td>
+          <td><strong>数据监控 vs 观测台</strong></td>
+          <td>监控：软件作为<strong>客户端</strong>读取装置发出的数据项并展示，<strong>没有重点关注项</strong>。观测台：把<strong>自己仿真的 IED 信号</strong>和<strong>客户端监测到的数据</strong>挑选出来，在 MDI 里自由排列，观察几个关联数据<strong>怎么一起变化</strong>；可跨设备、跨节点、跨服务端/客户端，不必反复切页面。</td>
+          <td>监控=“<strong>看全部</strong>”（表格、筛选、报告订阅、事件、诊断，面向前）；观测台=“<strong>盯几个</strong>”（跨源挑选 + 自由布局 + 时间对齐）。监控表格提供 <span class="chip acc">加入观测台</span> 一键交接；观测台不复制监控的全量表能力。</td>
         </tr>
         <tr>
           <td>3</td>
-          <td><strong>仿真“不做逻辑”</strong> 与 观测台“修改仿真的值”</td>
-          <td>值从哪来、谁能改、改了谁受影响，决定 3 个模块的权限模型与视觉提示。若不定，会出现“看似改了但没发出去”的陷阱。</td>
-          <td>定义单一写入通道：<strong>仿真实例的值 = 值源（手动 / 定时扫描 / 数据集回放）+ 强制锁</strong>。观测台对 SIM 变量只做“写请求”，落到仿真实例并标 <span class="chip sim">SIM</span> + 锁图标；对 LIVE 变量默认只读，写/控制需显式开启“工程师模式”并二次确认。不做值到值的联动逻辑（那属于脚本/逻辑模块，后续再加）。</td>
+          <td><strong>仿真“不做逻辑”与写入</strong></td>
+          <td>不做的是<strong>继保逻辑</strong>（不因电压电流异常产生跳闸联跳）。装置输出值<strong>可以任意修改</strong>，但需满足<strong>类型定义、范围要求、精度要求</strong>。</td>
+          <td>写入=“改输出值”，不是“执行逻辑”。UI 用<strong>类型驱动编辑器</strong>（布尔/枚举下拉、整型范围、浮点精度与单位、品质、时标），越界即时提示并要求显式确认；仿真页与观测台共用同一套校验器。界面上用一行说明固定标注：<em>“仅修改输出值，不产生保护逻辑”</em>。</td>
         </tr>
         <tr>
           <td>4</td>
-          <td><strong>MDI 自由组合</strong> 与现有 ADS 停靠体系</td>
-          <td>AGENTS.md 明确“不设固定中央 MDI 工作区”，MDI 必须封装进 ADS Dock；而 QMdiSubWindow 的标题栏/边框在深色主题里很难做干净，拖拽体验也弱于卡片网格。</td>
-          <td>观测台改为 <strong>“画布 Dock 内的卡片网格（可吸附 12 栏栅格 + 自由浮动作为增强）”</strong>：多画布用 Tab 切换，卡片有 28px 头部（拖拽点 + 标题 + 源色点 + 图钉 + 菜单）。仍由 ADS 管理画布整体，满足既有架构约束，同时保留“自由组合”的体验。</td>
-        </tr>
-        <tr>
-          <td>5</td>
-          <td>现存“仿真工作区 / SCL 工作台”双模式</td>
-          <td>旧「视图」菜单切换模式，会让用户丢失“我现在在哪”的判断，也是混乱来源之一。</td>
-          <td>删除双模式：改为<strong>左侧 6 个一级模块常驻</strong>。SCL 文档是“当前工程”，不是“当前模式”；未打开文件时 SCL 分析页显示引导态而非切走整个界面。</td>
-        </tr>
-        <tr>
-          <td>6</td>
-          <td>“任务视图 / 高级视图”两套并行浏览</td>
-          <td>同一批数据两个入口，是现有 UI 最重的认知负担。</td>
-          <td>收敛为<strong>同一页面的两个镜头（Lens）</strong>：业务视图（按工程语义：概览/信号/报告/GOOSE-SV/MMS/检查）与结构视图（按 XML 结构树 + 技术表）。切换用分段控件，<em>不是</em>两套导航。</td>
-        </tr>
-        <tr>
-          <td>7</td>
-          <td>单文档会话 vs 多实例并行</td>
-          <td>现状是“一个当前 SCL 文档”；而仿真要多实例、监控要多连接、观测要跨源。会话模型不明确，后续所有计数和颜色语义都会含糊。</td>
-          <td>引入<strong>工程（Project）为中心</strong>的会话模型：1 个工程（0..1 个 SCL 快照）+ N 个在线连接 + M 个仿真实例 + K 个画布。所有列表项都带 <span class="chip file">FILE</span>/<span class="chip live">LIVE</span>/<span class="chip sim">SIM</span> 来源签，跨启动可保存“连接与实例清单”，不保存瞬时值。</td>
-        </tr>
-        <tr>
-          <td>8</td>
-          <td>单位修订入口位置</td>
-          <td>它是有严格门槛的受控功能（默认只出提案），若做成一级入口会误导为通用编辑器。</td>
-          <td>维持“从详情 → 单位 → 提出单位修订”的深路径，页面以<strong>工作区表单（Sheet）</strong>形式占满中央区，顶部常驻“仅提案 / 受控副本”状态条。</td>
-        </tr>
-        <tr>
-          <td>9</td>
-          <td>需要你确认的信息</td>
-          <td colspan="2">
-            ① 最小支持分辨率与目标（建议 1600×900，1366×768 可用，1280 以下仅保证可滚动）；
-            ② 是否需要中英双语（建议接口预留 <code>tr()</code>，首版只出中文）；
-            ③ 时标显示口径（建议：本地时间默认，可切 UTC，精度到 ms，微秒保留在详情）；
-            ④ 是否需要浅色主题（本方案已出双主题 token，建议保留）；
-            ⑤ 仿真并发上限与观测台卡片上限（建议：仿真 8 实例、观测台 6 画布 × 单画布 24 卡片 × 200 变量）；
-            ⑥ 是否允许观测台写真实装置（建议首版禁止，只开放仿真写入）；
-            ⑦ 是否保留 ADS 布局保存（建议保留，布局版本 2 → 3）；
-            ⑧ 是否需要“脚本/自动化”模块占位（建议先留 rail 底部弱入口，不占六个一级位）。
-          </td>
+          <td><strong>MDI 与 ADS 的关系</strong></td>
+          <td>MDI 是为了把原本分散在不同设备、不同表格里的少量信号单独拿出来一起观察。</td>
+          <td>ADS 只管<strong>画布整体</strong>（一个 Dock：观测台画布），MDI 只管<strong>画布内部</strong>的子窗口。子窗口被<strong>限定在画布区域内</strong>（不可拖出到应用其它区域、不可覆盖导航与检查器）。多画布用 Dock 内的 Tab；画布内提供平铺/层叠/吸附/记忆布局。</td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <div class="warnbox" style="margin-top:14px">
-    <strong>一句话结论：</strong>需求可以做，但请先确认第 1、2、3、4 条 —— 它们决定信息架构；
-    其余 8 项可按建议值先实施，不影响骨架。
+  <h3 style="margin-top:22px">仍需确认（附建议值，可直接采纳）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:190px">项</th><th style="width:150px">建议值</th><th>说明 / 需要你确认的点</th></tr></thead>
+      <tbody>
+        <tr><td>“最小分辨率为可见区域的 0.8”</td><td>基准 1600×1000，保证 1280×800 可用</td><td>理解为：布局缩小到基准的 80% 仍需完整可用。若你的意思是“按当前屏幕可见区域的 80% 动态适配”，请说明，这会改变面板折叠阈值。</td></tr>
+        <tr><td>并发上限</td><td>仿真 8 实例 / 监控 8 会话 / 画布 6 个 / 单画布 32 卡片 / 单卡片 200 变量 / UI 刷新 20Hz</td><td>SV 可达 4 kHz，后台聚合后再送 UI；超上限时降采样并标注“已降采样”，不静默丢点。</td></tr>
+        <tr><td>双语范围</td><td>界面文案全量 <code>tr()</code>；SCL 术语、MMS 路径、SCL 原值不翻译；导出文件随界面语言</td><td>需要确认：语言切换是否要求<strong>免重启</strong>（建议免重启）。中英文术语表见 6.5。</td></tr>
+        <tr><td>时区与时间格式</td><td>存储 UTC；显示可切 UTC / 本地 / 自定义；默认东八区 <code>+08:00</code></td><td>MMS 时标显示到 ms，SV 到 µs；界面统一格式 <code>2026-11-30 12:45:32.108</code>，详情可展开带偏移。</td></tr>
+        <tr><td>值范围/精度的来源</td><td>SCL 类型 + 单位 + 已声明范围优先；无声明时按类型默认域</td><td>需要确认：超出类型默认域时，是<strong>禁止</strong>还是<strong>允许但需二次确认并记日志</strong>（建议后者，便于做异常测试）。</td></tr>
+        <tr><td>观测台布局保存</td><td>按画布保存到工程配置；只存布局与绑定，不存瞬时值</td><td>需要确认：是否随 SCL 工程走（建议随工程，无工程时存为独立“观测场景”）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note" style="margin-top:14px">
+    <strong>结论：</strong>信息架构已可定稿 —— 六个一级模块无需增减，只是把分工写清楚：
+    <em>读配置（一次性） / 看全部数据（持续） / 盯几个数据（自由布局） / 造数据（只发不判）</em>。
+    剩余 6 项为参数级确认，不阻塞 P1 外壳实施。
   </div>
 </section>
 
@@ -671,8 +655,8 @@
   </div>
 
   <!-- ---------------- 3.2 ---------------- -->
-  <h3 id="m2" class="anchor" style="margin-top:26px">3.2 模型读取（Model Read）</h3>
-  <p>连接真实装置，把装置里<strong>有什么模型</strong>读回来，并与本地 SCL 做差异，输出 ICD 或差异报告。<strong>只读</strong>，不写装置。</p>
+  <h3 id="m2" class="anchor" style="margin-top:26px">3.2 模型读取（装置配置一次读取 / Model Read）</h3>
+  <p>连接真实装置，把装置里的<strong>配置信息一次读全</strong>（服务目录、LD/LN、类型定义、数据集、报告块、GOOSE/SV 目录），并与本地 SCL 比对，主产物是<strong>导出的 ICD</strong> 或差异报告。这是<strong>短会话</strong>：读完即可断开，不常驻；全程只读，不写装置。</p>
 
   <div class="mock">
     <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>模型读取 — 10.128.4.12:102 · 读取与发现</span></div>
@@ -757,14 +741,16 @@
         <li>读取可<strong>暂停与取消</strong>，已读部分保留为“不完整快照”并显式标注。</li>
         <li>差异行可<strong>双栏对照</strong>（在线/本地），不自动应用任何修改。</li>
         <li>导出 ICD 前必须选择“仅结构 / 含数据集 / 含报告”，并显示将导出多少节点。</li>
-        <li>与 SCL 分析关系：读取结果作为<strong>第二个快照源</strong>进入同一工作台（标签 <span class="chip live">LIVE-MODEL</span>），可在分析页对比查看。</li>
+        <li>读完即可<strong>断开连接</strong>：结果保留为不可变“在线模型快照”，标题固定标注读取时间、耗时、是否完整。</li>
+        <li><strong>导出 ICD 选项</strong>：ICD 版本 / 命名空间、是否含数据集与报告块、是否写入来源头注释（装置名、IP、时间）。导出前显示将写入的节点数。</li>
+        <li>与 SCL 分析关系：导入后与本地文件<strong>并列比对</strong>（+新增 / −缺失 / ~版本不同），不自动覆盖本地文件。</li>
       </ul>
     </div>
   </div>
 
   <!-- ---------------- 3.3 ---------------- -->
   <h3 id="m3" class="anchor" style="margin-top:26px">3.3 IED 设备仿真（Simulator）</h3>
-  <p>按 SCL 模型起一个或多个装置，<strong>只发不判</strong>：MMS 服务端、GOOSE、SV。值来自三种值源，可手动改、可强制锁。<em>“不做逻辑”必须写进界面</em>，否则用户会以为有保护逻辑。</p>
+  <p>按 SCL 模型起一个或多个装置，<strong>只发不判</strong>：MMS 服务端、GOOSE、SV。值来自三种值源，可手动改、可强制锁。<em>“不做逻辑”指不做继保逻辑</em>（不会因电压电流异常自动联跳），但<strong>输出值可以任意修改</strong>，前提是通过类型、范围与精度校验。</p>
 
   <div class="mock">
     <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>IED 仿真 — IED_SIM_1（GL10-1）· 数据模型</span></div>
@@ -862,8 +848,8 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
   </div>
 
   <!-- ---------------- 3.4 ---------------- -->
-  <h3 id="m4" class="anchor" style="margin-top:26px">3.4 数据监控（Monitor）</h3>
-  <p>连接真实装置，<strong>看值与事件</strong>：报告订阅、读写、GOOSE/SV 订阅、连接诊断。<strong>面向装置</strong>，一行一信号，按会话分页。</p>
+  <h3 id="m4" class="anchor" style="margin-top:26px">3.4 数据监控（客户端持续监控 / Monitor）</h3>
+  <p>软件作为<strong>客户端</strong>，持续读取装置通过报文发出的数据项（报告 / 轮询 / GOOSE / SV）并展示，<strong>全量呈现、不做重点挑选</strong>。一行一信号，带质量与时标，按会话分区；需要“盯住几个”时再交给观测台。</p>
 
   <div class="mock">
     <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>数据监控 — 会话 A · 10.128.4.12:102 / IED1</span></div>
@@ -945,14 +931,16 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <li><strong>写入</strong>默认锁定，解锁后按钮变琥珀色，每次写入记录到事件日志。</li>
         <li><strong>断链</strong>：行保持但质量转 STALE，顶部出现黄色条“会话已断开 · 重连中 3/5”。</li>
         <li><strong>与观测台</strong>：行右键“加入观测台”，把该信号绑定到当前画布新卡片。</li>
-        <li><strong>与模型读取</strong>共享连接中心：同一 IP 只允许一条 MMS 连接，避免装置侧会话冲突。</li>
+        <li><strong>与模型读取</strong>互不抢占：模型读取是短会话（读完即断开），监控是长会话；两者并存时提示“该装置另有一次读取会话”，但不合并、不复用状态。</li>
+        <li><strong>交接动作</strong>：行右键 <span class="chip acc">加入观测台</span> → 选择目标画布，即在观测台生成或追加一张绑定该信号的卡片；监控会话与筛选保持不变。</li>
       </ul>
     </div>
   </div>
 
   <!-- ---------------- 3.5 ---------------- -->
   <h3 id="m5" class="anchor" style="margin-top:26px">3.5 数据观测台（Observe）</h3>
-  <p>本方案的“主角”：把<strong>仿真变量</strong>与<strong>监控变量</strong>自由组合到一块画布上，改仿真的值、看监控侧的变化，一屏完成联动验证。用卡片网格代替 MDI 子窗口。</p>
+  <p>本方案的“主角”：把<strong>自己仿真 IED 的信号</strong>与<strong>客户端监测到的数据</strong>挑出来，放进<strong>同一块画布</strong>自由排列，观察几个关联量如何一起变化 —— 它们可能来自不同设备、不同逻辑节点、不同服务端/客户端，却不必再反复切页面。</p>
+  <p>画布是一个 ADS Dock；Dock 内部是<strong>限定区域的 MDI</strong>：子窗口可自由摆放与重叠，但不会被拖出到导航区、检查器之上，也不会变成独立顶层窗口。</p>
 
   <div class="mock">
     <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>观测台 — 画布 1 · 变电站联动测试</span></div>
@@ -969,7 +957,7 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <div class="ctx">
           <span class="bc">观测台 › 画布 1</span>
           <span class="pill"><span class="dot sim"></span>SIM 3</span><span class="pill"><span class="dot live"></span>LIVE 1</span>
-          <span class="seg"><span class="on">网格吸附</span><span>自由</span></span>
+          <span class="seg"><span class="on">平铺</span><span>层叠</span><span>自由</span></span>
           <span class="btn acc" style="margin-left:auto">▶ 运行</span><span class="btn">清除</span>
           <span class="search">过滤变量…</span>
         </div>
@@ -1054,7 +1042,7 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <div class="statusbar"><span class="pill"><span class="dot live"></span>运行中</span><span>4 卡片 · 6 变量</span><span class="r">60 fps · 采样 100ms</span></div>
       </div>
     </div>
-    <div class="caption">观测台：导航=变量库；工作区=吸附网格卡片；检查器=所选卡片的绑定与阈值</div>
+    <div class="caption">观测台：导航=变量库（按源分组）；工作区=限定在画布内的 MDI；检查器=所选窗口的绑定、阈值与写回</div>
   </div>
 
   <div class="grid g2" style="margin-top:14px">
@@ -1067,23 +1055,25 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
 │  ├─ 监控会话 → 变量（绿点，只读）
 │  ├─ 工程 / SCL 变量（蓝点，静态参考值）
 │  └─ 画布列表（多画布 Tab）
-├─ <b>工作区</b>：卡片网格（12 栏吸附，自由浮动可选）
-│  ├─ 数值卡（大号 mono + 滑块/输入，仅 SIM 可写）
-│  ├─ 趋势卡（多曲线、时间窗、暂停）
-│  ├─ 状态卡（开关/质量/连接灯组）
-│  ├─ 表格卡（多变量：值/质量/时标/源）
-│  ├─ 相量卡（电压电流相角，后续）
-│  └─ 说明卡（Markdown 备注，用于试验记录）
-└─ <b>检查器</b>：卡片绑定 · 显示格式 · 阈值配色 · 采样 · 写回权限</pre>
+├─ <b>工作区</b>：画布 Dock（多画布 Tab）→ 区域内 MDI
+│  ├─ 子窗口可自由摆放 / 缩放 / 重叠，范围限定在画布内
+│  ├─ 平铺 · 层叠 · 吸附对齐 · 双击标题最大化到画布
+│  ├─ 数值窗（大号 mono + 滑块/输入，仅 SIM 可写）
+│  ├─ 趋势窗（多曲线、统一时间轴、时间游标）
+│  ├─ 状态窗（开关/质量/连接灯组）
+│  ├─ 表格窗（多变量：值/质量/时标/源）
+│  └─ 说明窗（Markdown 备注，用于试验记录与截图交接）
+└─ <b>检查器</b>：所选窗口的绑定 · 显示格式 · 阈值配色 · 采样 · 写回权限（含校验状态）</pre>
     </div>
     <div class="card">
       <h4>关键交互与状态</h4>
       <ul>
-        <li><strong>加入变量</strong>：变量库“+”或从监控/仿真表格右键 → 生成新卡片或追加到表格卡。</li>
-        <li><strong>卡片拖拽</strong>：抓 28px 头部；吸附 12 栏；四角缩放手柄；<span class="kbd">Shift</span> 拖动为自由位置。</li>
-        <li><strong>源色点</strong>在卡片头部：<span class="dot sim"></span> 可写、<span class="dot live"></span> 只读，卡片左侧 2px 边条同色，一眼看出这排卡片能不能动。</li>
-        <li><strong>写回</strong>：滑块/输入框改动即向仿真实例发写请求，卡片短暂闪琥珀边确认；失败则红边 + 原因。</li>
-        <li><strong>暂停</strong>只停刷新，不停数据收集；恢复时曲线补齐。</li>
+        <li><strong>挑选</strong>：变量库按源分组（<span class="dot sim"></span> 仿真实例 / <span class="dot live"></span> 监控会话 / <span class="dot file"></span> 工程变量），可多选 → “加入当前画布”，自动选择最合适的窗口类型（数值/趋势/状态/表格）。</li>
+        <li><strong>区域限定 MDI</strong>：抓标题栏拖动、四角缩放、可重叠；<strong>不能拖出画布</strong>，不覆盖导航与检查器；双击标题在画布内最大化，再双击还原。</li>
+        <li><strong>布局辅助</strong>：平铺 / 层叠 / 吸附对齐（4px 网格）/ 自动整理；布局按画布保存，重启恢复。</li>
+        <li><strong>源标识</strong>：窗口标题左侧 2px 边条 + 色点，<span class="dot sim"></span> 可写、<span class="dot live"></span> 只读、<span class="dot file"></span> 静态参考；一眼看出哪些窗口能动。</li>
+        <li><strong>时间对齐</strong>：所有窗口共用一条时间基准；顶部时间游标可拖动回溯，暂停只停刷新不停收集，跨源同刻取值可生成一排“同一时刻切片”。</li>
+        <li><strong>写回</strong>：仅 SIM 窗口可写；按类型给出编辑器（布尔/枚举下拉、整型范围、浮点精度与单位、品质、时标），越界即时标红；成功闪琥珀边，失败红边 + 原因。真实装置窗口一律只读。</li>
         <li><strong>空态</strong>：空画布显示“从左侧拖入变量，或按 Ctrl+K 搜索变量”。</li>
       </ul>
     </div>
@@ -1408,7 +1398,56 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <li>1200–1440px：检查器默认折叠为右侧抽屉（点“详情”滑出，浮于工作区之上）。</li>
         <li>&lt;1200px：导航可折叠为图标条；表格允许横向滚动且冻结前两列。</li>
         <li>100%–200% 缩放下，行高随字号线性放大，禁止出现半像素边框丢失。</li>
-        <li>短窗（高 &lt; 720px）：仿真/观测页优先压缩图表卡，不压缩表格行。</li>
+        <li>短窗（高 &lt; 720px）：仿真/观测页优先压缩图表窗，不压缩表格行。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">6.5 观测台 MDI 行为规则（已确认：限定在画布区域内）</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>区域与层级</h4>
+      <ul style="margin-bottom:0">
+        <li><strong>两层归属</strong>：ADS 管理<strong>画布 Dock</strong>（可停靠/分屏/浮动，与其他 Dock 同级）；MDI 管理<strong>画布内部</strong>的子窗口。</li>
+        <li><strong>不越界</strong>：子窗口无法拖出画布矩形；画布滚动/缩放时子窗口随之。“全屏”只到画布边界。</li>
+        <li><strong>不抢焦点区</strong>：画布不覆导航区、检查器、上下文栏、状态栏。</li>
+        <li><strong>多画布</strong>：画布 Dock 内用 Tab 切多个画布（如“联动测试”“保护动作”）；每个画布独立保存布局。</li>
+        <li><strong>子窗口标题栏</strong>：24px，左侧 2px 源色条 + 标题 + 源徽标 + 写回指示，右侧最小/最大化到画布/关闭。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>布局操作</h4>
+      <ul style="margin-bottom:0">
+        <li>拖动标题栏移动，四角缩放；重叠遵循最近激活置顶。</li>
+        <li><strong>平铺</strong>：按当前窗口数自动均分（1/2/4/6 宫格），每格可再手动微调。</li>
+        <li><strong>层叠</strong>：错位叠放，保留全部窗口，适合临时拿出来看。</li>
+        <li><strong>吸附对齐</strong>：拖动时显示参考线，边贴边、间距 4px 网格；<span class="kbd">Alt</span> 拖动临时取消吸附。</li>
+        <li><strong>布局记忆</strong>：位置/尺寸/窗口类型/绑定均随画布保存；不保存瞬时值与曲线缓存。</li>
+        <li><strong>窗口上限</strong>：单画布建议 ≤ 32；超出时提示“窗口过多将降低刷新率”。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">6.6 双语与时区规则</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>中英文（默认中文）</h4>
+      <ul style="margin-bottom:0">
+        <li>所有界面文案走 <code>tr()</code>；语言切换<strong>免重启</strong>（重建活动页）。</li>
+        <li><strong>不翻译</strong>：SCL 标签名、对象引用、MMS Domain/Item、GOOSE APPID/MAC、SCL 原值、单位符号。</li>
+        <li>术语对照：SCL / IED / LD / LN / DO / DA / FC / CDC / DataSet / FCDA / RCB / GOOSE / SV / MMS 保持英文；<br>“遥测/遥信/遥控/遥调”译作 measurements / status / control / setpoints。</li>
+        <li>导出文件（问题 CSV/JSON、ICD、差异报告）随当前界面语言；但其中原值与引用列不变。</li>
+        <li>字体：中文回退微软雅黑/PingFang，英文 Inter；等宽字体需同时覆盖两者。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>时区与时标（默认东八区）</h4>
+      <ul style="margin-bottom:0">
+        <li>内部统一以 <strong>UTC 整型</strong>存储；显示时按设置转换。</li>
+        <li>设置项：显示时区（UTC / 本地 / 自定义偏移），默认 <code>+08:00</code>；切换<strong>即时生效</strong>，无需重连。</li>
+        <li>列表格式：<code>2026-11-30 12:45:32.108</code>；详情可展开为 <code>2026-11-30T12:45:32.108+08:00</code> 与 UTC 对照。</li>
+        <li>精度：MMS 时标到 ms；SV 到 µs；模型读取/文件原值按文件原样展示，不强行补齐。</li>
+        <li>跨时区对比：观测台时间轴标出所选时区，避免“看起来不同步”；导入导出保留原偏移。</li>
       </ul>
     </div>
   </div>
@@ -1430,7 +1469,7 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <tr><td>业务/结构镜头</td><td>分段控件切换 <code>QStackedWidget</code>，共用 selection model</td><td>SclTaskPages / 高级表</td></tr>
         <tr><td>数据表</td><td><code>QTableView</code> + 自定义 delegate（来源徽标、质量、时标、趋势微图）</td><td>SclTableInteraction.cpp</td></tr>
         <tr><td>检查器页签</td><td><code>QTabWidget</code> 固定四页 + 顶部上下文条</td><td>SclSourcePreview / SclMmsEvidence</td></tr>
-        <tr><td>观测台画布</td><td><code>QGraphicsView</code> + 卡片 <code>QGraphicsProxyWidget</code>（吸附栅格、缩放、多画布 Tab）；如坚持 MDI，须主题化子窗标题栏</td><td>新增（可复用 QMdiArea 原型）</td></tr>
+        <tr><td>观测台画布</td><td>ADS <code>CDockWidget</code> 内嵌 <code>QMdiArea</code>（子窗 <code>QMdiSubWindow</code>，移除 <code>Qt::Window</code> 标志使其限定在区域内）；标题栏主题化，提供平铺/层叠/吸附；多画布用 Dock 内 Tab</td><td>新增</td></tr>
         <tr><td>主题</td><td>集中 <code>ThemeTokens.hpp</code> + <code>QPalette</code> + <code>app.qss</code>；禁止散落硬编码颜色</td><td>新增</td></tr>
         <tr><td>图标</td><td><code>QIcon</code> 注册 SVG + 16/24/32 PNG 多尺寸；<code>Application.ico</code> 重新生成</td><td>res/Application.qrc</td></tr>
         <tr><td>命令面板</td><td><code>QLineEdit</code> + <code>QSortFilterProxyModel</code>（命令注册表）</td><td>新增</td></tr>
@@ -1447,7 +1486,7 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <li><strong>P2 导航收敛</strong>：任务树 + 高级 Tab → 6 组业务导航 + 双镜头；统一检查器页签。验收：同一对象在两种镜头下选择/滚动/筛选可往返。</li>
         <li><strong>P3 仿真模块</strong>：实例列表 + 信号表（值/质量/时标/值源/锁）+ GOOSE/SV 发布页 + 运行检查器。验收：起停、并发客户端、值源切换、强制锁。</li>
         <li><strong>P4 监控 + 连接中心</strong>：会话列表 + 实时表 + 报告订阅 + 事件 + 诊断。验收：断链/重连/冻结/写入锁定。</li>
-        <li><strong>P5 观测台</strong>：变量库 + 卡片网格 + 写回仿真 + 画布保存。验收：跨源联动、卡片上限、重开恢复布局。</li>
+        <li><strong>P5 观测台</strong>：变量库 + 区域限定 MDI + 时间对齐 + 写回仿真 + 画布保存。验收：跨源联动、子窗口不越出画布、重开恢复布局。</li>
         <li><strong>P6 设置模块与命令面板</strong>：把散落配置收拢，补命令面板与快捷键表。</li>
       </ol>
     </div>
@@ -1457,7 +1496,7 @@ SV    ▅▅▅▅▅▅▅  1.2k/s</div>
         <li><strong>ADS 布局版本</strong>：外壳结构变化会使旧布局失效 —— 版本 2 → 3，损坏时回退默认并提示一次。</li>
         <li><strong>功能回归面大</strong>：P1 只搬壳不改逻辑；P2 只改导航不改查询，确保每期都有可对比的基线。</li>
         <li><strong>观测台性能</strong>：卡片数量与刷新频率需上限（建议 24 卡 / 200 变量 / 60fps，超出降采样），并限制单画布变量数。</li>
-        <li><strong>“MDI”预期差异</strong>：卡片网格不支持任意重叠窗口 —— 需要提前与使用方确认，或保留“自由模式”作为增强而非默认。</li>
+        <li><strong>MDI 与 ADS 边界</strong>：ADS 只管画布 Dock，MDI 只在画布内。实现时必须移除 <code>Qt::Window</code> 标志（用 <code>QMdiSubWindow</code>，而非 <code>Qt::Tool</code>/独立窗口），否则子窗会脱离区域。</li>
         <li><strong>写权限合规</strong>：任何写真实装置的能力需独立开关 + 审计日志，首版不开放。</li>
         <li><strong>中英混排</strong>：MMS/GOOSE 术语保留英文，界面文案中文；等宽字体需覆盖两者。</li>
       </ul>

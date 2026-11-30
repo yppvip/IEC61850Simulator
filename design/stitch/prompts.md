@@ -56,10 +56,10 @@ Bottom status bar: 2 145 values/s, Redis PUB 120 msg/s, 丢帧 0. Hairline borde
 
 ```
 IEC 61850 desktop app dark UI 1600x1000, module '数据观测台 Observation Desk'.
-Top: breadcrumb '观测台 / 画布 1 · 变电站联动测试', pills 'SIM 3 · LIVE 1 · PAUSED', buttons 运行/暂停/清除, segmented 网格吸附/自由.
+Top: breadcrumb '观测台 / 画布 1 · 变电站联动测试', pills 'SIM 3 · LIVE 1 · PAUSED', buttons 运行/暂停/清除, segmented 平铺/层叠/自由 (sub-windows confined to the canvas area, MDI style).
 Left 300px '变量库': search box, tree grouped by source IED_SIM_1 (amber dot: PCS901/MMXU1.Vol.instMag, Pos.stVal, Beh.stVal) and IED_LIVE_A (green dot: IED1/LLN0$ST$StVal, MMXU1$MX$TotW), each row with '+' add button and binding count badge.
-Center canvas with subtle grid dots, 4 cards on a 12-column grid: (a) 数值卡 'A相电压' big mono 57.735 kV with SIM badge and slider, (b) 趋势曲线 card with cyan and amber lines + legend, (c) 开关状态 card with 4 breaker tiles OPEN/CLOSED colored, (d) 表格组 card with 5 rows 变量/值/质量/时标.
-Each card has 28px header: drag grip, title, source dot, pin, menu.
+Center canvas (MDI area, sub-windows confined inside) with subtle grid dots, 4 floating child windows: (a) 数值卡 'A相电压' big mono 57.735 kV with SIM badge and slider, (b) 趋势曲线 card with cyan and amber lines + legend, (c) 开关状态 card with 4 breaker tiles OPEN/CLOSED colored, (d) 表格组 card with 5 rows 变量/值/质量/时标.
+Each child window has a 24-28px title bar: source color edge, title, source dot, write indicator, minimize/maximize/close. Windows may overlap and can be tiled.
 Right 340px '卡片属性': bindings, 显示格式, 小数位, 阈值颜色规则, 采样, 写权限 toggle off with note '安全锁定：禁止在线遥控写值'.
 Bottom status bar. Hairline borders, monospace values, no shadows.
 ```
@@ -74,3 +74,12 @@ IEC 61850 desktop engineering app, dark UI, 1600x1000. Left 48px icon rail with 
 
 概念屏只用于判断整体气氛与信息密度；控件字段、状态机、尺寸与 token 以 `../index.html` 与 `../DESIGN.md` 为准。
 概念屏中的图标与字体为近似值，实现时使用 `../icons/` 下的正式图标。
+
+## 备注：已确认的定义（2026-11-30）
+
+- 模型读取 = 一次性读装置配置，读完可断开，产物为 ICD / 差异报告。
+- 数据监控 = 客户端持续读取报文信号并全量展示，不做重点挑选。
+- 观测台 = 跨设备/节点/服务端/客户端挑选信号，在自己的 MDI 画布内自由排列做关联观察。
+- 仿真“不做逻辑”指不做继保逻辑；输出值可任意改，需通过类型/范围/精度校验。
+- 只允许写自己仿真的 IED；真实装置只读。
+- 双语（默认中文）、时区默认 +08:00、最小可用 1280×800。
