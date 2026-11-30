@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$OutputName,
     [string]$ScdPath,
     [ValidateRange(1,30)][int]$Rounds = 1,
-    [double[]]$Scales = @(1,1.25,1.5)
+    [double[]]$Scales = @(1,1.25,1.5),
+    [ValidateSet('SclTask11UnitWorkflow','SclTask11EditWorkflow')][string]$Workflow = 'SclTask11UnitWorkflow'
 )
 $ErrorActionPreference = 'Stop'
 $build = (Resolve-Path -LiteralPath $BuildDirectory).Path
@@ -30,7 +31,7 @@ try {
             $log = Join-Path $output ('scale-{0}-round-{1:d2}.log' -f $env:QT_SCALE_FACTOR,$round)
             $start = [Diagnostics.ProcessStartInfo]::new()
             $start.FileName = $executable; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
-            foreach ($argument in @('SclTask11UnitWorkflow','-o',($log+',txt'))) { $start.ArgumentList.Add($argument) }
+            foreach ($argument in @($Workflow,'-o',($log+',txt'))) { $start.ArgumentList.Add($argument) }
             $process = [Diagnostics.Process]::Start($start)
             try {
                 $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -46,7 +47,7 @@ try {
     }
     if ($ScdPath -and (Get-FileHash -LiteralPath $ScdPath -Algorithm SHA256).Hash -ne $hash) { throw 'Source fingerprint changed.' }
     if ((Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash -ne $binaryHash) { throw 'Test binary changed during acceptance.' }
-    @{ScdSha256=$hash;ExecutableSha256=$binaryHash;Rounds=$Rounds;Scales=$Scales;NativeProgramDriven=$true} |
+    @{ScdSha256=$hash;ExecutableSha256=$binaryHash;Rounds=$Rounds;Scales=$Scales;Workflow=$Workflow;NativeProgramDriven=$true} |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'batch.json') -Encoding utf8NoBOM
 } finally {
     foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name,$original[$name],'Process') }

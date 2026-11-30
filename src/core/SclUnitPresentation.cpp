@@ -34,7 +34,11 @@ QString Origin(SclUnitOrigin origin)
 QString Summary(const SclUnitEvidence& e)
 {
     if (!e.combined.isEmpty()) return e.combined;
-    if (!e.siUnit.literal.isEmpty() && e.multiplier.state == SclUnitState::Missing)
+    if (e.kind == UnitValueKind::Angle) return QStringLiteral("相角单位待确认");
+    const bool adoptsObjectUnits = e.kind == UnitValueKind::Object || e.kind == UnitValueKind::Magnitude
+        || e.kind == UnitValueKind::Setting;
+    if (adoptsObjectUnits && e.state == SclUnitState::Missing
+        && !e.siUnit.literal.isEmpty() && e.multiplier.state == SclUnitState::Missing)
         return e.siUnit.literal + QStringLiteral(" · 倍率未确认");
     return SclUnitStateText(e.state);
 }
@@ -67,6 +71,8 @@ std::shared_ptr<const SclUnitPresentation> PresentSclUnits(const SclSnapshot& s,
         const auto context = e.objectPath + (e.attributePath.isEmpty() ? QString() : '.' + e.attributePath)
             + (e.arrayIndex >= 0 ? QStringLiteral(" [%1]").arg(e.arrayIndex) : QString());
         const auto stored = std::make_shared<const SclUnitEvidence>(e);
+        if(out->editTargets.size()<64) out->editTargets.push_back(stored);
+        else out->limited=true;
         const auto reference = [&](SclReferenceValueKind kind,const QString& value,const QString& fieldKey,SclEvidenceSource source = {}) {
             if (out->references.size() >= 64) { out->limited = true; return; }
             SclReferenceValue r{kind,value,{source.node,source.attribute,{}},MmsValueState::Derived};
@@ -81,7 +87,8 @@ std::shared_ptr<const SclUnitPresentation> PresentSclUnits(const SclSnapshot& s,
             std::tuple<const SclUnitField*,QString,QString,SclReferenceValueKind>{&e.siUnit,"SIUnit","si",SclReferenceValueKind::UnitSiRaw},
             {&e.multiplier,"multiplier","multiplier",SclReferenceValueKind::UnitMultiplierRaw}}) {
             add(identity+key+".raw",name+QStringLiteral(" 文件原值"),field->raw,
-                Origin(field->origin)+" · "+SclUnitStateText(field->state),field->value,field->rawPresent);
+                Origin(field->origin)+" · "+SclUnitStateText(field->state)
+                    +(e.kind==UnitValueKind::Angle ? QStringLiteral(" · 对象幅值配置，仅作关联证据，不适用于该相角") : QString()),field->value,field->rawPresent);
             if (field->rawPresent) reference(kind,field->raw,key+".raw",field->value);
             const auto interpreted = field->ordinal ? field->literal + QStringLiteral(" [ord=%1]").arg(*field->ordinal) : QStringLiteral("未确认");
             add(identity+key+".enum",name+QStringLiteral(" 枚举解释"),interpreted,

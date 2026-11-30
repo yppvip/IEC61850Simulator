@@ -8,6 +8,7 @@ struct SclUnitPresentation {
     QString summary, status;
     std::vector<SclMmsDetailField> fields;
     std::vector<SclReferenceValue> references;
+    std::vector<std::shared_ptr<const SclUnitEvidence>> editTargets; // Also retained when no Val/reference value exists.
     bool limited = false;
 };
 QString SclUnitStateText(SclUnitState);

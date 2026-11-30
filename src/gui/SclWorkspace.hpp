@@ -41,14 +41,19 @@ struct SclReferenceTraceLocation;
 struct SclReferenceMenuContext;
 struct SclReferenceRequest;
 class SclOfflineCheckView;
+class SclUnitEditView;
 struct SclCheckLocation;
 
 class SclWorkspace final : public QWidget
 {
+    Q_OBJECT
 public:
     explicit SclWorkspace(QWidget* parent = nullptr);
     ~SclWorkspace() override;
     bool UpdateSession(std::shared_ptr<const SclSnapshot> snapshot, const Scl::Result& failure);
+    void CloseUnitEdit();
+signals:
+    void OpenUnitCopy(const QString& path);
 
 protected:
     bool eventFilter(QObject*, QEvent*) override;
@@ -199,6 +204,8 @@ private:
     QStackedWidget* m_centerPages;
     SclReferenceTraceView* m_referenceTrace;
     SclOfflineCheckView* m_offlineCheck;
+    SclUnitEditView* m_unitEdit;
+    Scl::NodeId m_editSource = Scl::NoNode;
     SclTaskBrowser* m_taskBrowser;
     QPushButton* m_taskSwitch;
     bool m_preferTaskView = true;

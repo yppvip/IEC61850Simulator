@@ -10,6 +10,7 @@
 #include "SclTableInteraction.hpp"
 #include "SclOfflineCheckView.hpp"
 #include "SclUnitButton.hpp"
+#include "SclUnitEditView.hpp"
 #include "SclUnitQuerySession.hpp"
 #include "SclTaskBrowser.hpp"
 
@@ -409,6 +410,8 @@ private slots:
     void SclTask10Review();
     void SclTask11UnitWorkflow_data();
     void SclTask11UnitWorkflow();
+    void SclTask11EditWorkflow_data();
+    void SclTask11EditWorkflow();
     void SclTask8LocalAcceptance();
     void SclMmsLocalAcceptance();
     void SclMmsReview();
@@ -3357,6 +3360,7 @@ void MainWindowBaselineTest::SclTask8AttributeWorkflow()
 #include "SclTask10AdvancedWorkflow.hpp"
 #include "SclTask10OfflineWorkflow.hpp"
 #include "SclTask11UnitWorkflow.hpp"
+#include "SclTask11EditWorkflow.hpp"
 
 void MainWindowBaselineTest::SclTask8ReferenceMenus()
 {

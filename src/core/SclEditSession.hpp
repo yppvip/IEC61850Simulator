@@ -22,11 +22,26 @@ struct SclUnitEditCommand {
     SclMmsRequest target;
     std::optional<QString> siLiteral, multiplierLiteral;
     QString reason, basis;
+    // Only restricts output. A non-instance suggestion cannot become an importable edit.
+    QString proposalOnlyReason, proposalContext;
 };
+struct SclUnitEditTarget {
+    SclUnitEditCommand command;
+    SclEditDeviceConstraints constraints;
+    SclUnitEvidence unit;
+    QString label;
+    QStringList siOptions, multiplierOptions;
+    QString error;
+};
+// Worker-only. Canonicalizes an evidenced object, bounded to 100,000 visits.
+SclUnitEditTarget PrepareSclUnitEditTarget(const std::shared_ptr<const SclSnapshot>&,
+    const SclUnitEvidence&, Scl::TaskControl*);
 struct SclEditImpact {
     bool complete = false;
     int workUsed = 0;
     QList<Scl::NodeId> changedValues, members, controls, manualReview, templateUsers;
+    QList<Scl::NodeId> insertionParents; // Existing DAI identities; no original Val exists.
+    QHash<Scl::NodeId,QString> labels;
     QStringList limitations;
 };
 struct SclEditPreview {
@@ -72,17 +87,19 @@ public:
     explicit SclEditSession(QObject* parent = nullptr);
     ~SclEditSession() override;
     void SetContext(std::shared_ptr<const SclSnapshot>,SclEditDeviceConstraints = {});
-    bool Apply(SclUnitEditCommand);
+    bool Apply(SclUnitEditCommand, bool completeCommand = false);
     bool Undo();
     bool Redo();
     void Cancel();
     bool Export(const QString& sclPath,const QString& recordPath);
+    bool SaveProposal(const QString& path);
     quint64 revision() const { return m_revision; }
     std::shared_ptr<const SclEditPreview> preview() const { return m_preview; }
     const SclEditExport& exportResult() const { return m_export; }
 signals:
     void Ready();
     void Exported();
+    void ProposalSaved(const QString& error);
 private:
     void Invalidate();
     void Schedule();

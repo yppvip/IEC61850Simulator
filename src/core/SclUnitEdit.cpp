@@ -77,7 +77,7 @@ QStringList Options(const SclSnapshot& s,const SclUnitField& field,bool multipli
     static const QSet<QString> editUnits{"","m","s","A","V","W","VA","VAr","Hz","ohm","F","H","S","J","Pa",
         "kg","deg","rad",QString::fromUtf8("°C"),"dB","dBm",QString::fromUtf8("m²"),QString::fromUtf8("m³"),"m/s","V/Hz","Wh","VAh","VArh"};
     QStringList out; const auto& d=*s.analysis.document; const auto type=field.enumType.node;
-    if (type==NoNode) return out;
+    if (type<0 || type>=int(d.nodes.size())) return out;
     QHash<QString,int> literals; QHash<int,int> ordinals;
     QList<std::pair<QString,int>> values;
     for (auto n=d.nodes[type].firstChild;n!=NoNode;n=d.nodes[n].nextSibling) {
@@ -93,31 +93,61 @@ QStringList Options(const SclSnapshot& s,const SclUnitField& field,bool multipli
     }
     return out;
 }
-void StructuralCheck(const SclSnapshot& a,const SclSnapshot& b,const std::vector<SourcePatch>& patches,TaskControl* task)
+std::vector<NodeId> StructuralCheck(const SclSnapshot& a,const SclSnapshot& b,const std::vector<SourcePatch>& patches,TaskControl* task)
 {
     const auto& x=*a.analysis.document; const auto& y=*b.analysis.document;
-    Require(x.nodes.size()==y.nodes.size() && x.attributes.size()==y.attributes.size(),"候选结构数量变化");
-    QSet<NodeId> permitted; for (const auto& p:patches) permitted.insert(p.node);
+    QSet<NodeId> permitted, insertions;
+    for(const auto& p:patches) {
+        Require(p.node>=0 && p.node<int(x.nodes.size()),"补丁节点不属于原快照");
+        if(p.insertsVal) {
+            Require(!insertions.contains(p.node) && x.nodes[p.node].isScl() && x.nodes[p.node].name=="DAI"
+                && x.nodes[p.node].firstChild==NoNode,"新增 Val 必须属于唯一已有空 DAI"); insertions.insert(p.node);
+        } else permitted.insert(p.node);
+    }
+    Require(x.nodes.size()+insertions.size()==y.nodes.size() && x.attributes.size()==y.attributes.size(),"候选结构数量变化");
+    std::vector<NodeId> mapping(x.nodes.size(),NoNode), reverse(y.nodes.size(),NoNode);
+    QHash<NodeId,NodeId> added; int next=0;
+    const auto skipAdded=[&] {
+        checkpoint(task); if(next>=int(y.nodes.size())) return false;
+        const auto& node=y.nodes[next];
+        if(node.parent<0 || node.parent>=int(reverse.size()) || !insertions.contains(reverse[node.parent])) return false;
+        const auto parent=reverse[node.parent];
+        Require(!added.contains(parent) && node.isScl() && node.name=="Val" && node.firstChild==NoNode
+            && node.nextSibling==NoNode && node.attributeCount==0,"新增结构超出单个纯文本 Val 白名单");
+        added.insert(parent,next++); return true;
+    };
+    for(int old=0;old<int(x.nodes.size());++old) {
+        while(skipAdded()) {}
+        Require(next<int(y.nodes.size()),"候选缺少原节点"); mapping[old]=next; reverse[next++]=old;
+    }
+    while(skipAdded()) {}
+    Require(next==int(y.nodes.size()) && added.size()==insertions.size(),"存在未核验的新增节点");
+    const auto mapped=[&](NodeId n) { Require(n==NoNode || (n>=0 && n<int(mapping.size())),"原节点映射越界"); return n==NoNode ? NoNode : mapping[n]; };
     for (int n=0;n<int(x.nodes.size());++n) {
-        checkpoint(task); const auto& p=x.nodes[n]; const auto& q=y.nodes[n];
-        Require(p.name==q.name && p.namespaceUri==q.namespaceUri && p.parent==q.parent && p.firstChild==q.firstChild
-            && p.nextSibling==q.nextSibling && p.firstAttribute==q.firstAttribute && p.attributeCount==q.attributeCount,"候选节点身份/顺序变化");
-        if (!permitted.contains(n)) Require(p.text==q.text,"白名单外文本变化");
+        checkpoint(task); const auto& p=x.nodes[n]; const auto& q=y.nodes[mapping[n]];
+        Require(p.name==q.name && p.namespaceUri==q.namespaceUri && mapped(p.parent)==q.parent
+            && (insertions.contains(n) ? added.value(n,NoNode) : mapped(p.firstChild))==q.firstChild
+            && mapped(p.nextSibling)==q.nextSibling && p.firstAttribute==q.firstAttribute && p.attributeCount==q.attributeCount,"候选节点身份/顺序变化");
+        if(insertions.contains(n)) Require(p.text.trimmed().isEmpty() && q.text.trimmed().isEmpty(),"新增 Val 的 DAI 出现非空文本");
+        else if (!permitted.contains(n)) Require(p.text==q.text,"白名单外文本变化");
     }
     for (int i=0;i<int(x.attributes.size());++i) { checkpoint(task); const auto& p=x.attributes[i]; const auto& q=y.attributes[i];
         Require(p.name==q.name && p.namespaceUri==q.namespaceUri && p.value==q.value,"白名单外属性变化"); }
     const auto& ar=a.analysis.references; const auto& br=b.analysis.references;
     Require(ar.size()==br.size(),"引用数量变化");
     for (int i=0;i<int(ar.size());++i) { checkpoint(task); const auto& p=ar[i]; const auto& q=br[i];
-        Require(p.kind==q.kind && p.state==q.state && p.source==q.source && p.candidates==q.candidates
-            && p.logicalNode==q.logicalNode && p.memberOrdinal==q.memberOrdinal && p.arrayIndex==q.arrayIndex
+        QList<NodeId> candidates; for(auto node:p.candidates) candidates << mapped(node);
+        Require(p.kind==q.kind && p.state==q.state && mapped(p.source)==q.source && candidates==q.candidates
+            && mapped(p.logicalNode)==q.logicalNode && mapped(p.instanceNode)==q.instanceNode
+            && mapped(p.instanceDescription)==q.instanceDescription && p.memberOrdinal==q.memberOrdinal && p.arrayIndex==q.arrayIndex
             && p.objectReference==q.objectReference && p.mmsDomain==q.mmsDomain && p.mmsItem==q.mmsItem && p.mmsComponent==q.mmsComponent,
             "引用、FCDA 原始序号或地址变化"); }
-    const auto findings=[](const auto& rows) { QStringList keys; for (const auto& f:rows)
-        keys << QString::fromUtf8(QJsonDocument(QJsonArray{f.node,f.rule,int(f.severity),f.scope,f.detail,f.objectPath}).toJson(QJsonDocument::Compact));
+    const auto findings=[&](const auto& rows,bool original) { QStringList keys; for (const auto& f:rows)
+        keys << QString::fromUtf8(QJsonDocument(QJsonArray{original ? mapped(f.node) : f.node,f.rule,int(f.severity),f.scope,f.detail,f.objectPath}).toJson(QJsonDocument::Compact));
         keys.sort(); return keys; };
-    Require(findings(a.analysis.findings)==findings(b.analysis.findings),"基础检查发现变化；未提交");
-    Require(findings(a.mms.findings)==findings(b.mms.findings),"MMS 检查发现变化；未提交");
+    Require(findings(a.analysis.findings,true)==findings(b.analysis.findings,false),"基础检查发现变化；未提交");
+    Require(findings(a.mms.findings,true)==findings(b.mms.findings,false),"MMS 检查发现变化；未提交");
+    return mapping;
 }
 SclEditImpact Impact(const SclSnapshot& s,const SclUnitEvidence& u,const SclUnitEditCommand& command,Budget& budget)
 {
@@ -180,6 +210,15 @@ SclEditImpact Impact(const SclSnapshot& s,const SclUnitEvidence& u,const SclUnit
         for(const auto& source:u.relatedScaling) UniqueAdd(out.manualReview,source.node);
         for(const auto& a:u.applications) if(a.usesObjectUnits)
             for(const auto& source:a.declarations) { budget.Tick(); UniqueAdd(out.manualReview,source.node); }
+        for(const auto& nodes:{out.members,out.controls,out.manualReview,out.templateUsers}) for(auto node:nodes) {
+            QStringList parts; int depth=0;
+            for(auto n=node;n!=NoNode;n=d.nodes[n].parent) {
+                budget.Tick(); Require(++depth<=32,"影响路径超过深度预算");
+                const auto label=d.attribute(n,"name"); const auto inst=d.attribute(n,"inst");
+                parts.prepend(d.nodes[n].name+(label.isEmpty() ? inst.isEmpty() ? QString() : '['+inst+']' : '['+label+']'));
+            }
+            const auto label=parts.join('/'); Require(label.size()<=2048,"影响路径超过字符预算"); out.labels.insert(node,label);
+        }
         out.complete=true;
     } catch (const TaskCancelled&) { throw; }
     catch (const std::exception& e) { out.limitations << QString::fromUtf8(e.what()); }
@@ -203,6 +242,7 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
     bool draftAttempted=false, draftBuilt=false, invariantsChecked=false, unitAttempted=false;
     Budget budget{std::clamp(workLimit,1,100000),0,task};
     const bool truncated=command.reason.size()>4096 || command.basis.size()>4096 || command.sha256.size()>64
+        || command.proposalOnlyReason.size()>4096 || command.proposalContext.size()>4096
         || (command.siLiteral && command.siLiteral->size()>1024) || (command.multiplierLiteral && command.multiplierLiteral->size()>1024);
     out.proposal={{"format","scl-unit-proposal-0.1"},{"ruleVersion","unit-0.1"},{"sourceSha256",QString::fromLatin1(command.sha256.left(64))},
         {"revision",QString::number(revision)},{"reason",command.reason.left(4096)},{"basis",command.basis.left(4096)},{"truncated",truncated},
@@ -211,11 +251,13 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
     if(command.siLiteral) changes.insert("SIUnit",command.siLiteral->left(1024));
     if(command.multiplierLiteral) changes.insert("multiplier",command.multiplierLiteral->left(1024));
     out.proposal.insert("changes",changes);
+    if(!command.proposalOnlyReason.isEmpty()) out.proposal.insert("readOnlyContext",command.proposalContext.left(4096));
     try {
         checkpoint(task); Require(s && s->analysis.document && s->analysis.source,"没有原始快照");
         Require(!truncated,"提案字段超过资源预算；仅保留受限建议");
         Require(command.identityDocument==s->analysis.document && command.sha256==s->analysis.sha256
             && command.target.identityDocument==s->analysis.document,"目标指纹或快照身份过期");
+        Require(command.proposalOnlyReason.isEmpty(),command.proposalOnlyReason.left(4096));
         Require(command.target.kind==SclMmsQueryKind::ObjectEvidence && command.target.key.kind==SclMmsRecordKind::Signal,
             "原型只接受规范信号对象身份");
         Require(command.target.key.record>=0 && command.target.key.record<int(s->tasks.catalog.instances.size()),"缺少原始对象记录");
@@ -246,9 +288,12 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
             && constraints.scope==SclMmsScope{u.ied,u.accessPoint,u.server} && !constraints.evidence.trimmed().isEmpty()
             && constraints.evidence.size()<=4096 && constraints.siLiterals.size()<=64 && constraints.multiplierLiterals.size()<=64;
         if(!device) out.blockers << QStringLiteral("没有匹配当前快照与 IED/AP/Server 的设备工程约束证据");
-        const auto patch=[&](const SclUnitField& f,const std::optional<QString>& value,const QStringList& allowed) {
+        const auto patch=[&](const QString& name,const SclUnitField& f,const std::optional<QString>& value,const QStringList& allowed) {
             if(!value) return;
-            Require(f.origin==SclUnitOrigin::Instance && f.rawPresent && f.value.node!=NoNode,"仅修改已存在的唯一实例 Val");
+            const bool replace=f.origin==SclUnitOrigin::Instance && f.rawPresent && f.value.node!=NoNode;
+            auto operations=out.proposal.value("operations").toObject(); operations.insert(name,replace ? "replaceVal" : "insertVal");
+            out.proposal.insert("operations",operations);
+            Require(replace || f.instance.node!=NoNode,"缺少唯一已有单位 DAI；不创建单位结构或 DAI");
             auto declarations=u.declarations; declarations.append(u.typeLinks); declarations.append(f.typeLinks); declarations.append(f.declaration);
             for(const auto& source:declarations) if(source.node!=NoNode)
                 Require(s->analysis.document->attribute(source.node,"count").isNull(),"单位类型链包含数组声明，原型不写入");
@@ -262,11 +307,13 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
             }
             if(valKinds.size()>1) out.blockers << QStringLiteral("valKind 多层声明语境未确认");
             if(!device || !allowed.contains(*value)) out.blockers << QStringLiteral("新 literal 未获设备约束证据支持");
-            if(f.raw==*value) return;
-            out.patches.push_back(MakeUnitValPatch(*s->analysis.document,*s->analysis.source,f.value.node,*value,task));
-            out.impact.changedValues << f.value.node;
+            if(replace && f.raw==*value) return;
+            out.patches.push_back(replace ? MakeUnitValPatch(*s->analysis.document,*s->analysis.source,f.value.node,*value,task)
+                : MakeUnitValInsertion(*s->analysis.document,*s->analysis.source,f.instance.node,*value,task));
+            if(replace) out.impact.changedValues << f.value.node;
+            else out.impact.insertionParents << f.instance.node;
         };
-        patch(u.siUnit,command.siLiteral,constraints.siLiterals); patch(u.multiplier,command.multiplierLiteral,constraints.multiplierLiterals);
+        patch("SIUnit",u.siUnit,command.siLiteral,constraints.siLiterals); patch("multiplier",u.multiplier,command.multiplierLiteral,constraints.multiplierLiterals);
         out.changed=!out.patches.empty();
         if(!out.changed) out.blockers << QStringLiteral("没有字节变更，不输出重新格式化副本");
         Require(out.blockers.isEmpty(),"SCL 输出条件未满足；保留提案");
@@ -274,9 +321,13 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
         const auto bytes=ApplySourcePatches(*s->analysis.source,s->analysis.sha256,out.patches,task);
         draftAttempted=true;
         out.draft=BuildSclEditSnapshot(bytes,{},task); draftBuilt=true;
-        StructuralCheck(*s,*out.draft,out.patches,task); invariantsChecked=true;
+        const auto mapping=StructuralCheck(*s,*out.draft,out.patches,task); invariantsChecked=true;
         auto target=command.target; target.identityDocument=out.draft->analysis.document;
-        // Candidate IDs are used only after structural identity was proved unchanged.
+        const auto mapped=[&](NodeId n) { return n==NoNode ? NoNode : mapping.at(n); };
+        // Only a proven old-to-new identity map may cross the draft boundary.
+        target.key.node=mapped(target.key.node); target.key.declaration=mapped(target.key.declaration);
+        target.key.arrayDeclaration=mapped(target.key.arrayDeclaration); target.key.parentReport=mapped(target.key.parentReport);
+        target.scope={mapped(target.scope.ied),mapped(target.scope.accessPoint),mapped(target.scope.server)};
         unitAttempted=true; const auto candidate=Units(*out.draft,target,budget);
         Require(!candidate.limited && candidate.rows.size()==1,"候选单位投影受限或不唯一");
         out.after=candidate.rows.front();
@@ -294,7 +345,7 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
     const auto ids=[](const QList<NodeId>& list) { QJsonArray a; for(auto n:list) a.append(n); return a; };
     // Local IDs are evidence previews only. Import never uses them as edit targets.
     out.proposal.insert("impact",QJsonObject{{"complete",out.impact.complete},{"workUsed",budget.used},
-        {"changedValNodes",ids(out.impact.changedValues)},{"memberNodes",ids(out.impact.members)},
+        {"changedValNodes",ids(out.impact.changedValues)},{"insertValDaiNodes",ids(out.impact.insertionParents)},{"memberNodes",ids(out.impact.members)},
         {"staticUserNodes",ids(out.impact.controls)},{"manualReviewNodes",ids(out.impact.manualReview)},
         {"templateReuseNodes",ids(out.impact.templateUsers)}});
     out.proposal.insert("timing",QJsonObject{{"impactUs",out.impactUs},{"draftUs",out.draftUs}});
@@ -308,6 +359,53 @@ SclEditPreview BuildSclUnitEdit(const std::shared_ptr<const SclSnapshot>& s,cons
     if(s) { out.proposal.insert("baseRuleVersion",s->analysis.ruleSetVersion); out.proposal.insert("mmsRuleVersion",s->mms.ruleSetVersion); }
     return out;
 }
+SclUnitEditTarget PrepareSclUnitEditTarget(const std::shared_ptr<const SclSnapshot>& s,const SclUnitEvidence& evidence,TaskControl* task)
+{
+    SclUnitEditTarget out;
+    try {
+        Require(s && evidence.document==s->analysis.document && evidence.sha256==s->analysis.sha256,"单位目标快照已失效");
+        Budget budget{100000,0,task}; int matches=0;
+        auto& c=out.command; c.identityDocument=s->analysis.document; c.sha256=s->analysis.sha256;
+        c.target.identityDocument=s->analysis.document;
+        if(evidence.templateOnly || evidence.logicalNode==NoNode || evidence.arrayDeclaration!=NoNode || evidence.arrayIndex>=0) {
+            out.unit=evidence; c.proposalOnlyReason=QStringLiteral("模板或数组语境尚不支持实例修订；建议未绑定可导入的唯一实例，禁止 SCL 输出");
+            c.proposalContext=evidence.objectPath+" / "+evidence.attributePath+" / FC "+evidence.unitFc;
+            out.label=c.proposalContext+"\nSHA-256: "+QString::fromLatin1(s->analysis.sha256);
+            out.siOptions=Options(*s,evidence.siUnit,false,budget); out.multiplierOptions=Options(*s,evidence.multiplier,true,budget);
+            return out;
+        }
+        for(int i=0;i<int(s->tasks.catalog.instances.size());++i) {
+            budget.Tick(); const auto& instance=s->tasks.catalog.instances[i];
+            const auto& definition=s->tasks.catalog.definitions[instance.definition];
+            if(instance.logicalNode!=evidence.logicalNode || definition.path!=evidence.objectPath) continue;
+            c.target.kind=SclMmsQueryKind::ObjectEvidence; c.target.identityDocument=s->analysis.document;
+            c.target.key.kind=SclMmsRecordKind::Signal; c.target.key.node=instance.logicalNode;
+            c.target.key.record=i; c.target.key.field=definition.path;
+            c.target.scope={evidence.ied,evidence.accessPoint,evidence.server}; ++matches;
+        }
+        Require(matches==1,"单位所属对象缺失或不唯一");
+        auto result=Units(*s,c.target,budget);
+        Require(!result.limited && result.rows.size()==1,"单位所属对象查询不完整");
+        out.unit=result.rows.front();
+        out.siOptions=Options(*s,out.unit.siUnit,false,budget);
+        out.multiplierOptions=Options(*s,out.unit.multiplier,true,budget);
+        const auto& d=*s->analysis.document;
+        out.label=SclTaskPath(d,out.unit.logicalNode,true)+" / "+out.unit.objectPath
+            +"\n单位 FC: "+out.unit.unitFc+"\nSHA-256: "+QString::fromLatin1(s->analysis.sha256);
+#ifdef IEC61850_ENABLE_SCL_UNIT_EXPORT
+        // Reviewed evidence catalog: only the frozen self-authored engineering
+        // fixture has an import contract. No user toggle, path or filename grants it.
+        if((s->analysis.sha256=="627400cd70fcbce0a3c1e539635313fc2467fb0e8c36a05e5eb5a2aac34564d1"
+            || s->analysis.sha256=="764c01da96833faa0007ebadf3829769c7c80595e42719fbdd05c0337736c00c")
+            && d.attribute(out.unit.ied,"name")=="UnitIED" && d.attribute(out.unit.accessPoint,"name")=="AP1")
+            out.constraints={s->analysis.document,s->analysis.sha256,c.target.scope,
+                "self-authored Task11Units / Task11UnitsMissingValues engineering contracts v2; local synthetic acceptance only",{"V","A",""},{"k","m",""}};
+#endif
+    } catch(const TaskCancelled&) { throw; }
+    catch(const std::exception& e) { out.error=QString::fromUtf8(e.what()); }
+    return out;
+}
+
 SclUnitEditCommand ImportSclUnitProposal(const SclSnapshot& s,const QJsonObject& json,TaskControl* task,int workLimit)
 {
     Budget budget{std::clamp(workLimit,1,100000),0,task}; budget.Tick();

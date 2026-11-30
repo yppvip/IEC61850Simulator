@@ -1,12 +1,5 @@
-# No source or target from this directory is linked by the production application.
-add_library(SclEditPrototypeCore STATIC
-    ${PROJECT_SOURCE_DIR}/src/iec61850/scl/SclSourcePatch.cpp
-    ${PROJECT_SOURCE_DIR}/src/iec61850/scl/SclSourcePatch.hpp
-    ${PROJECT_SOURCE_DIR}/src/core/SclUnitEdit.cpp
-    ${PROJECT_SOURCE_DIR}/src/core/SclEditSession.cpp
-    ${PROJECT_SOURCE_DIR}/src/core/SclEditSession.hpp
-    ${PROJECT_SOURCE_DIR}/src/core/SclEditExport.cpp)
-target_link_libraries(SclEditPrototypeCore PUBLIC SclApplication Qt${QT_VERSION_MAJOR}::Concurrent)
+# T11.4 promotes the validated engine; the optional CLI stays isolated here.
+add_library(SclEditPrototypeCore ALIAS SclEditCore)
 add_executable(SclUnitEditPrototype SclUnitEditPrototype.cpp)
 target_link_libraries(SclUnitEditPrototype PRIVATE SclEditPrototypeCore)
 target_compile_definitions(SclUnitEditPrototype PRIVATE SCL_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/scl")

@@ -144,6 +144,7 @@ void MainWindow::CreateDockLayout()
     m_workspacePages = new QStackedWidget;
     m_workspacePages->addWidget(welcomeLabel);
     m_sclWorkspace = new SclWorkspace(m_workspacePages);
+    connect(m_sclWorkspace,&SclWorkspace::OpenUnitCopy,m_sclService,&SclAnalysisService::Open);
     m_workspacePages->addWidget(m_sclWorkspace);
     m_workspaceDock = new ads::CDockWidget(m_dockManager, QStringLiteral("工作区"));
     m_workspaceDock->setWidget(m_workspacePages);
@@ -282,6 +283,7 @@ void MainWindow::UpdateSclStatus()
 {
     using State = SclAnalysisService::State;
     const auto state = m_sclService->state();
+    if(state==State::Loading || state==State::Idle || m_sclService->sourceChanged()) m_sclWorkspace->CloseUnitEdit();
     const auto requested = m_sclService->requestedPath();
     const auto snapshot = m_sclService->snapshot();
     const auto name = QFileInfo(requested).fileName();

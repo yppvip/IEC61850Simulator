@@ -20,17 +20,18 @@ void SclEditSession::SetContext(std::shared_ptr<const SclSnapshot> snapshot,SclE
 {
     Invalidate(); m_snapshot=std::move(snapshot); m_constraints=std::move(constraints); m_history.clear(); m_cursor=0;
 }
-bool SclEditSession::Apply(SclUnitEditCommand command)
+bool SclEditSession::Apply(SclUnitEditCommand command,bool completeCommand)
 {
     if(!m_snapshot || command.identityDocument!=m_snapshot->analysis.document || command.sha256!=m_snapshot->analysis.sha256
         || command.target.identityDocument!=m_snapshot->analysis.document || command.target.key.field.size()>2048
         || command.reason.size()>4096 || command.basis.size()>4096
+        || command.proposalOnlyReason.size()>4096 || command.proposalContext.size()>4096
         || (command.siLiteral && command.siLiteral->size()>1024) || (command.multiplierLiteral && command.multiplierLiteral->size()>1024)) return false;
     if(m_cursor>0) {
         const auto& previous=m_history[m_cursor-1];
         if(previous.target.key!=command.target.key || !(previous.target.scope==command.target.scope)) return false;
-        if(!command.siLiteral) command.siLiteral=previous.siLiteral;
-        if(!command.multiplierLiteral) command.multiplierLiteral=previous.multiplierLiteral;
+        if(!completeCommand && !command.siLiteral) command.siLiteral=previous.siLiteral;
+        if(!completeCommand && !command.multiplierLiteral) command.multiplierLiteral=previous.multiplierLiteral;
     }
     if(m_cursor>=64) return false;
     m_history.resize(m_cursor); m_history.push_back(std::move(command)); ++m_cursor; Schedule(); return true;
@@ -58,7 +59,10 @@ void SclEditSession::Start()
             auto result=std::make_shared<SclEditPreview>(); result->revision=revision; result->draft=snapshot;
             result->blockers << QStringLiteral("已撤销至原始快照，没有变更"); return result;
         } catch(const Scl::TaskCancelled&) { return {}; }
-        catch(const std::exception&) { return {}; }
+        catch(const std::exception&) {
+            auto failed=std::make_shared<SclEditPreview>(); failed->revision=revision;
+            failed->blockers << QStringLiteral("草稿构建异常，未提交；请重新进入修订页"); return failed;
+        }
     }));
 }
 bool SclEditSession::Export(const QString& sclPath,const QString& recordPath)
@@ -75,6 +79,23 @@ bool SclEditSession::Export(const QString& sclPath,const QString& recordPath)
     });
     watcher->setFuture(QtConcurrent::run([snapshot,result,constraints,lease,sclPath,recordPath,control] {
         return ExportSclUnitEdit(snapshot,*result,constraints,lease,sclPath,recordPath,control.get());
+    })); return true;
+}
+bool SclEditSession::SaveProposal(const QString& path)
+{
+    if(m_running || !m_snapshot || !m_preview || m_preview->revision!=m_revision || m_preview->proposal.isEmpty() || !m_lease) return false;
+    m_running=true; const auto snapshot=m_snapshot; const auto preview=m_preview;
+    const auto revision=m_revision; const auto lease=m_lease; const auto control=m_control=std::make_shared<Scl::TaskControl>();
+    auto* watcher=new QFutureWatcher<QString>(this);
+    connect(watcher,&QFutureWatcherBase::finished,this,[this,watcher,snapshot,revision,control] {
+        const auto error=watcher->result(); watcher->deleteLater(); m_running=false;
+        const bool accepted=m_snapshot==snapshot && m_revision==revision && !control->cancelled;
+        Start(); if(accepted) emit ProposalSaved(error);
+    });
+    watcher->setFuture(QtConcurrent::run([preview,lease,control,path] {
+        QMutexLocker guard(&lease->mutex);
+        if(lease->cancelled || control->cancelled) return QStringLiteral("提案保存已取消");
+        QString error; SaveSclUnitProposal(path,preview->proposal,error); return error;
     })); return true;
 }
 }

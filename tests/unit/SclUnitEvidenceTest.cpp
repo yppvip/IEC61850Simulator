@@ -181,6 +181,17 @@ private slots:
         auto xml = Fixture(); xml.replace(" version=\"2007\" revision=\"B\" release=\"4\"",""); s = Snapshot(xml);
         angle = One(s,"PhV.phsA","cVal.ang.f"); QVERIFY(angle.combined.isEmpty());
         QCOMPARE(angle.state,SclUnitState::Unsupported);
+        // A retained parent SIUnit is evidence, never an angle display fallback.
+        xml.replace("<Val>3</Val>",""); s = Snapshot(xml);
+        const auto unknownAngle = QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.ang.f"),nullptr);
+        QCOMPARE(unknownAngle.rows.front().siUnit.literal,QStringLiteral("V"));
+        QCOMPARE(unknownAngle.rows.front().multiplier.state,SclUnitState::Missing);
+        QCOMPARE(unknownAngle.presentation->summary,QStringLiteral("相角单位待确认"));
+        QCOMPARE(QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.mag.f"),nullptr).presentation->summary,
+            QStringLiteral("V · 倍率未确认"));
+        QCOMPARE(QuerySclUnits(s,Target(*s,"PhV.phsA","q"),nullptr).presentation->summary,
+            QStringLiteral("不采用对象幅值单位"));
+        xml = Fixture(); xml.replace(" version=\"2007\" revision=\"B\" release=\"4\"",""); s = Snapshot(xml);
         auto missing = One(s,"NoDataSet","mag.f"); QCOMPARE(missing.multiplier.state,SclUnitState::Missing);
         QVERIFY(missing.combined.isEmpty());
         const auto explicitPair = One(s,"PhV.phsA","cVal.mag.f"); QCOMPARE(explicitPair.combined,QStringLiteral("kV"));
@@ -345,6 +356,30 @@ private slots:
         session.Query(Target(*s,"Current","mag.f")); QTRY_VERIFY(session.result()); QVERIFY(session.result()->rows.empty());
         session.SetContext({}); s.reset();
         QTRY_VERIFY_WITH_TIMEOUT(weak.expired(),5000); QVERIFY(!session.result());
+    }
+    void LocalReportedUnits()
+    {
+        if(!QCoreApplication::arguments().contains("LocalReportedUnits")) QSKIP("Explicit local read-only reported-unit acceptance");
+        const auto path=qEnvironmentVariable("IEC61850_LOCAL_SCL"); QVERIFY(!path.isEmpty());
+        QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly)); const auto bytes=file.readAll(); file.close();
+        const auto s=Snapshot(bytes);
+        if(path.endsWith(".icd",Qt::CaseInsensitive)) {
+            auto angle=QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.ang.f","MX","TEMPLATE","PROT","MMXU1"),nullptr);
+            QVERIFY(!angle.limited); QCOMPARE(angle.rows.size(),size_t(1));
+            QCOMPARE(angle.rows.front().kind,UnitValueKind::Angle);
+            QCOMPARE(angle.presentation->summary,QStringLiteral("相角单位待确认"));
+            QCOMPARE(angle.rows.front().siUnit.raw,QStringLiteral("V"));
+            QCOMPARE(QuerySclUnits(s,Target(*s,"PhV.phsA","cVal.mag.f","MX","TEMPLATE","PROT","MMXU1"),nullptr).presentation->summary,
+                QStringLiteral("V · 倍率未确认"));
+        } else {
+            auto missing=QuerySclUnits(s,Target(*s,"VRtg","setMag.f","SP","PL2201B","PROT","TVTR1"),nullptr);
+            QVERIFY(!missing.limited); QCOMPARE(missing.rows.size(),size_t(1));
+            QVERIFY(!missing.rows.front().siUnit.rawPresent && !missing.rows.front().multiplier.rawPresent);
+            QVERIFY(missing.rows.front().siUnit.instance.node!=NoNode && missing.rows.front().multiplier.instance.node!=NoNode);
+            QVERIFY(!missing.presentation->editTargets.empty());
+        }
+        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(),bytes);
+        qInfo().noquote()<<"Local read-only reported-unit check passed; SHA256="<<QString::fromLatin1(s->analysis.sha256);
     }
     void LocalUnits()
     {

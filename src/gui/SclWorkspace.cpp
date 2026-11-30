@@ -3,6 +3,7 @@
 #include "SclReferenceMenu.hpp"
 #include "SclReferenceTraceView.hpp"
 #include "SclUnitButton.hpp"
+#include "SclUnitEditView.hpp"
 #include "SclOfflineCheckView.hpp"
 #include "SclTiming.hpp"
 #include "SclTopology.hpp"
@@ -824,6 +825,13 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_centerPages->addWidget(m_referenceTrace);
     m_offlineCheck = new SclOfflineCheckView(m_centerPages);
     m_centerPages->addWidget(m_offlineCheck);
+    m_unitEdit=new SclUnitEditView(m_centerPages); m_centerPages->addWidget(m_unitEdit);
+    connect(m_unitEdit,&SclUnitEditView::ReturnToSource,this,[this] { Navigate(0); });
+    connect(m_unitEdit,&SclUnitEditView::OpenCopy,this,&SclWorkspace::OpenUnitCopy);
+    connect(m_unitEdit,&SclUnitEditView::OpenEvidence,this,[this](int node) {
+        if(m_centerPages->currentWidget()!=m_unitEdit || !m_snapshot || node<0 || node>=int(m_snapshot->analysis.document->nodes.size())) return;
+        m_editSource=node; m_inspectorDock->toggleView(true); m_inspector->setCurrentIndex(2); RefreshSourcePreview();
+    });
     auto* checkButton = new QPushButton(QStringLiteral("离线校核"),this);
     checkButton->setObjectName("SclOpenOfflineCheck");
     navigation->addWidget(checkButton);
@@ -1613,6 +1621,15 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     for (auto* interaction : findChildren<SclTableInteraction*>())
         interaction->SetReferenceTraceHandler([this](auto selection) { OpenReferenceTrace(std::move(selection)); });
     RestoreWorkspaceLayout();
+    for(auto* button:findChildren<SclUnitButton*>()) connect(button,&SclUnitButton::Revise,this,
+        [this](auto snapshot,auto unit) {
+            if(!m_snapshot || snapshot!=m_snapshot || !unit || unit->document!=m_snapshot->analysis.document) return;
+            RememberView();
+            const QScopedValueRollback<bool> restoring(m_restoring,true);
+            LeaveReferenceTrace(); m_editSource=NoNode;
+            m_centerPages->setCurrentWidget(m_unitEdit); m_unitEdit->Open(snapshot,unit);
+            m_inspectorDock->toggleView(false);
+        });
     UpdateTabVisibility();
     connect(m_failedSource, &QPushButton::clicked, this, [this] {
         m_showingFailure = true;
@@ -1625,6 +1642,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
 SclWorkspace::~SclWorkspace()
 {
     m_closing = true;
+    m_unitEdit->Clear();
     m_offlineCheck->SetContext({},{});
     m_advancedEvidence->SetContext({});
     for (auto* object : findChildren<QObject*>()) QObject::disconnect(object, nullptr, this, nullptr);
@@ -1712,7 +1730,7 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
         return false;
     }
 
-    LeaveReferenceTrace();
+    CloseUnitEdit(); LeaveReferenceTrace();
     m_selected = NoNode;
     m_finding = -1;
     m_clearNavigationFilter->hide();
@@ -2008,6 +2026,7 @@ void SclWorkspace::SetIedScope(NodeId ied)
 {
     if (m_ied == ied)
         return;
+    CloseUnitEdit();
     ++m_referenceGeneration;
     m_advancedEvidence->Cancel(); m_advancedEvidenceId = 0;
     const QScopedValueRollback<bool> guard(m_restoring, true);
@@ -2108,6 +2127,7 @@ void SclWorkspace::UpdateTabVisibility()
 
 void SclWorkspace::RememberView()
 {
+    if(m_centerPages->currentWidget()==m_unitEdit) return;
     if (!m_restoring && m_historyIndex >= 0 && !m_taskBrowser->View()->MmsView()->IsNavigating())
     {
         const auto link = m_links->currentIndex();
@@ -2280,10 +2300,12 @@ void SclWorkspace::UpdateHistoryButtons()
 
 void SclWorkspace::Navigate(int direction)
 {
+    const bool returningEdit=m_centerPages->currentWidget()==m_unitEdit;
+    if(returningEdit) { CloseUnitEdit(); if(direction<0) direction=0; }
     const int next = m_historyIndex + direction;
     if (next < 0 || next >= int(m_history.size()))
         return;
-    RememberView();
+    if(!returningEdit) RememberView();
     const auto location = m_history[next];
     CancelAdvancedRestore();
     if (location.check) {
@@ -2738,6 +2760,13 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
 
 void SclWorkspace::RefreshSourcePreview()
 {
+    if(m_centerPages->currentWidget()==m_unitEdit) {
+        if(m_snapshot && m_inspector->currentIndex()==2 && m_editSource>=0 && m_editSource<int(m_snapshot->analysis.document->nodes.size())) {
+            Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[m_editSource].source,QStringLiteral("单位修订依据 · 原文件标签起始位置"));
+            QTimer::singleShot(0,this,&SclWorkspace::BalanceTraceSource);
+        }
+        return;
+    }
     if (m_centerPages->currentWidget() == m_offlineCheck) {
         const auto id = m_offlineCheck->OpenedSource();
         m_structureTitle->hide();
@@ -2842,11 +2871,18 @@ void SclWorkspace::OpenReferenceTrace(std::shared_ptr<const SclReferenceTraceSel
 
 void SclWorkspace::LeaveReferenceTrace()
 {
+    CloseUnitEdit();
     if (m_centerPages->currentWidget() == m_offlineCheck) m_centerPages->setCurrentWidget(m_tableModes);
     if (!IsReferenceTrace()) return;
     m_centerPages->setCurrentWidget(m_tableModes);
     m_referenceTrace->Clear();
     m_sourceDirty = true;
+}
+
+void SclWorkspace::CloseUnitEdit()
+{
+    if(m_centerPages->currentWidget()==m_unitEdit) m_centerPages->setCurrentWidget(m_tableModes);
+    m_unitEdit->Clear(); m_editSource=NoNode;
 }
 
 void SclWorkspace::OpenOfflineCheck()

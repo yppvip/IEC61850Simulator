@@ -20,6 +20,7 @@
 | Task8Voltage.scd | T8.0 MMS A 相电压样本，覆盖幅值、相位、跨 IED 同名路径、未入数据集、缺相位与独立定值。缺相位对象带一条故意保留的未解析 FCDA。 |
 | Task10Evidence.scd | T10.1 来源与独立数据集关系样本：精确/结构/对象覆盖、重复 FCDA、显式空与未声明 daName、无使用方和 GOOSE/SV 使用方、MV/CMV 结构、实例缺省和数组选择；不是完整 XSD 或在线服务样本。 |
 | Task11Units.scd | T11.1 单位基样：原值 literal/ord、实例/模板/默认、空值与无效值、幅值/相角/定值、复合对象、重复成员、数组选择和多 AP/IED 范围；测试派生歧义及取消负例，不代表工程可写或完整 XSD/在线验证。 |
+| Task11UnitsMissingValues.scd | 从自建 Task11Units 派生：PhV.phsA 的单位 DAI 已存在但没有 Val，同时去除共享 SIUnit 模板初值。用于有显式合成工程约束的补值/另存闭环、节点身份映射和权限负例；源 SHA 固定，不包含真实工程内容，不代表真实设备许可。 |
 
 正向基样包含显式 ldName、一个缺 daName 的 DO 级 FCDA、重复 FCDA（保留顺序）、前向类型引用、配置初值、BRCB/URCB、indexed 与缺省 rptID、GSE/SMV 配置。它不覆盖完整类型/数组/ExtRef/多 AP/编码矩阵。
 

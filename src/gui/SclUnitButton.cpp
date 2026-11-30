@@ -5,6 +5,7 @@
 #include <QClipboard>
 #include <QLabel>
 #include <QMenu>
+#include <QSet>
 #include <QWidgetAction>
 
 namespace iec61850sim {
@@ -53,5 +54,17 @@ void SclUnitButton::Set(std::shared_ptr<const SclSnapshot> snapshot, std::shared
         sources->addAction(label,this,[this,valid,field] { if (valid()) emit OpenEvidence(field.evidence.node,field.label+" · "+field.explanation); });
     }
     sources->setEnabled(!sources->actions().isEmpty());
+    auto* revisions=menu()->addMenu(QStringLiteral("提出单位修订"));
+    QSet<QString> seen;
+    for(const auto& unit:units->editTargets) {
+        if(!unit) continue;
+        const auto key=QString::number(unit->logicalNode)+':'+unit->objectPath+':'+QString::number(unit->arrayIndex);
+        if(seen.contains(key)) continue;
+        seen.insert(key);
+        auto label=unit->objectPath; label.replace('&',"&&");
+        auto* action=revisions->addAction(label,this,[this,valid,snapshot,unit] { if(valid()) emit Revise(snapshot,unit); });
+        action->setObjectName("SclReviseUnit");
+    }
+    revisions->setEnabled(!revisions->actions().isEmpty());
 }
 }

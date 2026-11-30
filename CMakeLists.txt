@@ -68,6 +68,15 @@ set_target_properties(SclApplication PROPERTIES AUTORCC ON)
 target_include_directories(SclApplication PUBLIC src/core)
 target_link_libraries(SclApplication PUBLIC SclAnalysis PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
 
+option(IEC61850_ENABLE_SCL_UNIT_EXPORT "Enable reviewed T11.4 unit export contracts (no general permission override)" OFF)
+add_library(SclEditCore STATIC
+    src/iec61850/scl/SclSourcePatch.cpp src/iec61850/scl/SclSourcePatch.hpp
+    src/core/SclUnitEdit.cpp src/core/SclEditSession.cpp src/core/SclEditSession.hpp src/core/SclEditExport.cpp)
+target_link_libraries(SclEditCore PUBLIC SclApplication Qt${QT_VERSION_MAJOR}::Concurrent)
+if(IEC61850_ENABLE_SCL_UNIT_EXPORT)
+    target_compile_definitions(SclEditCore PUBLIC IEC61850_ENABLE_SCL_UNIT_EXPORT=1)
+endif()
+
 add_library(RedisClient STATIC src/core/RedisClient.cpp src/core/RedisClient.hpp)
 target_include_directories(RedisClient PUBLIC src/core)
 target_link_libraries(RedisClient PUBLIC Qt${QT_VERSION_MAJOR}::Core
@@ -85,6 +94,7 @@ set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMm
     src/gui/SclMmsEvidence.cpp
     src/gui/SclReferenceMenu.cpp src/gui/SclReferenceMenu.hpp)
 add_executable(${AppTarget}
+    src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
     ${SclMmsGuiSources}
     app/ui/Main.cpp
     res/Application.qrc
@@ -133,7 +143,7 @@ target_link_libraries(${AppTarget}
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Concurrent
         RedisClient
-        SclApplication
+        SclEditCore
         ads::qtadvanceddocking-qt${QT_VERSION_MAJOR}
 )
 
@@ -275,6 +285,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:${AppTarget}>/platforms"
             TIMEOUT 30)
         add_executable(MainWindowBaselineTest
+            src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
             ${SclMmsGuiSources}
             src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
             res/Application.qrc
@@ -290,7 +301,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclApplication ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"
@@ -311,6 +322,8 @@ if(BUILD_TESTING)
         add_test(NAME SclAdvancedEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10AdvancedWorkflow -o -,txt)
         add_test(NAME SclOfflineCheckWorkflow COMMAND MainWindowBaselineTest SclTask10OfflineWorkflow -o -,txt)
         add_test(NAME SclUnitWorkflow COMMAND MainWindowBaselineTest SclTask11UnitWorkflow -o -,txt)
+        add_test(NAME SclUnitEditWorkflow COMMAND MainWindowBaselineTest SclTask11EditWorkflow -o -,txt)
+        set_tests_properties(SclUnitEditWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclUnitWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclOfflineCheckWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         set_tests_properties(SclAdvancedEvidenceWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)

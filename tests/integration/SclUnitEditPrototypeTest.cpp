@@ -16,6 +16,7 @@ using namespace iec61850sim;
 using namespace Scl;
 namespace {
 QByteArray Fixture() { QFile file(QStringLiteral(SCL_FIXTURE_DIR "/Task11Units.scd")); if(!file.open(QIODevice::ReadOnly)) qFatal("fixture missing"); return file.readAll(); }
+QByteArray MissingFixture() { QFile file(QStringLiteral(SCL_FIXTURE_DIR "/Task11UnitsMissingValues.scd")); if(!file.open(QIODevice::ReadOnly)) qFatal("missing-value fixture missing"); return file.readAll(); }
 QByteArray Read(const QString& path) { QFile file(path); if(!file.open(QIODevice::ReadOnly)) return {}; return file.readAll(); }
 bool Write(const QString& path,const QByteArray& bytes) { QFile file(path); return file.open(QIODevice::WriteOnly|QIODevice::Truncate) && file.write(bytes)==bytes.size(); }
 std::shared_ptr<const SclSnapshot> Snapshot(const QByteArray& bytes=Fixture(),const QString& path={}) { return BuildSclEditSnapshot(bytes,path); }
@@ -58,6 +59,77 @@ struct Project {
 class SclUnitEditPrototypeTest:public QObject {
     Q_OBJECT
 private slots:
+    void MissingValTransaction_data() {
+        QTest::addColumn<bool>("paired"); QTest::addColumn<bool>("prefix"); QTest::addColumn<bool>("empty");
+        QTest::newRow("self-closing")<<false<<false<<false;
+        QTest::newRow("paired-whitespace")<<true<<false<<false;
+        QTest::newRow("prefixed-bom-crlf")<<true<<true<<false;
+        QTest::newRow("explicit-empty-literals")<<false<<false<<true;
+    }
+    void MissingValTransaction() {
+        QFETCH(bool,paired); QFETCH(bool,prefix); QFETCH(bool,empty);
+        auto bytes=MissingFixture();
+        if(paired) {
+            bytes.replace("name=\"SIUnit\" valKind=\"RO\" valImport=\"true\"/>","name=\"SIUnit\" valKind=\"RO\" valImport=\"true\"> \n  </DAI>");
+            bytes.replace("name=\"multiplier\" valKind=\"RO\" valImport=\"true\"/>","name=\"multiplier\" valKind=\"RO\" valImport=\"true\">\n </DAI>");
+        }
+        if(prefix) {
+            bytes.replace("xmlns=\"http://www.iec.ch/61850/2003/SCL\"","xmlns=\"http://www.iec.ch/61850/2003/SCL\" xmlns:s=\"http://www.iec.ch/61850/2003/SCL\"");
+            bytes.replace("<DAI ","<s:DAI "); bytes.replace("</DAI>","</s:DAI>");
+            bytes.replace("\n","\r\n"); bytes.prepend("\xef\xbb\xbf");
+        }
+        Project p(bytes); if(empty) { p.command.siLiteral=""; p.command.multiplierLiteral=""; }
+        const auto preview=p.Preview(); QVERIFY2(preview.validated,qPrintable(Reasons(preview)));
+        QCOMPARE(preview.patches.size(),size_t(2)); QCOMPARE(preview.impact.insertionParents.size(),2); QVERIFY(preview.impact.changedValues.isEmpty());
+        QVERIFY(!preview.before->siUnit.rawPresent); QVERIFY(!preview.before->multiplier.rawPresent);
+        QVERIFY(preview.after->siUnit.rawPresent && preview.after->multiplier.rawPresent);
+        QCOMPARE(preview.after->siUnit.origin,SclUnitOrigin::Instance);
+        QCOMPARE(preview.after->combined,empty ? QStringLiteral("1（无量纲）") : QStringLiteral("mA"));
+        QCOMPARE(preview.proposal.value("operations").toObject().value("SIUnit").toString(),QStringLiteral("insertVal"));
+        // Independent expected bytes: preserve whitespace, quotes, namespace,
+        // BOM and all non-target declarations, without using patch offsets.
+        auto expected=bytes; const QByteArray val=prefix ? "s:Val" : "Val", dai=prefix ? "s:DAI" : "DAI";
+        for(const auto& field:{QByteArray("SIUnit"),QByteArray("multiplier")}) {
+            const QByteArray literal=empty ? QByteArray() : field=="SIUnit" ? QByteArray("A") : QByteArray("m");
+            const auto declaration="name=\""+field+"\" valKind=\"RO\" valImport=\"true\"";
+            const auto whitespace=field=="SIUnit" ? QByteArray(" \n  ") : QByteArray("\n ");
+            auto ws=whitespace; if(prefix) ws.replace("\n","\r\n");
+            expected.replace(declaration+(paired ? '>'+ws+"</"+dai+'>' : QByteArray("/>")),
+                declaration+'>'+(paired ? ws : QByteArray())+'<'+val+'>'+literal+"</"+val+"></"+dai+'>');
+        }
+        QCOMPARE(preview.draft->analysis.source->bytes(),expected);
+        QCOMPARE(preview.draft->analysis.document->nodes.size(),p.snapshot->analysis.document->nodes.size()+2);
+        QCOMPARE(preview.after->objectType,preview.before->objectType+2);
+        // Later LN IDs move: checking raw NodeId equality across snapshots would be wrong.
+        QVERIFY(preview.before->siUnit.value.node==NoNode && preview.after->siUnit.value.node!=NoNode);
+        auto saved=ExportSclUnitEdit(p.snapshot,preview,p.caps,Lease(),p.destination,p.record);
+        QVERIFY2(saved.sclWritten && saved.recordWritten,qPrintable(saved.error)); QCOMPARE(Read(p.destination),expected); QCOMPARE(Read(p.source),bytes);
+        auto imported=ImportSclUnitProposal(*p.snapshot,preview.proposal);
+        QVERIFY(BuildSclUnitEdit(p.snapshot,imported,p.caps,8,nullptr).validated);
+        SclEditSession session; session.SetContext(p.snapshot,p.caps); QVERIFY(session.Apply(p.command)); QTRY_VERIFY(session.preview());
+        QVERIFY(session.Undo()); QTRY_VERIFY(session.preview() && !session.preview()->changed);
+        QVERIFY(session.Redo()); QTRY_VERIFY(session.preview() && session.preview()->validated);
+    }
+    void MissingValRestrictionsAndMixedTransaction() {
+        auto mixed=Fixture(); mixed.replace("<Val>3</Val>",""); Project p(mixed);
+        auto preview=p.Preview(); QVERIFY2(preview.validated,qPrintable(Reasons(preview)));
+        QCOMPARE(preview.impact.insertionParents.size(),1); QCOMPARE(preview.impact.changedValues.size(),1);
+        auto inherited=Fixture(); inherited.replace("<Val>29</Val>",""); Project q(inherited);
+        const auto overridden=q.Preview(); QVERIFY2(overridden.validated,qPrintable(Reasons(overridden)));
+        QCOMPARE(overridden.before->siUnit.origin,SclUnitOrigin::Template); QCOMPARE(overridden.after->siUnit.origin,SclUnitOrigin::Instance);
+        QVERIFY(overridden.draft->analysis.source->bytes().contains("<BDA name=\"SIUnit\" bType=\"Enum\" type=\"UnitNames\" valImport=\"true\"><Val>V</Val></BDA>"));
+        for(const auto& replacement:QList<QByteArray>{"<DAI name=\"SIUnit\" valImport=\"false\"/>",
+            "<DAI name=\"SIUnit\" valImport=\"true\"><!-- retained --></DAI>",
+            "<DAI name=\"SIUnit\" valImport=\"true\">&#32;</DAI>",
+            "<DAI name=\"SIUnit\" valImport=\"true\"><![CDATA[ ]]></DAI>",
+            "<DAI name=\"SIUnit\" valImport=\"true\"><Private type=\"opaque\"/></DAI>",
+            "<DAI name=\"SIUnit\" valImport=\"true\" ix=\"0\"/>",""}) {
+            auto bytes=MissingFixture(); bytes.replace("<DAI name=\"SIUnit\" valKind=\"RO\" valImport=\"true\"/>",replacement);
+            Project rejected(bytes); const auto blocked=rejected.Preview(); QVERIFY2(!blocked.validated,qPrintable(QString::fromUtf8(replacement)));
+            QVERIFY(!ExportSclUnitEdit(rejected.snapshot,blocked,rejected.caps,Lease(),rejected.destination,rejected.record).sclWritten);
+            QCOMPARE(Read(rejected.source),bytes);
+        }
+    }
     void ByteFaithfulDoubleFieldTransaction_data() {
         QTest::addColumn<bool>("bom"); QTest::addColumn<bool>("crlf"); QTest::addColumn<bool>("prefix");
         QTest::newRow("utf8")<<false<<false<<false;
@@ -108,7 +180,7 @@ private slots:
         QTest::newRow("units-array")<<QByteArray("name=\"units\" fc=\"CF\"")<<QByteArray("name='units' count='2' fc='CF'");
         QTest::newRow("bda-array")<<QByteArray("name=\"SIUnit\" bType=\"Enum\"")<<QByteArray("name='SIUnit' count='2' bType='Enum'");
         QTest::newRow("unsupported-cdc")<<QByteArray("id=\"Phase\" cdc=\"CMV\"")<<QByteArray("id='Phase' cdc='Unknown'");
-        QTest::newRow("template-only-value")<<QByteArray("<Val>29</Val>")<<QByteArray();
+        QTest::newRow("missing-dai")<<QByteArray("<DAI name=\"SIUnit\" valKind=\"RO\" valImport=\"true\"><Val>29</Val></DAI>")<<QByteArray();
         QTest::newRow("self-closing")<<QByteArray("<Val>29</Val>")<<QByteArray("<Val/>");
         QTest::newRow("cdata")<<QByteArray("<Val>29</Val>")<<QByteArray("<Val><![CDATA[29]]></Val>");
         QTest::newRow("entity")<<QByteArray("<Val>29</Val>")<<QByteArray("<Val>&#50;9</Val>");
@@ -299,6 +371,74 @@ private slots:
         auto s=Snapshot(); auto command=Command(*s); auto caps=Caps(*s,command); std::weak_ptr<const SclSnapshot> weak=s;
         session.SetContext(s,caps); QVERIFY(session.Apply(command)); session.SetContext({}); s.reset();
         QTRY_VERIFY_WITH_TIMEOUT(weak.expired(),5000); QVERIFY(!session.preview());
+    }
+    void ProductionPreparationAndProposalRevision() {
+        Project p; auto initial=p.Preview(); QVERIFY(initial.before);
+        const auto target=PrepareSclUnitEditTarget(p.snapshot,*initial.before,nullptr);
+        QVERIFY2(target.error.isEmpty(),qPrintable(target.error)); QCOMPARE(target.command.target.key,p.command.target.key);
+        QVERIFY(target.siOptions.contains("A")); QVERIFY(target.multiplierOptions.contains("m"));
+#ifdef IEC61850_ENABLE_SCL_UNIT_EXPORT
+        QVERIFY(target.constraints.document==p.snapshot->analysis.document);
+#else
+        QVERIFY(!target.constraints.document);
+#endif
+        auto forged=*initial.before; forged.document=Snapshot()->analysis.document;
+        QVERIFY(!PrepareSclUnitEditTarget(p.snapshot,forged,nullptr).error.isEmpty());
+        auto array=*initial.before; array.arrayIndex=1;
+        const auto readonly=PrepareSclUnitEditTarget(p.snapshot,array,nullptr); QVERIFY(readonly.error.isEmpty());
+        QVERIFY(!readonly.command.proposalOnlyReason.isEmpty());
+        auto suggestion=readonly.command; suggestion.siLiteral="A"; suggestion.reason="只读建议"; suggestion.basis="非导入许可";
+        const auto blocked=BuildSclUnitEdit(p.snapshot,suggestion,p.caps,1,nullptr);
+        QVERIFY(!blocked.validated); QVERIFY(!blocked.proposal.value("readOnlyContext").toString().isEmpty());
+        QVERIFY_EXCEPTION_THROWN(ImportSclUnitProposal(*p.snapshot,blocked.proposal),std::runtime_error);
+        TaskControl cancelled; cancelled.cancelled=true;
+        QVERIFY_EXCEPTION_THROWN(PrepareSclUnitEditTarget(p.snapshot,*initial.before,&cancelled),TaskCancelled);
+        auto changed=Fixture(); changed.replace("Synthetic","Synthetix"); auto other=Snapshot(changed);
+        const auto before=BuildSclUnitEdit(other,Command(*other),{},1,nullptr).before; QVERIFY(before);
+        QVERIFY(!PrepareSclUnitEditTarget(other,*before,nullptr).constraints.document);
+        SclEditSession session; session.SetContext(p.snapshot,p.caps); QVERIFY(session.Apply(p.command)); QTRY_VERIFY(session.preview());
+        // Full-form commands retain undo but do not silently merge fields from the last form.
+        auto replacement=p.command; replacement.siLiteral.reset(); replacement.multiplierLiteral="m";
+        QVERIFY(session.Apply(replacement,true)); QTRY_VERIFY(session.preview());
+        QCOMPARE(session.preview()->after->combined,QStringLiteral("mV")); QCOMPARE(session.preview()->patches.size(),size_t(1));
+        QVERIFY(session.Undo()); QTRY_VERIFY(session.preview()); QCOMPARE(session.preview()->after->combined,QStringLiteral("mA"));
+        auto* pool=QThreadPool::globalInstance(); pool->waitForDone(); const auto maximum=pool->maxThreadCount(); pool->setMaxThreadCount(1);
+        QSemaphore gate,started; auto blocker=QtConcurrent::run([&] { started.release(); gate.acquire(); }); started.acquire();
+        const auto cleanup=qScopeGuard([&] { gate.release(); pool->waitForDone(); pool->setMaxThreadCount(maximum); });
+        const auto stale=p.folder.filePath("exports/stale-proposal.json");
+        QVERIFY(session.SaveProposal(stale)); QVERIFY(session.Apply(replacement,true));
+        gate.release(); blocker.waitForFinished(); QTRY_VERIFY(session.preview()); QVERIFY(!QFile::exists(stale));
+        const auto fresh=p.folder.filePath("exports/current-proposal.json");
+        QSignalSpy saved(&session,&SclEditSession::ProposalSaved); QVERIFY(session.SaveProposal(fresh)); QTRY_COMPARE(saved.size(),1);
+        QVERIFY(saved.front().front().toString().isEmpty());
+        QCOMPARE(QJsonDocument::fromJson(Read(fresh)).object().value("revision").toString(),QString::number(session.revision()));
+    }
+    void LocalMissingValProposalOnly() {
+        if(!QCoreApplication::arguments().contains("LocalMissingValProposalOnly")) QSKIP("Explicit reported SCD read-only check");
+        const auto path=qEnvironmentVariable("IEC61850_LOCAL_SCL"); QVERIFY(!path.isEmpty()); const auto bytes=Read(path);
+        auto s=Snapshot(bytes,path); const auto& d=*s->analysis.document; SclUnitEditCommand c;
+        c.identityDocument=s->analysis.document; c.sha256=s->analysis.sha256; c.target.identityDocument=s->analysis.document;
+        c.target.kind=SclMmsQueryKind::ObjectEvidence; int matches=0;
+        for(int i=0;i<int(s->tasks.catalog.instances.size());++i) {
+            const auto ln=s->tasks.catalog.instances[i].logicalNode;
+            if(s->tasks.catalog.definitions[s->tasks.catalog.instances[i].definition].path!="VRtg"
+                || d.attribute(ln,"lnClass")!="TVTR" || d.attribute(ln,"inst")!="1" || d.attribute(d.nodes[ln].parent,"inst")!="PROT") continue;
+            const auto server=d.nodes[d.nodes[ln].parent].parent, ap=d.nodes[server].parent, ied=d.nodes[ap].parent;
+            if(d.attribute(ied,"name")!="PL2201B") continue;
+            c.target.key.kind=SclMmsRecordKind::Signal; c.target.key.record=i; c.target.key.node=ln; c.target.key.field="VRtg";
+            c.target.scope={ied,ap,server}; ++matches;
+        }
+        QCOMPARE(matches,1); c.siLiteral="V"; c.multiplierLiteral="k"; c.reason="只验证缺值提案，不是工程纠错指令"; c.basis="没有设备写入许可";
+        const auto preview=BuildSclUnitEdit(s,c,{},1,nullptr);
+        QVERIFY(!preview.validated && !preview.draft); QVERIFY(preview.before && !preview.before->siUnit.rawPresent);
+        QCOMPARE(preview.impact.insertionParents.size(),2);
+        QCOMPARE(preview.proposal.value("operations").toObject().value("SIUnit").toString(),QStringLiteral("insertVal"));
+        QVERIFY(preview.blockers.join(' ').contains(QStringLiteral("设备工程约束")));
+        QTemporaryDir output; QString error;
+        QVERIFY(SaveSclUnitProposal(output.filePath("proposal.json"),preview.proposal,error));
+        QVERIFY(!ExportSclUnitEdit(s,preview,{},Lease(),output.filePath("copy.scd"),output.filePath("record.json")).sclWritten);
+        QVERIFY(!QFile::exists(output.filePath("copy.scd"))); QCOMPARE(Read(path),bytes);
+        qInfo().noquote()<<"Missing-Val proposal only; source unchanged, SHA256="<<QString::fromLatin1(s->analysis.sha256);
     }
     void LocalProposalOnly() {
         if(!QCoreApplication::arguments().contains("LocalProposalOnly")) QSKIP("Explicit local read-only acceptance");

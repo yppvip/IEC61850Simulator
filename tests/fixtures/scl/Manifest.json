@@ -357,6 +357,15 @@
       "counts": { "IED": 2, "AccessPoint": 3, "Server": 3, "LDevice": 3, "LN0": 3, "LN": 3, "DataSet": 2, "FCDA": 4, "ReportControl": 2, "DOI": 6, "SDI": 7, "DAI": 11, "Val": 12, "LNodeType": 2, "DOType": 5, "DAType": 4, "BDA": 8, "EnumType": 2, "EnumVal": 14 },
       "plannedRules": ["UNIT001", "UNIT002", "UNIT003", "UNIT004", "UNIT005", "UNIT006", "UNIT007", "UNIT008", "UNIT009"],
       "validationStatus": "T11.1 self-authored unit evidence, ordinal compatibility, template/default/empty/invalid, arrays, settings and multiple scopes; not XSD or online validated"
+    },
+    {
+      "file": "Task11UnitsMissingValues.scd",
+      "wellFormed": true,
+      "root": "SCL",
+      "namespace": "http://www.iec.ch/61850/2003/SCL",
+      "counts": { "IED": 2, "AccessPoint": 3, "Server": 3, "LDevice": 3, "LN0": 3, "LN": 3, "DataSet": 2, "FCDA": 4, "ReportControl": 2, "DOI": 6, "SDI": 7, "DAI": 11, "Val": 9, "LNodeType": 2, "DOType": 5, "DAType": 4, "BDA": 8, "EnumType": 2, "EnumVal": 14 },
+      "plannedRules": [],
+      "validationStatus": "Self-authored existing unit DAI without Val, explicit local synthetic import contract; derived from Task11Units with no engineering content; not XSD or online validated"
     }
   ]
 }

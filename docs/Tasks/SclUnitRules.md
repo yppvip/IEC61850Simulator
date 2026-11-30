@@ -38,11 +38,13 @@ UNIT006 的当前实现还要求唯一 multiplier BDA 及其实际枚举具有�
 
 ## 合成样本与验收输入
 
-T11.1 使用 `tests/fixtures/scl/Task11Units.scd` 为基样，在测试中派生负例，覆盖实例与模板、缺失与空值、符号与 ord、相角与幅值、未入数据集、复合对象、同名不同 FC、重复类型/枚举、数组/定值组、不同 IED/AP/Server、未知版本和查询预算。该自建样本的显式 valImport=true 与独立演示设备约束用于 [T11.3](Task11T11.3.md) 隔离实验，不表示所有工程允许修改；本规则投影的 writable 仍为 false，正式程序只读。
+T11.1 使用 `tests/fixtures/scl/Task11Units.scd` 为基样，在测试中派生负例，覆盖实例与模板、缺失与空值、符号与 ord、相角与幅值、未入数据集、复合对象、同名不同 FC、重复类型/枚举、数组/定值组、不同 IED/AP/Server、未知版本和查询预算。该自建样本的显式 valImport=true 与独立演示设备约束用于 [T11.3](Task11T11.3.md) 隔离实验，不表示所有工程允许修改。本规则投影的 writable 仍为 false；[T11.4](Task11T11.4.md) 的写入决定由独立编辑服务重新核验。正式导出默认关闭，开启构建选项也仅匹配冻结自建样本约束；真实文件不因用户填写依据而获得许可，不能以只读规则状态作为写权限。
 
 T11.0 新增路径目标预先冻结：本机指定文件单目标单位查询端到端后台 P95 ≤500 ms，合成单目标 ≤250 ms；均使用 100,000 工作预算且不得 GUI 解析。T11.0 当时没有单位 UI；[T11.2](Task11T11.2.md) 单列摘要、详情、组成图及返回的实际可见时间，作为后续增量参照，不把后台时延或首次观测值写成预先约定的 UI 性能通过。导出留到写入阶段。旧路径保留 Task11 的 +15% 增量建议门槛。
 
 ## 核对来源
+
+后续修复：未知版本的相角即使保留了对象幅值 SIUnit 证据，也不得将其作为摘要或角度单位回退。当前显示“相角单位待确认”，仅已确认支持规则给出 deg。单位修订服务可为已有唯一单位 DAI 补 Val，但不能把无 Val 自动当零、无量纲或设备缺陷；补值与替换单列，版本/valImport/设备约束/完整影响照常核验。
 
 - [Schneider 官方 MultiplierKind 说明](https://productinfo.se.com/masterpactmtz-iec61850/masterpact-mtz-iec-61850-communication-guide/English/MTZ%20IEC%2061850%20Communication%20Guide_Bookmap_0000350650.xml/$/LogicalNodeREF_0000359142)：multiplier 为十进制指数；仅作规则核对，不复制为全局 SIUnit 枚举全集。
 - [GE Vernova P142 官方 MICS，1.6.6 Vector](https://www.gevernova.com/electrification/sites/default/files/2025-10/P142-MC1-EN-91-1-GEV.pdf)：mag 与 ang 独立，Vector 相角使用 degrees。实现仍核对真实类型结构及支持配置，不按厂商匹配。

@@ -14,5 +14,6 @@ public:
 signals:
     void OpenEvidence(int node, const QString& label);
     void OpenTrace(std::shared_ptr<const SclReferenceTraceSelection>);
+    void Revise(std::shared_ptr<const SclSnapshot>, std::shared_ptr<const SclUnitEvidence>);
 };
 }
