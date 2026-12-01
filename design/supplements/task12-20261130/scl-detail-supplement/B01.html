@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html class="dark" lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type">
+
+
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+.bg-surface-base{background-color:#0B1219}
+.text-text-primary{color:#E6EDF2}
+.antialiased{-webkit-font-smoothing:antialiased}
+.font-body-sm{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-body-sm{font-size:12px;line-height:16px}
+.select-none{user-select:none}
+.fixed{position:fixed}
+.left-0{left:0px}
+.top-0{top:0px}
+.bottom-0{bottom:0px}
+.w-12{width:48px}
+.bg-surface-panel{background-color:#131C26}
+.border-r{border-right-width:1px;border-right-style:solid}
+.border-border-subtle{border-color:#26333F}
+.z-50{z-index:50}
+.flex{display:flex}
+.flex-col{flex-direction:column}
+.justify-between{justify-content:space-between}
+.items-center{align-items:center}
+.py-space-xs{padding-top:4px;padding-bottom:4px}
+.gap-space-xs{gap:4px}
+.w-full{width:100%}
+.w-8{width:32px}
+.h-8{height:32px}
+.justify-center{justify-content:center}
+.rounded{border-radius:4px}
+.bg-surface-sunken{background-color:#0E1620}
+.border{border-width:1px;border-style:solid}
+.mb-space-xs{margin-bottom:4px}
+.text-accent-primary{color:#35C2E8}
+.text-\[20px\]{font-size:20px}
+.gap-gutter{gap:4px}
+.w-10{width:40px}
+.h-10{height:40px}
+.rounded-lg{border-radius:4px}
+.text-text-secondary{color:#9FB0BF}
+.hover\:bg-surface-raised:hover{background-color:#1A2530}
+.hover\:text-text-primary:hover{color:#E6EDF2}
+.transition-colors{transition:none}
+.border-l-2{border-left-width:2px;border-left-style:solid}
+.border-transparent{border-color:transparent}
+.pb-gutter{padding-bottom:4px}
+.pl-12{padding-left:48px}
+.left-12{left:48px}
+.right-0{right:0px}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.z-40{z-index:40}
+.px-space-sm{padding-left:8px;padding-right:8px}
+.gap-space-sm{gap:8px}
+.w-6{width:24px}
+.h-6{height:24px}
+.text-\[16px\]{font-size:16px}
+.h-3\.5{height:14px}
+.w-px{width:1px}
+.bg-border-subtle{background-color:#26333F}
+.font-code-sm{font-family:Consolas,monospace}
+.text-code-sm{font-size:11px;line-height:14px}
+.text-\[14px\]{font-size:14px}
+.text-text-muted{color:#6E8091}
+.px-1\.5{padding-left:6px;padding-right:6px}
+.py-0\.5{padding-top:2px;padding-bottom:2px}
+.font-label-xs-caps{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-label-xs-caps{font-size:10px;line-height:12px}
+.bg-surface-raised{background-color:#1A2530}
+.border-border-strong{border-color:#35485A}
+.gap-1\.5{gap:6px}
+.px-2{padding-left:8px;padding-right:8px}
+.w-1\.5{width:6px}
+.h-1\.5{height:6px}
+.rounded-full{border-radius:9999px}
+.bg-data-live{background-color:#3FD9A4}
+.relative{position:relative}
+.absolute{position:absolute}
+.left-2{left:8px}
+.h-7{height:28px}
+.w-60{width:240px}
+.pl-6{padding-left:24px}
+.pr-12{padding-right:48px}
+.placeholder\:text-text-muted::placeholder{color:#6E8091}
+.focus\:outline-none:focus{outline:none}
+.focus\:border-accent-primary:focus{border-color:#35C2E8}
+.focus\:ring-accent-primary:focus{outline-color:#35C2E8}
+.right-1\.5{right:6px}
+.px-1{padding-left:4px;padding-right:4px}
+.font-code-badge{font-family:Consolas,monospace}
+.text-code-badge{font-size:10px;line-height:12px}
+.bg-primary{background-color:#71dcff}
+.text-on-primary{color:#003543}
+.text-\[18px\]{font-size:18px}
+.pt-10{padding-top:40px}
+.pb-6{padding-bottom:24px}
+.min-h-screen{min-height:100vh}
+.min-w-0{min-width:0px}
+.py-1{padding-top:4px;padding-bottom:4px}
+.p-0\.5{padding:2px}
+.gap-0\.5{gap:2px}
+.font-label-md{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-label-md{font-size:11px;line-height:14px}
+.shrink-0{flex-shrink:0}
+.bg-data-warning\/15{background-color:#F2C74426}
+.text-data-warning{color:#F2C744}
+.text-\[13px\]{font-size:13px}
+.bg-data-offline{background-color:#6E8091}
+.flex-row{flex-direction:row}
+.h-\[calc\(100vh-6\.5rem\)\]{height:calc(100vh-6.5rem)}
+.overflow-hidden{overflow:hidden}
+.gap-px{gap:1px}
+.w-\[280px\]{width:280px}
+.overflow-y-auto{overflow-y:auto}
+.gap-1{gap:4px}
+.p-space-xs{padding:4px}
+.py-1\.5{padding-top:6px;padding-bottom:6px}
+.gap-2{gap:8px}
+.bg-accent-primary\/15{background-color:#35C2E826}
+.bg-accent-primary\/20{background-color:#35C2E833}
+.pr-space-xs{padding-right:4px}
+.px-space-xs{padding-left:4px;padding-right:4px}
+.truncate{overflow-wrap:anywhere;white-space:normal}
+.p-space-sm{padding:8px}
+.flex-1{flex:1 1 0%;min-width:0;min-height:0}
+.max-w-md{max-width:448px}
+.pl-7{padding-left:28px}
+.pr-2{padding-right:8px}
+.sticky{position:sticky}
+.grid{display:grid}
+.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}
+.col-span-5{grid-column:span 5/span 5}
+.col-span-1{grid-column:span 1/span 1}
+.col-span-3{grid-column:span 3/span 3}
+.col-span-2{grid-column:span 2/span 2}
+.text-right{text-align:right}
+.min-h-\[26px\]{min-height:26px}
+.py-2{padding-top:8px;padding-bottom:8px}
+.items-start{align-items:flex-start}
+.cursor-pointer{cursor:pointer}
+.break-all{overflow-wrap:anywhere;word-break:normal}
+.whitespace-normal{white-space:normal}
+.justify-end{justify-content:flex-end}
+.flex-wrap{flex-wrap:wrap}
+.bg-data-info\/15{background-color:#7AA2FF26}
+.text-data-info{color:#7AA2FF}
+.bg-data-offline\/20{background-color:#6E809133}
+.w-\[360px\]{width:360px}
+.pt-1{padding-top:4px}
+.text-data-live{color:#3FD9A4}
+.hidden{display:none!important}
+.whitespace-pre-wrap{white-space:pre-wrap}
+.border-t{border-top-width:1px;border-top-style:solid}
+.gap-space-md{gap:12px}
+.animate-pulse{animation:none}
+.text-border-strong{color:#35485A}
+.w-2{width:8px}
+.h-2{height:8px}
+.border-accent-primary{border-color:#35C2E8}
+.animate-spin{animation:none}
+.tracking-wider{letter-spacing:.05em}
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><title>B01 SCL 信号查阅 · 深色中文 · 1600×1000</title></head><body class="bg-surface-base text-text-primary antialiased font-body-sm text-body-sm select-none"><aside class="fixed left-0 top-0 bottom-0 w-12 bg-surface-panel border-r border-border-subtle z-50 flex flex-col justify-between items-center py-space-xs"><div class="flex flex-col items-center gap-space-xs w-full"><div class="w-8 h-8 flex items-center justify-center rounded bg-surface-sunken border border-border-subtle mb-space-xs text-accent-primary"><span class="material-symbols-outlined text-[20px]" aria-label="hub">◇</span></div><nav class="flex flex-col items-center gap-gutter w-full" data-active-classes="bg-accent-primary/15 text-accent-primary border-l-2 border-accent-primary"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="scl-analysis" href="#" title="SCL Analysis"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5Z29uIHBvaW50cz0iMTIsOCAzNyw4IDQ4LDE5IDQ4LDU0IDEyLDU0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzcsOCAzNywxOSA0OCwxOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTksMjcgMzYsMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjE5LDM0IDMxLDM0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjQxIiByPSI4LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0Nyw0NyA1NCw1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="SCL Analysis"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="model-read" href="#" title="Model Read"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjExIiB5PSI3IiB3aWR0aD0iNDIiIGhlaWdodD0iMTciIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTgsMTUuNSAzMCwxNS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0NCIgY3k9IjE1LjUiIHI9IjIuNiIgZmlsbD0iIzM1YzJlOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDI0IDMyLDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzNWMyZTgiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjYsMzAgMzIsMzcgMzgsMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxNiw0NCA0OCw0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjIsNTEgNDIsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjI4LDU3IDM2LDU3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="Model Read"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="ied-simulator" href="#" title="IED Simulator"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjgiIHk9IjEwIiB3aWR0aD0iMzAiIGhlaWdodD0iNDQiIHJ4PSI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwyNSAzOCwyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwzOSAzOCwzOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPGNpcmNsZSBjeD0iMTUiIGN5PSIxNy41IiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjMyIiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjQ2IiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0NS40NDE0NTg2MTgxMDYyNzUsMjcuMDg1MDg3NzM0MjY2MDUgNDUuNjczMzAzNjgwMjA2NjksMjcuMjU1ODYyNTU3NTM2OTQgNDUuODk2Njg4Mjg5OTgxMSwyNy40Mzc1NjQyMDYzOTk4MTMgNDYuMTExMDk3OTQxOTU4MTYsMjcuNjI5Nzc0MTgwNzA1NiA0Ni4zMTYwMzg4MDIwMzE5MDUsMjcuODMyMDQ5Nzc3MjQ2MDE2IDQ2LjUxMTAzODg0NDg3Mzg2NiwyOC4wNDM5MjUxMDkzOTk1ODggNDYuNjk1NjQ4OTQxMTE0NDg0LDI4LjI2NDkxMjE4MDE3NDI4IDQ2Ljg2OTQ0Mzg5MTc5MDA3LDI4LjQ5NDUwMjAwNjE3NTM5NSA0Ny4wMzIwMjM0MDc2NzI1NSwyOC43MzIxNjU3ODk5MDk4NCA0Ny4xODMwMTMwMzEyMjYzNywyOC45NzczNTYxMzc3MjY4NDQgNDcuMzIyMDY0OTk5MDY5MzMsMjkuMjI5NTA4MzIwNTg5Nzk3IDQ3LjQ0ODg1OTA0Mjk1MDQ5LDI5LjQ4ODA0MTU3NDc3NTQzIDQ3LjU2MzEwMzEyNzQwMDcyLDI5Ljc1MjM2MDQzOTUwNDUzIDQ3LjY2NDUzNDEyMjM1NjcwNiwzMC4wMjE4NTYxMjg0MjMyNzcgNDcuNzUyOTE4NDA5MjA5MTYsMzAuMjk1OTA3OTMxNzc2NDYyIDQ3LjgyODA1MjQxODg3OTU2NSwzMC41NzM4ODQ2NDYwNDI5NjMgNDcuODg5NzYzMTAwNjg1OTgsMzAuODU1MTQ2MDI3NzQwNzMgNDcuOTM3OTA4MzIwOTE4MDIsMzEuMTM5MDQ0MjY4MDUyOTI0IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMS40MjQ5MjU0ODQ4Nzg2NTYgNDcuOTkzMDkwMzE4OTA5NzEsMzEuNzEyMTMxMjI4ODcxOTM2IDQ4LDMyIDQ3Ljk5MzA5MDMxODkwOTcxLDMyLjI4Nzg2ODc3MTEyODA3IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMi41NzUwNzQ1MTUxMjEzNDQgNDcuOTM3OTA4MzIwOTE4MDIsMzIuODYwOTU1NzMxOTQ3MDcgNDcuODg5NzYzMTAwNjg1OTgsMzMuMTQ0ODUzOTcyMjU5MjcgNDcuODI4MDUyNDE4ODc5NTY1LDMzLjQyNjExNTM1Mzk1NzA0IDQ3Ljc1MjkxODQwOTIwOTE2LDMzLjcwNDA5MjA2ODIyMzU0IDQ3LjY2NDUzNDEyMjM1NjcwNiwzMy45NzgxNDM4NzE1NzY3MyA0Ny41NjMxMDMxMjc0MDA3MiwzNC4yNDc2Mzk1NjA0OTU0NyA0Ny40NDg4NTkwNDI5NTA0OSwzNC41MTE5NTg0MjUyMjQ1NyA0Ny4zMjIwNjQ5OTkwNjkzMjYsMzQuNzcwNDkxNjc5NDEwMjA2IDQ3LjE4MzAxMzAzMTIyNjM3LDM1LjAyMjY0Mzg2MjI3MzE1NiA0Ny4wMzIwMjM0MDc2NzI1NCwzNS4yNjc4MzQyMTAwOTAxNjUgNDYuODY5NDQzODkxNzkwMDgsMzUuNTA1NDk3OTkzODI0NjA1IDQ2LjY5NTY0ODk0MTExNDQ4NCwzNS43MzUwODc4MTk4MjU3MTUgNDYuNTExMDM4ODQ0ODczODY2LDM1Ljk1NjA3NDg5MDYwMDQxIDQ2LjMxNjAzODgwMjAzMTkwNSwzNi4xNjc5NTAyMjI3NTM5OSA0Ni4xMTEwOTc5NDE5NTgxNiwzNi4zNzAyMjU4MTkyOTQ0MDQgNDUuODk2Njg4Mjg5OTgxMSwzNi41NjI0MzU3OTM2MDAxOSA0NS42NzMzMDM2ODAyMDY2OSwzNi43NDQxMzc0NDI0NjMwNiA0NS40NDE0NTg2MTgxMDYyNzUsMzYuOTE0OTEyMjY1NzMzOTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0OC41OTYxMjkwMTgwMzcwMywyMi41Nzk3NTE0OTA2NzY1OTMgNDkuMDQwNDk4NzIwMzk2MTY1LDIyLjkwNzA2OTkwMTk0NTgwMyA0OS40Njg2NTI1NTU3OTcxMTQsMjMuMjU1MzMxMzk1NTk5NjQ0IDQ5Ljg3OTYwNDM4ODc1MzEzLDIzLjYyMzczMzg0NjM1MjM5OCA1MC4yNzI0MDc3MDM4OTQ0OSwyNC4wMTE0Mjg3Mzk3MjE1MyA1MC42NDYxNTc3ODYwMDgyNCwyNC40MTc1MjMxMjYzNDkyMSA1MC45OTk5OTM4MDM4MDI3NiwyNC44NDEwODE2Nzg2NjczNzYgNTEuMzMzMTAwNzkyNTk3NjQsMjUuMjgxMTI4ODQ1MTY5NTA1IDUxLjY0NDcxMTUzMTM3MjM4LDI1LjczNjY1MTA5NzMyNzE5IDUxLjkzNDEwODMwOTg1MDU1LDI2LjIwNjU5OTI2Mzk3NjQ0NyA1Mi4yMDA2MjQ1ODE1NDk1NSwyNi42ODk4OTA5NDc3OTcxMSA1Mi40NDM2NDY0OTg5ODg0MzYsMjcuMTg1NDEzMDE4MzE5NTggNTIuNjYyNjE0MzI3NTE4MDYsMjcuNjkyMDI0MTc1NzE3MDEyIDUyLjg1NzAyMzczNDUxNzAxNCwyOC4yMDg1NTc1Nzk0Nzc5NDcgNTMuMDI2NDI2OTUwOTg0MjIsMjguNzMzODIzNTM1OTA0ODkgNTMuMTcwNDMzODAyODUyNTEsMjkuMjY2NjEyMjM4MjQ5MDEgNTMuMjg4NzEyNjA5NjQ4MTQsMjkuODA1Njk2NTUzMTY5NzM1IDUzLjM4MDk5MDk0ODQyNjIxLDMwLjM0OTgzNDg0NzEwMTQzNyA1My40NDcwNTYyODEyMjI1NiwzMC44OTc3NzM4NDYwMTc0MjIgNTMuNDg2NzU2NDQ0NTc2OTMsMzEuNDQ4MjUxNTIyMDA0NTQ0IDUzLjUsMzIgNTMuNDg2NzU2NDQ0NTc2OTMsMzIuNTUxNzQ4NDc3OTk1NDYgNTMuNDQ3MDU2MjgxMjIyNTYsMzMuMTAyMjI2MTUzOTgyNTggNTMuMzgwOTkwOTQ4NDI2MjEsMzMuNjUwMTY1MTUyODk4NTYgNTMuMjg4NzEyNjA5NjQ4MTQsMzQuMTk0MzAzNDQ2ODMwMjcgNTMuMTcwNDMzODAyODUyNTEsMzQuNzMzMzg3NzYxNzUwOTkgNTMuMDI2NDI2OTUwOTg0MjIsMzUuMjY2MTc2NDY0MDk1MTEgNTIuODU3MDIzNzM0NTE3MDE0LDM1Ljc5MTQ0MjQyMDUyMjA1IDUyLjY2MjYxNDMyNzUxODA2LDM2LjMwNzk3NTgyNDI4Mjk4NCA1Mi40NDM2NDY0OTg5ODg0MzYsMzYuODE0NTg2OTgxNjgwNDIgNTIuMjAwNjI0NTgxNTQ5NTUsMzcuMzEwMTA5MDUyMjAyODkgNTEuOTM0MTA4MzA5ODUwNTUsMzcuNzkzNDAwNzM2MDIzNTUgNTEuNjQ0NzExNTMxMzcyMzcsMzguMjYzMzQ4OTAyNjcyODEgNTEuMzMzMTAwNzkyNTk3NjQsMzguNzE4ODcxMTU0ODMwNDk1IDUwLjk5OTk5MzgwMzgwMjc2LDM5LjE1ODkxODMyMTMzMjYyIDUwLjY0NjE1Nzc4NjAwODI0LDM5LjU4MjQ3Njg3MzY1MDc5IDUwLjI3MjQwNzcwMzg5NDQ5LDM5Ljk4ODU3MTI2MDI3ODQ3IDQ5Ljg3OTYwNDM4ODc1MzEzLDQwLjM3NjI2NjE1MzY0NzYwNiA0OS40Njg2NTI1NTU3OTcxMTQsNDAuNzQ0NjY4NjA0NDAwMzYgNDkuMDQwNDk4NzIwMzk2MTY1LDQxLjA5MjkzMDA5ODA1NDIgNDguNTk2MTI5MDE4MDM3MDMsNDEuNDIwMjQ4NTA5MzIzNDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cG9seWxpbmUgcG9pbnRzPSI1MS43NTA3OTk0MTc5Njc3ODQsMTguMDc0NDE1MjQ3MDg3MTQgNTIuNDA3NjkzNzYwNTg1NjQsMTguNTU4Mjc3MjQ2MzU0NjYzIDUzLjA0MDYxNjgyMTYxMzEyLDE5LjA3MzA5ODU4NDc5OTQ3NSA1My42NDgxMTA4MzU1NDgxMSwxOS42MTc2OTM1MTE5OTkxOTYgNTQuMjI4Nzc2NjA1NzU3MDcsMjAuMTkwODA3NzAyMTk3MDUgNTQuNzgxMjc2NzI3MTQyNjEsMjAuNzkxMTIxMTQzMjk4ODMgNTUuMzA0MzM4NjY2NDkxMDM0LDIxLjQxNzI1MTE3NzE2MDQ2NiA1NS43OTY3NTc2OTM0MDUyMSwyMi4wNjc3NTU2ODQxNjM2MTUgNTYuMjU3Mzk5NjU1MDcyMjA2LDIyLjc0MTEzNjQwNDc0NDU0IDU2LjY4NTIwMzU4ODQ3NDczLDIzLjQzNTg0MjM5MDIyNjA1MyA1Ny4wNzkxODQxNjQwMjk3NywyNC4xNTAyNzM1NzUwMDQ0MjMgNTcuNDM4NDMzOTU1MDI2MzgsMjQuODgyNzg0NDYxODYzNzIgNTcuNzYyMTI1NTI3NjM1MzksMjUuNjMxNjg3OTExOTI5NDk3IDU4LjA0OTUxMzM0NjY3NzMzLDI2LjM5NTI1OTAzMDUzMjYxOCA1OC4yOTk5MzU0OTI3NTkyOCwyNy4xNzE3MzkxNDAwMzMzMTMgNTguNTEyODE1MTg2ODI1NDUsMjcuOTU5MzM5ODMwNDU1MDU4IDU4LjY4NzY2MjExODYxMDI5LDI4Ljc1NjI0NzA3ODU5ODc0IDU4LjgyNDA3MzU3NTkzNDM5LDI5LjU2MDYyNTQyNjE0OTk1IDU4LjkyMTczNTM3MjI0MjA0LDMwLjM3MDYyMjIwNzE1NjE5IDU4Ljk4MDQyMjU3MDI0NDE2LDMxLjE4NDM3MTgxNTEzNzE1IDU5LDMyIDU4Ljk4MDQyMjU3MDI0NDE2LDMyLjgxNTYyODE4NDg2Mjg1IDU4LjkyMTczNTM3MjI0MjA0LDMzLjYyOTM3Nzc5Mjg0MzgxIDU4LjgyNDA3MzU3NTkzNDM5LDM0LjQzOTM3NDU3Mzg1MDA0NiA1OC42ODc2NjIxMTg2MTAyOSwzNS4yNDM3NTI5MjE0MDEyNiA1OC41MTI4MTUxODY4MjU0NSwzNi4wNDA2NjAxNjk1NDQ5NCA1OC4yOTk5MzU0OTI3NTkyOCwzNi44MjgyNjA4NTk5NjY2OCA1OC4wNDk1MTMzNDY2NzczMywzNy42MDQ3NDA5Njk0NjczODYgNTcuNzYyMTI1NTI3NjM1MzksMzguMzY4MzEyMDg4MDcwNSA1Ny40Mzg0MzM5NTUwMjYzOCwzOS4xMTcyMTU1MzgxMzYyOCA1Ny4wNzkxODQxNjQwMjk3NywzOS44NDk3MjY0MjQ5OTU1OCA1Ni42ODUyMDM1ODg0NzQ3Myw0MC41NjQxNTc2MDk3NzM5NCA1Ni4yNTczOTk2NTUwNzIyMDYsNDEuMjU4ODYzNTk1MjU1NDYgNTUuNzk2NzU3NjkzNDA1MjEsNDEuOTMyMjQ0MzE1ODM2Mzg1IDU1LjMwNDMzODY2NjQ5MTAzNCw0Mi41ODI3NDg4MjI4Mzk1MzQgNTQuNzgxMjc2NzI3MTQyNjEsNDMuMjA4ODc4ODU2NzAxMTcgNTQuMjI4Nzc2NjA1NzU3MDcsNDMuODA5MTkyMjk3ODAyOTUgNTMuNjQ4MTEwODM1NTQ4MSw0NC4zODIzMDY0ODgwMDA4MSA1My4wNDA2MTY4MjE2MTMxMiw0NC45MjY5MDE0MTUyMDA1MjUgNTIuNDA3NjkzNzYwNTg1NjQ0LDQ1LjQ0MTcyMjc1MzY0NTM0IDUxLjc1MDc5OTQxNzk2Nzc4NCw0NS45MjU1ODQ3NTI5MTI4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjIuMzgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="IED Simulator"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#" title="Live Monitoring"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iNTQiIGhlaWdodD0iMzMiIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjQsNTEgNDAsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDQzIDMyLDUxIiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxMSwyNyAxOSwyNyAyMywxOCAyOSwzNiAzNSwyMyA0MSwzMCA1MywzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="Live Monitoring"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="observation-desk" href="#" title="Observation Desk"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1MCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cmVjdCB4PSIxMSIgeT0iMTMiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHJlY3QgeD0iMzYiIHk9IjEzIiB3aWR0aD0iMTciIGhlaWdodD0iMTUiIHJ4PSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxyZWN0IHg9IjExIiB5PSIzNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjE1IiByeD0iMi41IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cmVjdCB4PSIzNiIgeT0iMzUiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0iIzM1YzJlOCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz4KICA8Y2lyY2xlIGN4PSI0NC41IiBjeT0iNDIuNSIgcj0iMy4yIiBmaWxsPSIjZTZlZGYyIi8+Cjwvc3ZnPgo=" width="20" height="20" alt="Observation Desk"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="system-settings" href="#" title="Settings"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5bGluZSBwb2ludHM9IjgsMTkgNTYsMTkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjgsMzIgNTYsMzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjgsNDUgNTYsNDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iMTkiIHI9IjUuNiIgZmlsbD0iIzM1YzJlOCIvPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iMzIiIHI9IjUuNiIgZmlsbD0iI2U2ZWRmMiIvPgogIDxjaXJjbGUgY3g9IjI5IiBjeT0iNDUiIHI9IjUuNiIgZmlsbD0iIzM1YzJlOCIvPgo8L3N2Zz4K" width="20" height="20" alt="Settings"></a></nav></div><div class="flex flex-col items-center gap-gutter w-full pb-gutter"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="diagnostics" href="#" title="Diagnostics"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5bGluZSBwb2ludHM9IjUsMzggMTUsMzggMjEsMjIgMjgsNDggMzQsMzEgMzksMzggNTksMzgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxMCw1MCA1NCw1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTAsMjQgMjIsMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjQyLDI0IDU0LDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjEzIiByPSIyLjgiIGZpbGw9IiNlNmVkZjIiLz4KPC9zdmc+Cg==" width="20" height="20" alt="Diagnostics"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="help" href="#" title="Help &amp; Documentation"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzIsMzAgMzIsNDQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjIwLjUiIHI9IjMuMiIgZmlsbD0iIzM1YzJlOCIvPgo8L3N2Zz4K" width="20" height="20" alt="Help &amp; Documentation"></a></div></aside><div class="pl-12"><header class="fixed top-0 left-12 right-0 h-10 bg-surface-panel border-b border-border-subtle z-40 flex items-center justify-between px-space-sm"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button aria-label="后退">←</button><button aria-label="前进">→</button><span style="font:12px Consolas,monospace">DEMO_Project.scd / DEMO_IED_A / LD0 / MMXU1</span><span style="color:var(--unused,#9FB0BF)">FILE · 只读快照</span></div><label style="display:flex;align-items:center;gap:8px;font-size:12px">整个工程<input aria-label="搜索整个工程" placeholder="搜索工程" style="border:1px solid #35485A;padding:3px 8px;width:180px"><button aria-label="命令面板">Ctrl+K</button></label></header><main class="relative pt-10 pb-6 min-h-screen bg-surface-base w-full"><div class="flex flex-col w-full">
+<!-- Module Context Bar (40px) -->
+<div class="h-10 bg-surface-panel px-space-sm flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="flex items-center gap-space-xs bg-surface-sunken px-space-sm py-1 rounded">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">IED</span>
+<span class="font-code-sm text-code-sm text-text-primary">DEMO_IED_A</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-sunken px-space-sm py-1 rounded">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">SCOPE</span>
+<span class="font-code-sm text-code-sm text-accent-primary">AP1 / Server</span>
+</div>
+<div class="flex items-center bg-surface-sunken p-0.5 rounded gap-0.5">
+<button class="px-space-sm py-0.5 rounded bg-surface-raised text-text-primary font-label-md text-label-md" type="button">业务视图</button>
+<button class="px-space-sm py-0.5 rounded text-text-secondary hover:text-text-primary font-label-md text-label-md" type="button">结构视图</button>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="flex items-center gap-1.5 px-space-sm py-0.5 rounded bg-data-warning/15 text-data-warning">
+<span class="material-symbols-outlined text-[13px]" aria-label="warning">⚠</span>
+<span class="font-label-xs-caps text-label-xs-caps">未执行完整XSD</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-sm py-0.5 rounded bg-surface-sunken text-text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-data-offline"></span>
+<span class="font-label-xs-caps text-label-xs-caps">OFFLINE ONLY · 静态文件声明</span>
+</div>
+</div>
+</div>
+<!-- 3-Column ADS Docked Workspace -->
+<div class="flex flex-row w-full h-[calc(100vh-6.5rem)] overflow-hidden gap-px bg-surface-base">
+<!-- 1. Left Navigator Dock (280px) -->
+<aside class="w-[280px] shrink-0 bg-surface-panel flex flex-col justify-between overflow-hidden">
+<div class="flex flex-col overflow-y-auto">
+<div class="h-7 bg-surface-raised px-space-sm flex items-center justify-between shrink-0">
+<div class="flex items-center gap-1.5 text-text-secondary">
+<span class="material-symbols-outlined text-[14px]" aria-label="drag_indicator">⠿</span>
+<span class="font-label-xs-caps text-label-xs-caps">工程导航 / NAVIGATOR</span>
+</div>
+<div class="flex items-center gap-1 text-text-muted">
+<span class="material-symbols-outlined text-[14px]" aria-label="push_pin">⌖</span>
+</div>
+</div>
+<nav class="p-space-xs flex flex-col gap-0.5">
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded text-text-secondary hover:bg-surface-raised hover:text-text-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="dashboard">·</span>工程概览</span>
+</a>
+<div class="flex flex-col gap-0.5">
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded bg-accent-primary/15 text-accent-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="sensors">⌁</span>信号查阅</span>
+<span class="font-code-badge text-code-badge bg-accent-primary/20 px-1.5 py-0.5 rounded">2</span>
+</a>
+<div class="pl-6 pr-space-xs py-1 flex flex-col gap-0.5">
+<div class="px-space-xs py-1 rounded bg-surface-sunken text-text-primary font-code-sm text-code-sm truncate">DEMO_IED_A / LD0 / MMXU1</div>
+<div class="px-space-xs py-1 rounded text-text-secondary hover:bg-surface-raised font-code-sm text-code-sm truncate">MEAS_BAY_LD0 / MMXU1</div>
+</div>
+</div>
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded text-text-secondary hover:bg-surface-raised hover:text-text-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="dataset">·</span>报告与数据集</span>
+</a>
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded text-text-secondary hover:bg-surface-raised hover:text-text-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="cable">·</span>GOOSE · SV</span>
+</a>
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded text-text-secondary hover:bg-surface-raised hover:text-text-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="terminal">›_</span>MMS 查阅</span>
+</a>
+<a class="flex items-center justify-between px-space-sm py-1.5 rounded text-text-secondary hover:bg-surface-raised hover:text-text-primary font-body-sm text-body-sm" href="#">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]" aria-label="fact_check">·</span>校核与问题</span>
+<span class="font-code-badge text-code-badge bg-data-warning/15 text-data-warning px-1.5 py-0.5 rounded">2</span>
+</a>
+</nav>
+</div>
+<div class="p-space-sm bg-surface-sunken flex items-center justify-between font-code-sm text-code-sm text-text-muted">
+<span class="truncate">DEMO_Project.scd</span>
+<span class="shrink-0">200+ 节点</span>
+</div>
+</aside>
+<!-- 2. Fluid Center Table -->
+<section class="flex-1 min-w-0 bg-surface-base flex flex-col overflow-hidden">
+<div class="h-7 bg-surface-raised px-space-sm flex items-center justify-between shrink-0">
+<div class="flex items-center gap-1.5 text-text-secondary">
+<span class="material-symbols-outlined text-[14px]" aria-label="drag_indicator">⠿</span>
+<span class="font-label-xs-caps text-label-xs-caps">信号查阅表 / SIGNAL DECLARATION TABLE</span>
+</div>
+<span class="font-code-sm text-code-sm text-text-muted">2 个匹配项 (已观测 &gt;=200 节点)</span>
+</div>
+<!-- Local Filter / Scope Bar -->
+<div class="bg-surface-panel px-space-sm py-space-xs flex items-center justify-between gap-space-sm shrink-0">
+<div class="flex items-center gap-space-xs flex-1 min-w-0">
+<div class="relative flex items-center flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-2 text-text-muted text-[14px]" aria-label="filter_list">☰</span>
+<input class="h-7 w-full pl-7 pr-2 rounded bg-surface-sunken font-code-sm text-code-sm text-text-primary placeholder:text-text-muted focus:outline-none" placeholder="筛选当前作用域信号 (FC / CDC / 引用)..." type="text" value="MMXU1">
+</div>
+<span class="px-space-sm py-1 rounded bg-surface-sunken font-code-sm text-code-sm text-text-secondary">FC: MX</span>
+<span class="px-space-sm py-1 rounded bg-surface-sunken font-code-sm text-code-sm text-text-secondary">CDC: ALL</span>
+</div>
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted shrink-0">仅静态文件声明</span>
+</div>
+<!-- Dense Table -->
+<div class="flex-1 overflow-y-auto bg-surface-sunken flex flex-col">
+<!-- Sticky Header -->
+<div class="sticky top-0 h-6 bg-surface-panel px-space-sm grid grid-cols-12 items-center gap-space-xs font-label-xs-caps text-label-xs-caps text-text-muted shrink-0">
+<div class="col-span-5">信号引用 / REFERENCE</div>
+<div class="col-span-1">FC</div>
+<div class="col-span-1">CDC</div>
+<div class="col-span-3">说明 / DESCRIPTION</div>
+<div class="col-span-2 text-right">来源 / SOURCE</div>
+</div>
+<!-- Row 1 (Selected) -->
+<div class="min-h-[26px] py-2 px-space-sm grid grid-cols-12 items-start gap-space-xs bg-accent-primary/15 cursor-pointer" data-signal-row="totw">
+<div class="col-span-5 font-code-sm text-code-sm text-text-primary break-all whitespace-normal">
+            DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f
+          </div>
+<div class="col-span-1 font-code-sm text-code-sm text-accent-primary">MX</div>
+<div class="col-span-1 font-code-sm text-code-sm text-text-secondary">MV</div>
+<div class="col-span-3 font-body-sm text-body-sm text-text-primary whitespace-normal">
+            用于演示长文本换行的三相总有功功率测量说明，来源为自建脱敏模型，文件声明不代表设备在线采集结果。
+          </div>
+<div class="col-span-2 flex items-center justify-end gap-1 flex-wrap">
+<span class="px-1 py-0.5 rounded bg-data-info/15 text-data-info font-code-badge text-code-badge">FILE</span>
+<span class="px-1 py-0.5 rounded bg-data-offline/20 text-text-secondary font-code-badge text-code-badge">DERIVED</span>
+</div>
+</div>
+<!-- Row 2 (Synthetic Long Reference) -->
+<div class="min-h-[26px] py-2 px-space-sm grid grid-cols-12 items-start gap-space-xs hover:bg-surface-raised cursor-pointer" data-signal-row="phv">
+<div class="col-span-5 font-code-sm text-code-sm text-text-primary break-all whitespace-normal">
+            DEMO_IED_A/MEASUREMENT_BAY_LONG_NAME_LD0/MMXU1.TotW.mag.f
+          </div>
+<div class="col-span-1 font-code-sm text-code-sm text-accent-primary">MX</div>
+<div class="col-span-1 font-code-sm text-code-sm text-text-secondary">MV</div>
+<div class="col-span-3 font-body-sm text-body-sm text-text-secondary whitespace-normal">
+            A相相电压复数幅值静态文件声明，用于验证长MMS路径自然换行与多列对齐。
+          </div>
+<div class="col-span-2 flex items-center justify-end gap-1 flex-wrap">
+<span class="px-1 py-0.5 rounded bg-data-info/15 text-data-info font-code-badge text-code-badge">FILE</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Right Inspector Dock (360px) -->
+<aside class="w-[360px] shrink-0 bg-surface-panel flex flex-col overflow-hidden">
+<div class="h-7 bg-surface-raised px-space-sm flex items-center justify-between shrink-0">
+<div class="flex items-center gap-1.5 text-text-secondary">
+<span class="material-symbols-outlined text-[14px]" aria-label="drag_indicator">⠿</span>
+<span class="font-label-xs-caps text-label-xs-caps">节点检视器 / INSPECTOR</span>
+</div>
+<span class="font-code-badge text-code-badge text-accent-primary">TotW.mag.f</span>
+</div>
+<!-- Four Fixed Tabs -->
+<div class="h-8 bg-surface-sunken px-space-xs flex items-center gap-space-xs shrink-0">
+<button class="px-space-sm py-1 rounded bg-surface-raised text-accent-primary font-label-md text-label-md" data-tab-btn="props" type="button">属性</button>
+<button class="px-space-sm py-1 rounded text-text-secondary hover:text-text-primary font-label-md text-label-md" data-tab-btn="basis" type="button">依据</button>
+<button class="px-space-sm py-1 rounded text-text-secondary hover:text-text-primary font-label-md text-label-md" data-tab-btn="raw" type="button">原文</button>
+<button class="px-space-sm py-1 rounded text-text-secondary hover:text-text-primary font-label-md text-label-md" data-tab-btn="unit" type="button">单位</button>
+</div>
+<!-- Tab Content -->
+<div class="flex-1 overflow-y-auto p-space-sm flex flex-col gap-space-sm">
+<div class="bg-surface-sunken p-space-sm rounded flex flex-col gap-1">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">SELECTED REFERENCE</span>
+<span class="font-code-sm text-code-sm text-text-primary break-all">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</span>
+<div class="flex items-center gap-space-xs pt-1">
+<span class="px-1 py-0.5 rounded bg-data-info/15 text-data-info font-code-badge text-code-badge">FILE</span>
+<span class="px-1 py-0.5 rounded bg-data-offline/20 text-text-secondary font-code-badge text-code-badge">DERIVED</span>
+</div>
+</div>
+<!-- Tab: 属性 -->
+<div class="flex flex-col gap-space-xs" data-tab-panel="props">
+<div class="bg-surface-sunken p-space-sm rounded flex flex-col gap-1.5">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">DATA TYPE TEMPLATE CHAIN</span>
+<div class="flex flex-col gap-1 font-code-sm text-code-sm">
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">LNodeType</span><span class="text-text-primary text-right break-all">DEMO_MMXU</span></div>
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">DO</span><span class="text-text-primary text-right break-all">TotW (type DEMO_MV)</span></div>
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">DOType</span><span class="text-text-primary text-right break-all">DEMO_MV (cdc MV)</span></div>
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">DA</span><span class="text-accent-primary text-right break-all">mag (bType Struct, fc MX, type DEMO_ANALOG)</span></div>
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">DAType</span><span class="text-text-primary text-right break-all">DEMO_ANALOG</span></div>
+<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">BDA</span><span class="text-text-primary text-right break-all">f (bType FLOAT32)</span></div>
+</div>
+</div>
+<div class="bg-surface-sunken p-space-sm rounded flex flex-col gap-1">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">UNIT DECLARATION</span>
+<div class="flex justify-between font-code-sm text-code-sm">
+<span class="text-text-muted">units.SIUnit</span>
+<span class="text-data-live">W (Watt)</span>
+</div>
+</div>
+</div>
+<!-- Tab: 依据 -->
+<div class="hidden flex-col gap-space-xs" data-tab-panel="basis">
+<div class="bg-surface-sunken p-space-sm rounded flex flex-col gap-1 font-body-sm text-body-sm text-text-secondary">
+<span class="font-label-xs-caps text-label-xs-caps text-text-muted">IEC 61850-7-4 / 7-3 声明依据</span>
+<p>TotW 归属 MMXU 逻辑节点，功能约束 FC=MX，公共数据类 CDC=MV，仅表示 SCD 静态模型声明。</p>
+</div>
+</div>
+<!-- Tab: 原文 -->
+<div class="hidden flex-col gap-space-xs" data-tab-panel="raw">
+<div class="bg-surface-sunken p-space-sm rounded font-code-sm text-code-sm text-text-primary whitespace-pre-wrap break-all">&lt;DO name="TotW" type="DEMO_MV"/&gt;
+&lt;DOType id="DEMO_MV" cdc="MV"&gt;
+  &lt;DA name="mag" bType="Struct" type="DEMO_ANALOG" fc="MX"/&gt;
+  &lt;DA name="units" bType="Struct" type="DEMO_UNIT" fc="CF"/&gt;
+&lt;/DOType&gt;</div>
+</div>
+<!-- Tab: 单位 -->
+<div class="hidden flex-col gap-space-xs" data-tab-panel="unit">
+<div class="bg-surface-sunken p-space-sm rounded flex flex-col gap-1.5 font-code-sm text-code-sm">
+<div class="flex justify-between"><span class="text-text-muted">SIUnit</span><span class="text-data-live">W</span></div>
+<div class="flex justify-between"><span class="text-text-muted">multiplier</span><span class="text-text-primary">k (10^3)</span></div>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</div>
+<script>
+  (function () {
+    const tabBtns = document.querySelectorAll('[data-tab-btn]');
+    const tabPanels = document.querySelectorAll('[data-tab-panel]');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab-btn');
+        tabBtns.forEach(b => {
+          b.classList.remove('bg-surface-raised', 'text-accent-primary');
+          b.classList.add('text-text-secondary');
+        });
+        btn.classList.add('bg-surface-raised', 'text-accent-primary');
+        btn.classList.remove('text-text-secondary');
+        tabPanels.forEach(p => {
+          if (p.getAttribute('data-tab-panel') === target) {
+            p.classList.remove('hidden');
+            p.classList.add('flex');
+          } else {
+            p.classList.add('hidden');
+            p.classList.remove('flex');
+          }
+        });
+      });
+    });
+
+    const rows = document.querySelectorAll('[data-signal-row]');
+    rows.forEach(row => {
+      row.addEventListener('click', () => {
+        rows.forEach(r => r.classList.remove('bg-accent-primary/15'));
+        row.classList.add('bg-accent-primary/15');
+      });
+    });
+  })();
+</script></main><footer class="fixed bottom-0 left-12 right-0 h-6 bg-surface-panel border-t border-border-subtle z-40 flex items-center justify-between px-space-sm font-code-sm text-code-sm"><div class="flex items-center gap-space-md text-text-secondary"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-data-live animate-pulse"></span><span class="text-text-primary">Redis 健康状态：未测</span></div><span class="text-border-strong">|</span><span class="text-text-secondary">合成快照 DEMO-01</span><span class="text-border-strong">|</span><span class="text-text-secondary flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-data-live" aria-label="check_circle">✓</span>合成示例 · 完整 XSD 未执行</span></div><div class="flex items-center gap-space-md text-text-secondary"><span class="text-text-muted">UTF-8</span><span class="text-border-strong">|</span><span class="text-text-secondary">资源占用：未测</span><span class="text-border-strong">|</span><div class="flex items-center gap-1.5 text-accent-primary"><span class="w-2 h-2 rounded-full border border-accent-primary border-t-transparent animate-spin"></span><span class="font-label-xs-caps text-label-xs-caps tracking-wider">就绪 / READY</span></div></div></footer></div>
+</body></html>

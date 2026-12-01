@@ -1,6 +1,10 @@
 # IEC61850Simulator
 
+2026-11-30 按用户要求继续原 Stitch 项目的设计补充见 [交接清单](design/supplements/task12-20261130/README.md) / [离线预览](design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板及 A 双主题图标机械导出。原稿保留，Qt 正式接入与阶段验收尚未实施。
+
 当前已实现功能、UI 页面层级、交互操作和数据关系的设计交接说明见 [FunctionSummary](docs/FunctionSummary.md)，含默认布局及业务流程文本图，按当前正式源码整理至 Task11 T11.5。
+
+全新 UI 的设计与分阶段执行方案见 [Task12](docs/Tasks/Task12.md)：依据 `design/` 的线框、设计系统与本地 Stitch 概念图，规划六模块外壳、真实 SCL 功能迁移，以及模型读取、仿真、监控和观测台的交互式演示。整体方案已获用户同意，T12.0–T12.10 尚未实施；技术主线为 Qt Widgets + ADS，QML 留作局部原型选项。缺失资源的核查及可转发请求见 [设计资源补齐 Prompt](docs/Tasks/Task12DesignResourcePrompts.md)。
 
 IEC61850Simulator 是一个基于 C++、Qt/QML 和 CMake 开发的 IEC 61850 仿真工具，目标是在同一程序中同时提供客户端与服务端仿真能力，并为后续 Python 脚本扩展预留接口。
 

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>C04 日志与诊断 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #080F16; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.5; user-select: none;
+    display: flex; flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* Window / Doc Bar */
+  .doc-bar {
+    height: 32px; background: #080F16; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px;
+  }
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+
+  /* Main Workspace: Rail(48) + Filters/Nav(280) + Central Logs(Fluid) + Inspector/Detail(360) */
+  .workspace { display: flex; flex: 1; height: calc(1000px - 32px - 40px - 24px); overflow: hidden; }
+
+  /* Rail 48px */
+  .rail {
+    width: 48px; background: #0E1620; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 14px;
+  }
+  .rail-btn {
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; color: #9FB0BF; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn:hover { background: #1A2530; color: #E6EDF2; }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; position: relative;
+  }
+  .rail-btn.active::before {
+    content: ''; position: absolute; left: -7px; top: 6px; bottom: 6px; width: 3px; background: #35C2E8; border-radius: 0 2px 2px 0;
+  }
+  .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Filters & Provenance Switcher 280px */
+  .nav-panel {
+    width: 280px; background: #131C26; border-right: 1px solid #26333F; display: flex; flex-direction: column;
+  }
+  .panel-header {
+    height: 32px; background: #1A2530; border-bottom: 1px solid #26333F; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 12px; font-weight: 600; font-size: 11px; color: #9FB0BF; text-transform: uppercase;
+  }
+  .nav-scroll { padding: 14px 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Segment Switcher: Real vs DEMO */
+  .log-source-switcher {
+    display: flex; background: #0E1620; border: 1px solid #26333F; border-radius: 4px; overflow: hidden; height: 32px;
+  }
+  .source-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; color: #9FB0BF; font-weight: 600;
+  }
+  .source-tab.active-real {
+    background: rgba(53, 194, 232, 0.15); color: #35C2E8; border: 1px solid #35C2E8;
+  }
+  .source-tab.active-demo {
+    background: rgba(255, 183, 74, 0.15); color: #FFB74A; border: 1px solid #99691F;
+  }
+
+  .filter-group { display: flex; flex-direction: column; gap: 8px; }
+  .filter-label { font-size: 11px; color: #6E8091; font-weight: 600; text-transform: uppercase; }
+  .filter-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 6px 8px;
+    background: #0E1620; border: 1px solid #26333F; border-radius: 3px; font-size: 11px; color: #E6EDF2; cursor: pointer;
+  }
+  .filter-item.checked { border-color: #35485A; }
+  .tag-level { padding: 1px 5px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .level-info { background: rgba(122, 162, 255, 0.15); color: #7AA2FF; }
+  .level-warn { background: rgba(255, 183, 74, 0.15); color: #FFB74A; }
+  .level-error { background: rgba(255, 107, 107, 0.15); color: #FF6B6B; }
+
+  /* Bounded Offline Notice */
+  .offline-stub {
+    background: #1A2530; border: 1px solid #26333F; border-radius: 4px; padding: 10px; font-size: 11px; color: #9FB0BF; line-height: 1.5;
+  }
+
+  /* Central Table Logs (Fluid) */
+  .logs-center {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .logs-toolbar {
+    height: 36px; background: #131C26; border-bottom: 1px solid #26333F; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 16px; font-size: 11px;
+  }
+  .search-input {
+    width: 260px; height: 26px; background: #0E1620; border: 1px solid #35485A; border-radius: 3px;
+    color: #E6EDF2; padding: 0 8px; font-size: 11px; outline: none;
+  }
+  .search-input:focus { border-color: #35C2E8; }
+
+  /* Virtual Log Table with Strict Natural Wrapping */
+  .log-table-wrap { flex: 1; overflow-y: auto; background: #0B1219; }
+  table.log-table {
+    width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;
+  }
+  thead th {
+    height: 28px; background: #131C26; border-bottom: 1px solid #26333F; border-right: 1px solid #1A2530;
+    color: #9FB0BF; font-weight: 600; padding: 0 10px; position: sticky; top: 0; z-index: 10;
+  }
+  tbody td {
+    padding: 6px 10px; border-bottom: 1px solid #1A2530; border-right: 1px solid #1A2530;
+    vertical-align: top; line-height: 1.5; color: #E6EDF2;
+  }
+  tbody tr { min-height: 26px; cursor: pointer; }
+  tbody tr:hover { background: #131C26; }
+  tbody tr.selected {
+    background: rgba(53, 194, 232, 0.12);
+  }
+  tbody tr.selected td:first-child {
+    border-left: 2px solid #35C2E8;
+  }
+
+  /* Log Inspector 360px */
+  .inspector-panel {
+    width: 360px; background: #131C26; border-left: 1px solid #26333F; display: flex; flex-direction: column;
+  }
+  .insp-scroll { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .insp-card {
+    background: #0E1620; border: 1px solid #26333F; border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .insp-title { font-size: 11px; font-weight: 600; color: #35C2E8; text-transform: uppercase; }
+  .insp-row { display: flex; justify-content: space-between; font-size: 11px; }
+  .insp-label { color: #6E8091; }
+  .insp-val { color: #E6EDF2; text-align: right; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #080F16; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+</style>
+</head>
+<body>
+
+  <div class="doc-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-weight:600; color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</span>
+      <span>/</span>
+      <span class="mono">DIAGNOSTIC_LOGGER.ui</span>
+      <span style="background:#131C26; border:1px solid #35485A; color:#35C2E8; padding:1px 6px; border-radius:2px;">本地有限环形缓冲 (5,000条)</span>
+    </div>
+    <div style="color:#6E8091;">抓包与实时网络 RTT: <span style="color:#FFB74A;">[后台未接入 · 离线分析环境]</span></div>
+  </div>
+
+  <div class="context-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="color:#6E8091;">系统与运维诊断</span>
+      <span>&gt;</span>
+      <span style="color:#E6EDF2; font-weight:600;">C04 统一日志与诊断工作区 (Diagnostic Logging & Events)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="mono" style="background:#0E1620; border:1px solid #26333F; padding:2px 8px; border-radius:3px; color:#9FB0BF; font-size:11px;">
+        已显示: 84 / 5,000 缓冲条目 · 自动滚动: 开启
+      </span>
+      <button style="background:#1A2530; border:1px solid #35485A; color:#E6EDF2; padding:3px 10px; border-radius:3px; font-size:11px; cursor:pointer;">
+        导出诊断包 (ZIP)
+      </button>
+    </div>
+  </div>
+
+  <div class="workspace">
+
+    <!-- Rail 48px -->
+    <div class="rail">
+      <div class="rail-btn" title="SCL 分析 (Ctrl+Alt+1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <div class="rail-btn" title="模型读取 (Ctrl+Alt+2)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 4v16h16V4H4zm4 4h8m-8 4h8m-8 4h4"/></svg></div>
+      <div class="rail-btn" title="IED 仿真 (Ctrl+Alt+3)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h10M9 9h6"/></svg></div>
+      <div class="rail-btn" title="数据监控 (Ctrl+Alt+4)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div>
+      <div class="rail-btn" title="观测台 (Ctrl+Alt+5)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></div>
+      <div class="rail-btn" title="系统设置 (Ctrl+Alt+6)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+      <div class="rail-bottom">
+        <div class="rail-btn active" title="日志诊断"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="rail-btn" title="帮助文档 (F1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m0 3.5h.01"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 280px Navigator / Filter Panel -->
+    <div class="nav-panel">
+      <div class="panel-header">
+        <span>诊断过滤与信源分流</span>
+        <span class="mono" style="color:#6E8091;">FILTER</span>
+      </div>
+      <div class="nav-scroll">
+
+        <!-- Provenance Switcher -->
+        <div class="filter-group">
+          <div class="filter-label">核心日志域切换 (STRICT ISOLATION)</div>
+          <div class="log-source-switcher">
+            <div class="source-tab active-real" title="仅查看真实本地引擎、Qt宿主与文件解析日志">
+              REAL 宿主日志
+            </div>
+            <div class="source-tab" title="查看本地协议仿真与 DEMO 会话合成事件">
+              DEMO 仿真事件
+            </div>
+          </div>
+          <div style="font-size:10px; color:#6E8091; line-height:1.4;">
+            两类日志独立存储与索引，绝不将 DEMO 仿真失败误报为宿主致命异常。
+          </div>
+        </div>
+
+        <!-- Level Filters -->
+        <div class="filter-group">
+          <div class="filter-label">事件级别 (LEVELS)</div>
+          <div class="filter-item checked">
+            <span style="display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" checked>
+              <span>[INFO] 正常流程</span>
+            </span>
+            <span class="tag-level level-info">62</span>
+          </div>
+          <div class="filter-item checked">
+            <span style="display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" checked>
+              <span>[WARN] 语法/冗余告警</span>
+            </span>
+            <span class="tag-level level-warn">18</span>
+          </div>
+          <div class="filter-item checked">
+            <span style="display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" checked>
+              <span>[ERROR] 致命与阻断</span>
+            </span>
+            <span class="tag-level level-error">4</span>
+          </div>
+        </div>
+
+        <!-- Subsystems -->
+        <div class="filter-group">
+          <div class="filter-label">发起子系统 (SUBSYSTEMS)</div>
+          <div class="filter-item checked">
+            <span>SCL Parser (XML本地引擎)</span>
+            <span class="mono" style="color:#6E8091;">34</span>
+          </div>
+          <div class="filter-item checked">
+            <span>Qt ADS Docking (窗口管理)</span>
+            <span class="mono" style="color:#6E8091;">21</span>
+          </div>
+          <div class="filter-item checked">
+            <span>Config IO (本地JSON配置)</span>
+            <span class="mono" style="color:#6E8091;">12</span>
+          </div>
+          <div class="filter-item checked">
+            <span>Safety Guard (硬件只读网关)</span>
+            <span class="mono" style="color:#6E8091;">17</span>
+          </div>
+        </div>
+
+        <!-- Offline Limitation Stub -->
+        <div class="offline-stub">
+          <strong style="color:#FFB74A;">⚠️ 硬件抓包与实时 RTT 未接入：</strong><br>
+          真实变电站以太网抓包模块 (pcap) 及硬件往返延时探针由于协议驱动未挂载，当前状态统一标定为 <span class="mono">未接入 / OFFLINE</span>，严禁生成虚假网络抖动。
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Central Table Logs (Fluid) -->
+    <div class="logs-center">
+      <div class="logs-toolbar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <input class="search-input" placeholder="输入关键字过滤日志内容 (如: XML, 闭锁, 待应用)...">
+          <span style="color:#6E8091;">行高: 26px 基线 · 支持自然多行折行展示</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button style="background:#1A2530; border:1px solid #35485A; color:#E6EDF2; padding:3px 8px; border-radius:3px; font-size:11px; cursor:pointer;">
+            复制选中条目 (Ctrl+C)
+          </button>
+          <button style="background:#1A2530; border:1px solid #35485A; color:#E6EDF2; padding:3px 8px; border-radius:3px; font-size:11px; cursor:pointer;">
+            清空当前视图
+          </button>
+        </div>
+      </div>
+
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width:110px;">时间戳 (UTC+8)</th>
+              <th style="width:70px;">级别</th>
+              <th style="width:140px;">信源 / 溯源</th>
+              <th style="width:150px;">模块子系统</th>
+              <th>详细日志记录与技术上下文 (NATURAL WRAPPING · NO ELLIPSIS)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td class="mono" style="color:#9FB0BF;">14:26:15.102</td>
+              <td><span class="tag-level level-warn">WARN</span></td>
+              <td><span style="background:rgba(53,194,232,0.15); color:#35C2E8; padding:1px 4px; border-radius:2px; font-size:10px;">REAL·HOST</span></td>
+              <td class="mono" style="color:#9FB0BF;">Settings::Apply</td>
+              <td>
+                检测到未应用的配置修改项：基础字号由 12px 调整为 13px，界面语言待切换至 English (en-US)。已在界面顶部与底部展示待应用警告标记。
+              </td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#9FB0BF;">14:26:01.890</td>
+              <td><span class="tag-level level-error">ERROR</span></td>
+              <td><span style="background:rgba(255,183,74,0.15); color:#FFB74A; padding:1px 4px; border-radius:2px; font-size:10px;">DEMO·SIM</span></td>
+              <td class="mono" style="color:#FFB74A;">SimEngine::Port</td>
+              <td>
+                [DEMO 独立仿真报错] 虚拟端口分配冲突：尝试为仿真会话分配本地虚拟端口 102 失败。注意：此为本地模拟器线程池资源耗尽，非真实硬件站控通信故障。
+              </td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#9FB0BF;">14:25:52.410</td>
+              <td><span class="tag-level level-info">INFO</span></td>
+              <td><span style="background:rgba(53,194,232,0.15); color:#35C2E8; padding:1px 4px; border-radius:2px; font-size:10px;">REAL·HOST</span></td>
+              <td class="mono" style="color:#9FB0BF;">SafetyGuard::Gate</td>
+              <td>
+                安全防护硬件闭锁生效：拦截来自命令面板的 "向远端真实设备发送遥控闭合" 指令。原因：当前运行环境属于只读 SCD 分析态，硬件写通道永久断开。
+              </td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#9FB0BF;">14:25:30.124</td>
+              <td><span class="tag-level level-info">INFO</span></td>
+              <td><span style="background:rgba(53,194,232,0.15); color:#35C2E8; padding:1px 4px; border-radius:2px; font-size:10px;">REAL·HOST</span></td>
+              <td class="mono" style="color:#9FB0BF;">SCL::XMLParser</td>
+              <td>
+                本地文件解析成功：SCD_DEMO_2025.scd 文件头与 DataTypeTemplates 构建完成，共提取 1 个虚拟IED声明、14个数据集定义以及 428 个有效信号叶子节点。
+              </td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#9FB0BF;">14:25:12.650</td>
+              <td><span class="tag-level level-warn">WARN</span></td>
+              <td><span style="background:rgba(53,194,232,0.15); color:#35C2E8; padding:1px 4px; border-radius:2px; font-size:10px;">REAL·HOST</span></td>
+              <td class="mono" style="color:#9FB0BF;">SCL::Topology</td>
+              <td>
+                B06 单元修订提案草稿已保存在内存影子结构中：针对 DEMO_IED_A / LD0 / MMXU1.TotW.mag.f 拟将 multiplier 由 k 修改为 M。原始文件保持只读保护。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right 360px Log Inspector -->
+    <div class="inspector-panel">
+      <div class="panel-header">
+        <span>事件详细核查 (LOG INSPECTOR)</span>
+        <span class="mono" style="color:#6E8091;">DETAIL</span>
+      </div>
+      <div class="insp-scroll">
+
+        <div class="insp-card">
+          <div class="insp-title">选定条目技术指纹</div>
+          <div class="insp-row">
+            <span class="insp-label">事件序号:</span>
+            <span class="insp-val mono">#LOG-00429</span>
+          </div>
+          <div class="insp-row">
+            <span class="insp-label">物理时标:</span>
+            <span class="insp-val mono">2025-10-24 14:26:15.102</span>
+          </div>
+          <div class="insp-row">
+            <span class="insp-label">溯源归属:</span>
+            <span class="insp-val" style="color:#35C2E8; font-weight:600;">REAL · 宿主本地进程</span>
+          </div>
+          <div class="insp-row">
+            <span class="insp-label">调用线程:</span>
+            <span class="insp-val mono">GUI_MainThread (QEventLoop)</span>
+          </div>
+          <div class="insp-row">
+            <span class="insp-label">调用堆栈源:</span>
+            <span class="insp-val mono">src/settings/SettingsManager.cpp:142</span>
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <div class="insp-title">事件内容完整自然转录</div>
+          <div style="font-size:11px; color:#E6EDF2; line-height:1.6; background:#131C26; padding:8px; border-radius:3px; border:1px solid #26333F;">
+            检测到未应用的配置修改项：基础字号由 12px 调整为 13px，界面语言待切换至 English (en-US)。已在界面顶部与底部展示待应用警告标记。
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <div class="insp-title">溯源鉴别规则 (D01-D20)</div>
+          <div style="font-size:11px; color:#9FB0BF; line-height:1.6;">
+            本系统严格实行信源双轨审计：<br>
+            • 当日志标有 <strong style="color:#35C2E8;">REAL·HOST</strong> 时，代表真实本地文件操作、界面渲染与安全拦截；<br>
+            • 当日志标有 <strong style="color:#FFB74A;">DEMO·SIM</strong> 时，代表本地虚拟仿真环境事件，绝不与真实变电站运行状态混淆。
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span>● 日志持久化引擎: 环形内存文件 (QFile::Append)</span>
+      <span>● 单条容量限制: 1 KB截断保护</span>
+      <span>● 外部网络报文抓取: 未接入</span>
+    </div>
+    <div class="mono" style="display:flex; align-items:center; gap:12px;">
+      <span>LOGS: 84 ITEMS</span>
+      <span>FILTER_MATCH: 100%</span>
+      <span style="color:#35C2E8;">就绪 / READY</span>
+    </div>
+  </div>
+
+</body>
+</html>
+

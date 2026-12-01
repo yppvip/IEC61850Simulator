@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-30",
+  "screens": 21,
+  "pngSizes": {
+    "(1600, 1000)": 18,
+    "(1280, 800)": 3
+  },
+  "iconFiles": 108,
+  "pngAlphaAndHashes": "passed",
+  "svgViewBoxAndNoRemoteReferences": "passed",
+  "offlineNetworkAssets": "none",
+  "brokenLocalLinks": [],
+  "syntheticXml": "well-formed only; full XSD not run",
+  "drawerProbes": {
+    "B02": "Esc hides drawer and returns TABLE focus",
+    "D07": "Esc hides drawer and returns active MDI card focus"
+  },
+  "boundary": "design artifacts only; no Qt runtime, physical DPI, protocol, CTest or optical acceptance"
+}

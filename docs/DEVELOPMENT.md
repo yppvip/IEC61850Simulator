@@ -1,6 +1,10 @@
 # IEC61850Simulator 开发与架构设计
 
+2026-11-30 按用户要求调用 Stitch 继续原项目，新增设计资源候选包见 [交接清单](../design/supplements/task12-20261130/README.md) 和 [离线索引](../design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板、双主题 SVG/小尺寸 PNG、原始提示词/返回与可重现整理脚本。实际尺寸及离线资源已独立检查，Qt 运行/光学/高 DPI 与 Task12 实施门槛仍待执行；不修改程序、依赖、Redis 或 tools 迁移。
+
 当前功能与 UI / 交互设计交接以 [FunctionSummary](FunctionSummary.md) 为集中阅读入口，包含正式页面、数据范围、操作流程和文本结构图；本文件仍保留长期架构设想及历史实施记录，不能将规划能力当作已实现功能。
+
+2026-11-30 新 UI 设计与分阶段执行方案见 [Task12](Tasks/Task12.md)，整体方案已获用户同意，T12.0–T12.10 未实施。方案基于 `design/index.html`、`design/DESIGN.md` 及六张本地 Stitch 概念图，主线为 Widgets + ADS + Model/View 与局部自绘，观测台在画布内使用 QMdiArea；QML 仅在后续局部原型证明收益后考虑。外层/模块内 ADS 归属独立，SCL 功能复用现有后台和历史；未接通协议的模型读取、仿真、监控通过显式 DEMO 服务完成页面交互。Task12 第 3 节集中处理行高、连接生命周期、只读权限、布局版本、翻译、场景保存和演示边界，第 15–16 节规定阶段交付与验证。设计资源核查及用户转交设计方的请求见 [补齐 Prompt](Tasks/Task12DesignResourcePrompts.md)，资源可按阶段补充，现有内容足够开始基线和外壳探针。本次没有修改程序、依赖、Redis 或运行配置。
 
 > 当前处于工程框架设计阶段。本文记录现阶段的软件结构、技术边界与待验证决策；具体依赖版本和协议能力将在原型验证后固定。
 

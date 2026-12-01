@@ -21,9 +21,12 @@
 - 当前 PING 在 Qt Concurrent 后台任务执行，每次独占 context；不得跨线程共享 context，不得在 GUI 线程执行阻塞 Redis I/O。订阅另行接入。
 - 开发时同步维护 `README.md`、`AGENTS.md`、`docs/DEVELOPMENT.md` 及适用的第三方依赖记录。
 - 当前功能与 UI / 交互交接汇总见 [docs/FunctionSummary.md](docs/FunctionSummary.md)，已按正式源码整理至 Task11 T11.5；后续页面或交互变更应同步该汇总，并保留占位、受限支持与验证边界。
+- 新 UI 改造按 [Task12](docs/Tasks/Task12.md) 的 T12.0–T12.10 分阶段推进，整体方案已获用户同意，尚未实施。设计资源缺失时按用户要求提供 prompt 由用户转交设计方，现有核查和请求见 [资源补齐](docs/Tasks/Task12DesignResourcePrompts.md)；不得将尚未补交的资源记为已验收。执行前读取其 D01–D20 冲突处理：主体继续 Widgets + ADS，SCL 复用真实服务；缺失协议后台页面通过显式 DEMO 服务交付交互，不将模拟连接、订阅、发布或样例 ICD 当成真实能力。26px 仅为单行最小高度，保留完整换行、按需测高、原文和统一历史契约。MDI 仅在观测画布内；外层与各模块内部 ADS 独立管理，布局分别版本化。语言切换优先重译，不能销毁会话或草稿；场景配置独立于只读 SCL，真实设备只读。
 - `.gitignore` 区分库构建产物与 `tools/` 中需要分发的 EXE/DLL，不得全局忽略 EXE/DLL。历史已跟踪的 Redis PID 本轮保留用户修改及跟踪状态。
 
 ## QtADS 构建与部署
+
+- 2026-11-30 用户明确要求通过 Stitch 继续原 IEC61850 Simulator Desktop UI 项目，设计补充候选包见 [交接清单](design/supplements/task12-20261130/README.md)。原始返回保留，整理稿修正尺寸、离线依赖和领域文案；设计稿生成、图标机械导出不等于 Qt 光学/高 DPI 或 T12 阶段验收，不接入 qrc、不改变正式程序能力。
 
 - QtADS 源码固定在 `third_party/Qt-Advanced-Docking-System-5.0.0`，由根 CMake 通过 `add_subdirectory()` 构建并链接。
 - 运行时 DLL 随可执行文件部署到 `build/<preset>/bin/`，由 CMake 的构建后步骤或 `install()` 规则完成。

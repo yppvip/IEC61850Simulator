@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<title>D06 跨模块状态词汇与信源规约对照表 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #0B1219; color: #E6EDF2;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 12px; line-height: 1.4;
+    user-select: none; border: 1px solid #26333F;
+  }
+  .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+
+  /* App Bar (32px) */
+  .app-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .app-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; color: #E6EDF2; }
+  .badge-spec { background: rgba(53, 194, 232, 0.15); border: 1px solid #35C2E8; color: #35C2E8; padding: 1px 6px; border-radius: 2px; font-size: 11px; font-weight: bold; }
+
+  /* Main Workspace */
+  .main-container { display: flex; height: calc(1000px - 32px - 24px); }
+
+  /* Rail (48px) */
+  .rail {
+    width: 48px; background: #080E14; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 0;
+  }
+  .rail-group { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #9FB0BF; font-size: 10px; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; font-weight: 600;
+  }
+
+  /* Content area */
+  .content-wrap { flex: 1; display: flex; flex-direction: column; background: #0B1219; overflow: hidden; }
+
+  /* Context Bar (40px) */
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .sub-title { font-size: 13px; font-weight: 600; color: #E6EDF2; }
+
+  /* Main Table Area */
+  .table-container {
+    flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  }
+
+  .spec-table-box {
+    background: #131C26; border: 1px solid #26333F; border-radius: 4px; overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead th {
+    background: #18232F; color: #9FB0BF; text-align: left; padding: 6px 10px;
+    font-weight: 600; border-bottom: 1px solid #26333F; position: sticky; top: 0; z-index: 2;
+  }
+  tbody td {
+    padding: 6px 10px; border-bottom: 1px solid #1A2530; vertical-align: middle; line-height: 1.35;
+  }
+  tbody tr:hover { background: #16222E; }
+
+  /* Tags & Shapes */
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .shape-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .shape-square { width: 6px; height: 6px; display: inline-block; }
+  .shape-triangle {
+    width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent;
+    border-bottom: 7px solid currentColor; display: inline-block;
+  }
+  .shape-diamond { width: 6px; height: 6px; transform: rotate(45deg); display: inline-block; }
+
+  /* Semantic tag colors */
+  .tag-cyan { background: rgba(53, 194, 232, 0.15); color: #35C2E8; border: 1px solid #35C2E8; }
+  .tag-green { background: rgba(63, 217, 164, 0.15); color: #3FD9A4; border: 1px solid #3FD9A4; }
+  .tag-yellow { background: rgba(242, 199, 68, 0.15); color: #F2C744; border: 1px solid #F2C744; }
+  .tag-red { background: rgba(255, 107, 107, 0.15); color: #FF6B6B; border: 1px solid #FF6B6B; }
+  .tag-amber { background: rgba(255, 183, 74, 0.15); color: #FFB74A; border: 1px solid #FFB74A; }
+  .tag-gray { background: rgba(159, 176, 191, 0.15); color: #9FB0BF; border: 1px solid #35485A; }
+  .tag-blue { background: rgba(122, 162, 255, 0.15); color: #7AA2FF; border: 1px solid #7AA2FF; }
+
+  /* Footnote note */
+  .footer-legend {
+    background: #0E1620; border: 1px solid #26333F; padding: 8px 12px; border-radius: 2px;
+    font-size: 11px; color: #9FB0BF; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+
+  /* Status Bar (24px) */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+</style>
+<style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+  <!-- App Bar (32px) -->
+  <div class="app-bar">
+    <div class="app-title">
+      <span>IEC 61850 仿真平台 (Qt ADS)</span>
+      <span style="color:#6E8091">/</span>
+      <span>D06 跨模块状态词汇与信源规约对照表 (System Status Taxonomy Matrix)</span>
+      <span class="badge-spec">工程标准规范 · 验收基准</span>
+    </div>
+    <div style="display:flex; gap:16px; font-size:11px; color:#9FB0BF;">
+      <span>设计系统: <span style="color:#35C2E8">Grid Cyan Industrial</span></span>
+      <span>真实设备约束: <span style="color:#FF6B6B; font-weight:600;">应用规则：真实设备始终只读</span></span>
+      <span>视口: 1600×1000</span>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="main-container">
+    <!-- Rail (48px) -->
+    <div class="rail" style="width: 48px; min-width: 48px;">
+      <div class="rail-group">
+        <div class="rail-btn">SCL</div>
+        <div class="rail-btn">读取</div>
+        <div class="rail-btn">仿真</div>
+        <div class="rail-btn">监控</div>
+        <div class="rail-btn">观测</div>
+        <div class="rail-btn active">设置</div>
+      </div>
+      <div class="rail-group">
+        <div class="rail-btn">日志</div>
+        <div class="rail-btn">手册</div>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-wrap">
+      <!-- Context Bar (40px) -->
+      <div class="context-bar">
+        <div>
+          <span class="sub-title">全域状态词汇对照表 (Cross-Module Status Vocabulary &amp; Action Governance)</span>
+          <span style="color:#6E8091; font-size:11px; margin-left:8px;">*严格保证中英对照、图形语意(形+色)、信源属性与交互白名单一致性</span>
+        </div>
+        <div style="font-size:11px; color:#9FB0BF;">
+          总收录状态词条: <span class="mono" style="color:#35C2E8; font-weight:600;">14 项</span>
+        </div>
+      </div>
+
+      <!-- Table Container -->
+      <div class="table-container">
+        <div class="spec-table-box">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 14%;">状态标识 (中/英)</th>
+                <th style="width: 12%;">图形与语意色彩</th>
+                <th style="width: 14%;">适用信源性质</th>
+                <th style="width: 32%;">设计释义与出现触发条件</th>
+                <th style="width: 28%;">允许的用户操作与交互响应 (Allowed Action)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>加载中</strong><br><span class="mono" style="color:#9FB0BF;">LOADING</span></td>
+                <td><span class="tag tag-cyan"><span class="shape-dot" style="background:#35C2E8;"></span> 旋转微环 / #35C2E8</span></td>
+                <td><span class="mono">FILE / DERIVED / DEMO</span></td>
+                <td>异步任务正在运行。若已知总数显示进度条，流式未知总数显示无限往复动画。</td>
+                <td>允许「请求取消 (Cancel)」；禁用重复点击发起。</td>
+              </tr>
+              <tr>
+                <td><strong>无数据</strong><br><span class="mono" style="color:#9FB0BF;">NO DATA</span></td>
+                <td><span class="tag tag-gray"><span class="shape-square" style="background:#9FB0BF;"></span> 实心小方块 / #9FB0BF</span></td>
+                <td><span class="mono">FILE / DERIVED</span></td>
+                <td>容器、数据集或控制块已声明，但内部未配置任何条目（空集合）。</td>
+                <td>保留外框与说明，禁用导出或定位子项；允许新建条目草稿。</td>
+              </tr>
+              <tr>
+                <td><strong>无匹配</strong><br><span class="mono" style="color:#9FB0BF;">NO MATCH</span></td>
+                <td><span class="tag tag-gray"><span class="shape-square" style="background:#9FB0BF;"></span> 灰空心方块 / #6E8091</span></td>
+                <td><span class="mono">ALL (全局过滤)</span></td>
+                <td>在信号查阅、命令面板或监控过滤中，输入关键字无任何匹配项。</td>
+                <td>提示清空过滤 (Esc / Backspace)；推荐可能相似的模糊候选项。</td>
+              </tr>
+              <tr>
+                <td><strong>未声明</strong><br><span class="mono" style="color:#9FB0BF;">UNDECLARED</span></td>
+                <td><span class="tag tag-yellow"><span class="shape-triangle"></span> 空心警告三角 / #F2C744</span></td>
+                <td><span class="mono">DERIVED</span></td>
+                <td>模型推断存在该节点，但 SCL 原文 XML 中缺少对应显式 DOI/DAI 实例。</td>
+                <td>右侧检视器展开模板继承来源；禁止作为实体变量发起在线读写。</td>
+              </tr>
+              <tr>
+                <td><strong>空值</strong><br><span class="mono" style="color:#9FB0BF;">EMPTY VALUE</span></td>
+                <td><span class="tag tag-gray"><span class="shape-dot" style="background:#6E8091;"></span> 灰实心点 / #6E8091</span></td>
+                <td><span class="mono">FILE / DEMO</span></td>
+                <td>存在数据项结构，但初始 Val 属性为空字符串或未赋初值。</td>
+                <td>表格内以「--」占位显示；若为仿真实例允许用户 Enter 填入首个初值。</td>
+              </tr>
+              <tr>
+                <td><strong>歧义待决</strong><br><span class="mono" style="color:#9FB0BF;">AMBIGUOUS</span></td>
+                <td><span class="tag tag-yellow"><span class="shape-diamond" style="background:#F2C744;"></span> 黄色菱形 / #F2C744</span></td>
+                <td><span class="mono">FILE (离线引用)</span></td>
+                <td>简写引用路径匹配到 ≥2 个同名或同前缀数据对象（如 mag.f 与 mag.i）。</td>
+                <td>严格禁用默认自动跳转；右侧弹出并列候选项供用户逐项查看，候选不会升级为唯一绑定。</td>
+              </tr>
+              <tr>
+                <td><strong>未执行</strong><br><span class="mono" style="color:#9FB0BF;">NOT RUN</span></td>
+                <td><span class="tag tag-blue"><span class="shape-dot" style="background:#7AA2FF;"></span> 蓝实心点 / #7AA2FF</span></td>
+                <td><span class="mono">FILE (XSD/语法)</span></td>
+                <td>文件已挂载，但操作员尚未点击「完整合规检查」按钮。</td>
+                <td>允许点击「立即执行 (Run)」或通过命令面板快速触发。</td>
+              </tr>
+              <tr>
+                <td><strong>下限受限</strong><br><span class="mono" style="color:#9FB0BF;">LIMITED (200+)</span></td>
+                <td><span class="tag tag-cyan"><span class="shape-square" style="background:#35C2E8;"></span> 蓝绿边缘块 / #35C2E8</span></td>
+                <td><span class="mono">FILE (静态拓扑)</span></td>
+                <td>≥200 是本次已观察下界示例；分页上限与查询工作预算分别约束，不代表完整清单。</td>
+                <td>允许操作员点击「全量深度遍历」；显式标注内存与时间预估。</td>
+              </tr>
+              <tr>
+                <td><strong>失败·待重试</strong><br><span class="mono" style="color:#9FB0BF;">FAILED &amp; RETRY</span></td>
+                <td><span class="tag tag-red"><span class="shape-triangle"></span> 红色实心三角 / #FF6B6B</span></td>
+                <td><span class="mono">DEMO · 仿真/监控</span></td>
+                <td>网络握手超时、端口被占用或底层 DEMO 实例异常终止。</td>
+                <td>提供「重试 (Retry)」与「导出错误日志 (Audit Log)」按钮。</td>
+              </tr>
+              <tr>
+                <td><strong>已取消</strong><br><span class="mono" style="color:#9FB0BF;">CANCELLED</span></td>
+                <td><span class="tag tag-gray"><span class="shape-square" style="background:#9FB0BF;"></span> 灰色停止方块 / #9FB0BF</span></td>
+                <td><span class="mono">ALL (长任务)</span></td>
+                <td>操作员中途主动中止模型读取或结构遍历；已生成部分残损片段。</td>
+                <td>允许丢弃残损内存；提供「重新发起完整任务」入口；严禁导入主工程。</td>
+              </tr>
+              <tr>
+                <td><strong>只读 (环境)</strong><br><span class="mono" style="color:#9FB0BF;">READ-ONLY</span></td>
+                <td><span class="tag tag-blue"><span class="shape-diamond" style="background:#7AA2FF;"></span> 蓝色锁形 / #7AA2FF</span></td>
+                <td><span class="mono">FILE (SCL分析)</span></td>
+                <td>原 SCD/CID 处于离线快照只读保护区，严禁破坏性反向写穿文件。</td>
+                <td>仅允许选择并进入「B06 单位修订提案」生成内存级补丁，严禁直接改写。</td>
+              </tr>
+              <tr>
+                <td><strong>禁止写入 （真实设备）</strong><br><span class="mono" style="color:#9FB0BF;">NOT WRITABLE</span></td>
+                <td><span class="tag tag-red"><span class="shape-diamond" style="background:#FF6B6B;"></span> 红色锁形 / #FF6B6B</span></td>
+                <td><span class="mono">REAL (真实网关)</span></td>
+                <td>本应用不向真实设备提供写入入口；本轮协议后台未接入。</td>
+                <td>完全禁用所有写值对话框；任何尝试直接被 SafetyInterlock 拒决。</td>
+              </tr>
+              <tr>
+                <td><strong>陈旧旧值</strong><br><span class="mono" style="color:#9FB0BF;">STALE</span></td>
+                <td><span class="tag tag-amber"><span class="shape-dot" style="background:#FFB74A;"></span> 橙色告警点 / #FFB74A</span></td>
+                <td><span class="mono">DEMO (监控流)</span></td>
+                <td>网络心跳中断或离散刷新暂停，超过保活窗口未收到新报文切片。</td>
+                <td>保留最后一次有效值并加盖陈旧印记；禁止使用死值平拉曲线；按显式重试操作恢复演示。</td>
+              </tr>
+              <tr>
+                <td><strong>尚未接入</strong><br><span class="mono" style="color:#9FB0BF;">OFFLINE (FUTURE)</span></td>
+                <td><span class="tag tag-gray"><span class="shape-square" style="background:#6E8091;"></span> 灰色边框 / #6E8091</span></td>
+                <td><span class="mono">REAL (未来信源)</span></td>
+                <td>真实协议后台未接入。严格标注尚未接入，绝不伪造 PASS。</td>
+                <td>允许在设置中配置未来 IP/MMS 端口占位，禁止冒充当前已联机。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Footnote Legend -->
+        <div class="footer-legend">
+          <div>
+            <strong style="color:#35C2E8;">【信源性质绝对隔离铁律 (TASK 12)】</strong><br>
+            • <span class="mono" style="color:#3FD9A4">FILE</span>：SCD 文件显式声明，离线最高权威。<br>
+            • <span class="mono" style="color:#7AA2FF">DERIVED</span>：DataTypeTemplates 模板推断，无显式实例。<br>
+            • <span class="mono" style="color:#FFB74A">DEMO · SIM</span>：本地自主仿真可调变量，允许写值。<br>
+            • <span class="mono" style="color:#9FB0BF">DEMO · MON</span>：本地离散监控镜像，只读不可写。
+          </div>
+          <div>
+            <strong style="color:#FF6B6B;">【禁止伪造声明 (No Fabricated Metrics)】</strong><br>
+            系统严禁在界面状态栏或对话框中展示任何未经本地硬件实测的指标，Redis/内存未测时显示未测；不虚构审批或验收结论。演示来源必须独立显示 DEMO 标记；示例名称可使用 <span class="mono">DEMO_</span> 前缀。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar (24px) -->
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="status-dot" style="background:#35C2E8"></div>
+      <span>状态规约引擎：已校验全模块 14 项状态一致性</span>
+      <span style="color:#6E8091">|</span>
+      <span>来源 FILE / DERIVED / SIM · 演示标记 DEMO 独立 · LIVE 尚未接入</span>
+    </div>
+    <div class="status-item">
+      <span>UTF-8</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#35C2E8">1600×1000 规格通过</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#3FD9A4">就绪 / READY</span>
+    </div>
+  </div>
+
+
+
+</body></html>

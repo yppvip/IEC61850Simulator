@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<title>B05 离线引用校核 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background: #0B1219; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.4; user-select: none;
+  }
+  .mono { font-family: "Consolas", monospace; }
+
+  /* App Client Frame */
+  .doc-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .doc-info { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #9FB0BF; }
+  .doc-tag { background: #1A2530; padding: 2px 6px; border-radius: 2px; border: 1px solid #26333F; }
+
+  .main-client { display: flex; height: 944px; width: 1600px; }
+
+  /* Rail 48px */
+  .icon-rail {
+    width: 48px; background: #0B1219; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; padding: 8px 0; justify-content: space-between;
+  }
+  .rail-top, .rail-bottom { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    color: #9FB0BF; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn:hover { background: #131C26; color: #E6EDF2; }
+  .rail-btn.active {
+    background: rgba(53,194,232,0.12); color: #35C2E8; border: 1px solid #35C2E8;
+    border-left: 2px solid #35C2E8;
+  }
+
+  /* Center Workspace */
+  .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #080F16; }
+
+  /* Context Bar >= 40px */
+  .context-bar {
+    height: 42px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  }
+  .scope-chip {
+    padding: 3px 8px; border-radius: 2px; background: #1A2530; border: 1px solid #26333F;
+    color: #9FB0BF; font-size: 11px;
+  }
+  .scope-chip.highlight { border-color: #35C2E8; color: #35C2E8; }
+
+  /* 3 Columns: Nav(280px), Sheet(Fluid), Inspector(360px) */
+  .work-columns { display: flex; flex: 1; height: 902px; }
+
+  .nav-pane {
+    width: 280px; background: #0E1620; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .pane-header {
+    height: 30px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    font-size: 11px; font-weight: 600; color: #9FB0BF; text-transform: uppercase;
+  }
+  .nav-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .nav-row {
+    padding: 6px 12px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; color: #9FB0BF; font-size: 11.5px;
+  }
+  .nav-row:hover { background: #131C26; color: #E6EDF2; }
+  .nav-row.selected {
+    background: rgba(53,194,232,0.12); color: #35C2E8; font-weight: 600;
+    border-left: 2px solid #35C2E8;
+  }
+
+  /* Central Sheet (B05 校核工作区) */
+  .sheet-pane {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sheet-toolbar {
+    height: 38px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+
+  /* Dual Input Mode Bar: Reference OR Domain+Item */
+  .input-mode-box {
+    background: #0E1620; border: 1px solid #26333F; border-radius: 3px;
+    padding: 10px 14px; margin: 12px 14px 6px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .mode-switch { display: flex; gap: 12px; font-size: 11px; color: #9FB0BF; }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .text-input {
+    background: #080F16; border: 1px solid #35485A; color: #E6EDF2; border-radius: 2px;
+    padding: 6px 10px; font-family: "Consolas", monospace; font-size: 12px; flex: 1;
+  }
+  .text-input:focus { border-color: #35C2E8; outline: 1px solid #35C2E8; }
+  .btn-action {
+    background: #1A2530; border: 1px solid #35C2E8; color: #35C2E8; border-radius: 2px;
+    padding: 6px 14px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-action:hover { background: #35C2E8; color: #080F16; }
+
+  /* Segmented Verification Evidence Grid */
+  .grid-container {
+    flex: 1; overflow: auto; margin: 6px 14px 12px 14px;
+    background: #0E1620; border: 1px solid #26333F; border-radius: 3px;
+  }
+  .table-evidence {
+    width: 100%; border-collapse: collapse; font-size: 11.5px;
+  }
+  .table-evidence th {
+    background: #131C26; color: #9FB0BF; text-align: left; padding: 6px 10px;
+    font-size: 11px; border-bottom: 1px solid #26333F; position: sticky; top: 0; z-index: 2;
+  }
+  .table-evidence td {
+    padding: 6px 10px; border-bottom: 1px solid #1A2530; vertical-align: top;
+    line-height: 1.4;
+  }
+  .table-evidence tr:hover { background: #131C26; }
+  .table-evidence tr.selected {
+    background: rgba(53,194,232,0.12); border-left: 2px solid #35C2E8;
+  }
+
+  /* Segment Badges */
+  .badge-pass { background: rgba(63,217,164,0.15); color: #3FD9A4; border: 1px solid #3FD9A4; padding: 2px 6px; border-radius: 2px; font-size: 10.5px; font-weight: 600; }
+  .badge-uncertain { background: rgba(242,199,68,0.15); color: #F2C744; border: 1px solid #F2C744; padding: 2px 6px; border-radius: 2px; font-size: 10.5px; font-weight: 600; }
+  .badge-unverified { background: #1A2530; color: #9FB0BF; border: 1px solid #35485A; padding: 2px 6px; border-radius: 2px; font-size: 10.5px; }
+
+  /* Inspector 360px */
+  .inspector-pane {
+    width: 360px; background: #0E1620; border-left: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .inspector-tabs {
+    height: 30px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; padding: 0 8px; gap: 4px;
+  }
+  .ins-tab { padding: 4px 8px; font-size: 11px; color: #9FB0BF; cursor: pointer; }
+  .ins-tab.active { background: #1A2530; color: #35C2E8; font-weight: 600; border-radius: 2px; }
+  .inspector-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Status Bar 24px */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    font-size: 11px; color: #6E8091;
+  }
+</style>
+<style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+<!-- Doc Bar 32px -->
+<div class="doc-bar">
+  <div class="doc-info">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="#35C2E8"><path d="M2 2h12v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+    <strong style="color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</strong>
+    <span>/</span>
+    <span class="mono">DEMO_Project.scd</span>
+    <span class="doc-tag">快照版本 #3</span>
+    <span class="doc-tag" style="color:#3FD9A4;">离线引用校核引擎</span>
+  </div>
+  <div style="display:flex; gap:10px; font-size:11px; color:#9FB0BF;">
+    <span>普通表格操作: <strong class="mono" style="color:#35C2E8;">Enter 键展开依据</strong></span>
+    <span>全局检索: <strong class="mono" style="color:#9FB0BF;">Ctrl+K</strong></span>
+  </div>
+</div>
+
+<div class="main-client">
+  <!-- Rail 48px -->
+  <div class="icon-rail" style="width: 48px; min-width: 48px;">
+    <div class="rail-top">
+      <div class="rail-btn active" title="SCL 信号查阅与校核 (Ctrl+Alt+1)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjciIHk9IjciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCIgcng9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNWMyZTgiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTUsNDAgMjMsNDAgMjMsMjcgMzEsMjcgMzEsNDcgMzksNDcgMzksMjEgNDcsMjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8Y2lyY2xlIGN4PSI0NyIgY3k9IjIxIiByPSIzLjQiIGZpbGw9IiMzNWMyZTgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="app"></div>
+      <div class="rail-btn" title="模型读取 (Ctrl+Alt+2)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5Z29uIHBvaW50cz0iMTIsOCAzNyw4IDQ4LDE5IDQ4LDU0IDEyLDU0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzcsOCAzNywxOSA0OCwxOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTksMjcgMzYsMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjE5LDM0IDMxLDM0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjQxIiByPSI4LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0Nyw0NyA1NCw1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="module-scl-analysis"></div>
+      <div class="rail-btn" title="IED 仿真 (Ctrl+Alt+3)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjExIiB5PSI3IiB3aWR0aD0iNDIiIGhlaWdodD0iMTciIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTgsMTUuNSAzMCwxNS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0NCIgY3k9IjE1LjUiIHI9IjIuNiIgZmlsbD0iIzM1YzJlOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDI0IDMyLDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzNWMyZTgiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjYsMzAgMzIsMzcgMzgsMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxNiw0NCA0OCw0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjIsNTEgNDIsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjI4LDU3IDM2LDU3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="module-model-read"></div>
+      <div class="rail-btn" title="监控 (Ctrl+Alt+4)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjgiIHk9IjEwIiB3aWR0aD0iMzAiIGhlaWdodD0iNDQiIHJ4PSI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwyNSAzOCwyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwzOSAzOCwzOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPGNpcmNsZSBjeD0iMTUiIGN5PSIxNy41IiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjMyIiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjQ2IiByPSIyLjQiIGZpbGw9IiMzNWMyZTgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0NS40NDE0NTg2MTgxMDYyNzUsMjcuMDg1MDg3NzM0MjY2MDUgNDUuNjczMzAzNjgwMjA2NjksMjcuMjU1ODYyNTU3NTM2OTQgNDUuODk2Njg4Mjg5OTgxMSwyNy40Mzc1NjQyMDYzOTk4MTMgNDYuMTExMDk3OTQxOTU4MTYsMjcuNjI5Nzc0MTgwNzA1NiA0Ni4zMTYwMzg4MDIwMzE5MDUsMjcuODMyMDQ5Nzc3MjQ2MDE2IDQ2LjUxMTAzODg0NDg3Mzg2NiwyOC4wNDM5MjUxMDkzOTk1ODggNDYuNjk1NjQ4OTQxMTE0NDg0LDI4LjI2NDkxMjE4MDE3NDI4IDQ2Ljg2OTQ0Mzg5MTc5MDA3LDI4LjQ5NDUwMjAwNjE3NTM5NSA0Ny4wMzIwMjM0MDc2NzI1NSwyOC43MzIxNjU3ODk5MDk4NCA0Ny4xODMwMTMwMzEyMjYzNywyOC45NzczNTYxMzc3MjY4NDQgNDcuMzIyMDY0OTk5MDY5MzMsMjkuMjI5NTA4MzIwNTg5Nzk3IDQ3LjQ0ODg1OTA0Mjk1MDQ5LDI5LjQ4ODA0MTU3NDc3NTQzIDQ3LjU2MzEwMzEyNzQwMDcyLDI5Ljc1MjM2MDQzOTUwNDUzIDQ3LjY2NDUzNDEyMjM1NjcwNiwzMC4wMjE4NTYxMjg0MjMyNzcgNDcuNzUyOTE4NDA5MjA5MTYsMzAuMjk1OTA3OTMxNzc2NDYyIDQ3LjgyODA1MjQxODg3OTU2NSwzMC41NzM4ODQ2NDYwNDI5NjMgNDcuODg5NzYzMTAwNjg1OTgsMzAuODU1MTQ2MDI3NzQwNzMgNDcuOTM3OTA4MzIwOTE4MDIsMzEuMTM5MDQ0MjY4MDUyOTI0IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMS40MjQ5MjU0ODQ4Nzg2NTYgNDcuOTkzMDkwMzE4OTA5NzEsMzEuNzEyMTMxMjI4ODcxOTM2IDQ4LDMyIDQ3Ljk5MzA5MDMxODkwOTcxLDMyLjI4Nzg2ODc3MTEyODA3IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMi41NzUwNzQ1MTUxMjEzNDQgNDcuOTM3OTA4MzIwOTE4MDIsMzIuODYwOTU1NzMxOTQ3MDcgNDcuODg5NzYzMTAwNjg1OTgsMzMuMTQ0ODUzOTcyMjU5MjcgNDcuODI4MDUyNDE4ODc5NTY1LDMzLjQyNjExNTM1Mzk1NzA0IDQ3Ljc1MjkxODQwOTIwOTE2LDMzLjcwNDA5MjA2ODIyMzU0IDQ3LjY2NDUzNDEyMjM1NjcwNiwzMy45NzgxNDM4NzE1NzY3MyA0Ny41NjMxMDMxMjc0MDA3MiwzNC4yNDc2Mzk1NjA0OTU0NyA0Ny40NDg4NTkwNDI5NTA0OSwzNC41MTE5NTg0MjUyMjQ1NyA0Ny4zMjIwNjQ5OTkwNjkzMjYsMzQuNzcwNDkxNjc5NDEwMjA2IDQ3LjE4MzAxMzAzMTIyNjM3LDM1LjAyMjY0Mzg2MjI3MzE1NiA0Ny4wMzIwMjM0MDc2NzI1NCwzNS4yNjc4MzQyMTAwOTAxNjUgNDYuODY5NDQzODkxNzkwMDgsMzUuNTA1NDk3OTkzODI0NjA1IDQ2LjY5NTY0ODk0MTExNDQ4NCwzNS43MzUwODc4MTk4MjU3MTUgNDYuNTExMDM4ODQ0ODczODY2LDM1Ljk1NjA3NDg5MDYwMDQxIDQ2LjMxNjAzODgwMjAzMTkwNSwzNi4xNjc5NTAyMjI3NTM5OSA0Ni4xMTEwOTc5NDE5NTgxNiwzNi4zNzAyMjU4MTkyOTQ0MDQgNDUuODk2Njg4Mjg5OTgxMSwzNi41NjI0MzU3OTM2MDAxOSA0NS42NzMzMDM2ODAyMDY2OSwzNi43NDQxMzc0NDI0NjMwNiA0NS40NDE0NTg2MTgxMDYyNzUsMzYuOTE0OTEyMjY1NzMzOTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0OC41OTYxMjkwMTgwMzcwMywyMi41Nzk3NTE0OTA2NzY1OTMgNDkuMDQwNDk4NzIwMzk2MTY1LDIyLjkwNzA2OTkwMTk0NTgwMyA0OS40Njg2NTI1NTU3OTcxMTQsMjMuMjU1MzMxMzk1NTk5NjQ0IDQ5Ljg3OTYwNDM4ODc1MzEzLDIzLjYyMzczMzg0NjM1MjM5OCA1MC4yNzI0MDc3MDM4OTQ0OSwyNC4wMTE0Mjg3Mzk3MjE1MyA1MC42NDYxNTc3ODYwMDgyNCwyNC40MTc1MjMxMjYzNDkyMSA1MC45OTk5OTM4MDM4MDI3NiwyNC44NDEwODE2Nzg2NjczNzYgNTEuMzMzMTAwNzkyNTk3NjQsMjUuMjgxMTI4ODQ1MTY5NTA1IDUxLjY0NDcxMTUzMTM3MjM4LDI1LjczNjY1MTA5NzMyNzE5IDUxLjkzNDEwODMwOTg1MDU1LDI2LjIwNjU5OTI2Mzk3NjQ0NyA1Mi4yMDA2MjQ1ODE1NDk1NSwyNi42ODk4OTA5NDc3OTcxMSA1Mi40NDM2NDY0OTg5ODg0MzYsMjcuMTg1NDEzMDE4MzE5NTggNTIuNjYyNjE0MzI3NTE4MDYsMjcuNjkyMDI0MTc1NzE3MDEyIDUyLjg1NzAyMzczNDUxNzAxNCwyOC4yMDg1NTc1Nzk0Nzc5NDcgNTMuMDI2NDI2OTUwOTg0MjIsMjguNzMzODIzNTM1OTA0ODkgNTMuMTcwNDMzODAyODUyNTEsMjkuMjY2NjEyMjM4MjQ5MDEgNTMuMjg4NzEyNjA5NjQ4MTQsMjkuODA1Njk2NTUzMTY5NzM1IDUzLjM4MDk5MDk0ODQyNjIxLDMwLjM0OTgzNDg0NzEwMTQzNyA1My40NDcwNTYyODEyMjI1NiwzMC44OTc3NzM4NDYwMTc0MjIgNTMuNDg2NzU2NDQ0NTc2OTMsMzEuNDQ4MjUxNTIyMDA0NTQ0IDUzLjUsMzIgNTMuNDg2NzU2NDQ0NTc2OTMsMzIuNTUxNzQ4NDc3OTk1NDYgNTMuNDQ3MDU2MjgxMjIyNTYsMzMuMTAyMjI2MTUzOTgyNTggNTMuMzgwOTkwOTQ4NDI2MjEsMzMuNjUwMTY1MTUyODk4NTYgNTMuMjg4NzEyNjA5NjQ4MTQsMzQuMTk0MzAzNDQ2ODMwMjcgNTMuMTcwNDMzODAyODUyNTEsMzQuNzMzMzg3NzYxNzUwOTkgNTMuMDI2NDI2OTUwOTg0MjIsMzUuMjY2MTc2NDY0MDk1MTEgNTIuODU3MDIzNzM0NTE3MDE0LDM1Ljc5MTQ0MjQyMDUyMjA1IDUyLjY2MjYxNDMyNzUxODA2LDM2LjMwNzk3NTgyNDI4Mjk4NCA1Mi40NDM2NDY0OTg5ODg0MzYsMzYuODE0NTg2OTgxNjgwNDIgNTIuMjAwNjI0NTgxNTQ5NTUsMzcuMzEwMTA5MDUyMjAyODkgNTEuOTM0MTA4MzA5ODUwNTUsMzcuNzkzNDAwNzM2MDIzNTUgNTEuNjQ0NzExNTMxMzcyMzcsMzguMjYzMzQ4OTAyNjcyODEgNTEuMzMzMTAwNzkyNTk3NjQsMzguNzE4ODcxMTU0ODMwNDk1IDUwLjk5OTk5MzgwMzgwMjc2LDM5LjE1ODkxODMyMTMzMjYyIDUwLjY0NjE1Nzc4NjAwODI0LDM5LjU4MjQ3Njg3MzY1MDc5IDUwLjI3MjQwNzcwMzg5NDQ5LDM5Ljk4ODU3MTI2MDI3ODQ3IDQ5Ljg3OTYwNDM4ODc1MzEzLDQwLjM3NjI2NjE1MzY0NzYwNiA0OS40Njg2NTI1NTU3OTcxMTQsNDAuNzQ0NjY4NjA0NDAwMzYgNDkuMDQwNDk4NzIwMzk2MTY1LDQxLjA5MjkzMDA5ODA1NDIgNDguNTk2MTI5MDE4MDM3MDMsNDEuNDIwMjQ4NTA5MzIzNDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1YzJlOCIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cG9seWxpbmUgcG9pbnRzPSI1MS43NTA3OTk0MTc5Njc3ODQsMTguMDc0NDE1MjQ3MDg3MTQgNTIuNDA3NjkzNzYwNTg1NjQsMTguNTU4Mjc3MjQ2MzU0NjYzIDUzLjA0MDYxNjgyMTYxMzEyLDE5LjA3MzA5ODU4NDc5OTQ3NSA1My42NDgxMTA4MzU1NDgxMSwxOS42MTc2OTM1MTE5OTkxOTYgNTQuMjI4Nzc2NjA1NzU3MDcsMjAuMTkwODA3NzAyMTk3MDUgNTQuNzgxMjc2NzI3MTQyNjEsMjAuNzkxMTIxMTQzMjk4ODMgNTUuMzA0MzM4NjY2NDkxMDM0LDIxLjQxNzI1MTE3NzE2MDQ2NiA1NS43OTY3NTc2OTM0MDUyMSwyMi4wNjc3NTU2ODQxNjM2MTUgNTYuMjU3Mzk5NjU1MDcyMjA2LDIyLjc0MTEzNjQwNDc0NDU0IDU2LjY4NTIwMzU4ODQ3NDczLDIzLjQzNTg0MjM5MDIyNjA1MyA1Ny4wNzkxODQxNjQwMjk3NywyNC4xNTAyNzM1NzUwMDQ0MjMgNTcuNDM4NDMzOTU1MDI2MzgsMjQuODgyNzg0NDYxODYzNzIgNTcuNzYyMTI1NTI3NjM1MzksMjUuNjMxNjg3OTExOTI5NDk3IDU4LjA0OTUxMzM0NjY3NzMzLDI2LjM5NTI1OTAzMDUzMjYxOCA1OC4yOTk5MzU0OTI3NTkyOCwyNy4xNzE3MzkxNDAwMzMzMTMgNTguNTEyODE1MTg2ODI1NDUsMjcuOTU5MzM5ODMwNDU1MDU4IDU4LjY4NzY2MjExODYxMDI5LDI4Ljc1NjI0NzA3ODU5ODc0IDU4LjgyNDA3MzU3NTkzNDM5LDI5LjU2MDYyNTQyNjE0OTk1IDU4LjkyMTczNTM3MjI0MjA0LDMwLjM3MDYyMjIwNzE1NjE5IDU4Ljk4MDQyMjU3MDI0NDE2LDMxLjE4NDM3MTgxNTEzNzE1IDU5LDMyIDU4Ljk4MDQyMjU3MDI0NDE2LDMyLjgxNTYyODE4NDg2Mjg1IDU4LjkyMTczNTM3MjI0MjA0LDMzLjYyOTM3Nzc5Mjg0MzgxIDU4LjgyNDA3MzU3NTkzNDM5LDM0LjQzOTM3NDU3Mzg1MDA0NiA1OC42ODc2NjIxMTg2MTAyOSwzNS4yNDM3NTI5MjE0MDEyNiA1OC41MTI4MTUxODY4MjU0NSwzNi4wNDA2NjAxNjk1NDQ5NCA1OC4yOTk5MzU0OTI3NTkyOCwzNi44MjgyNjA4NTk5NjY2OCA1OC4wNDk1MTMzNDY2NzczMywzNy42MDQ3NDA5Njk0NjczODYgNTcuNzYyMTI1NTI3NjM1MzksMzguMzY4MzEyMDg4MDcwNSA1Ny40Mzg0MzM5NTUwMjYzOCwzOS4xMTcyMTU1MzgxMzYyOCA1Ny4wNzkxODQxNjQwMjk3NywzOS44NDk3MjY0MjQ5OTU1OCA1Ni42ODUyMDM1ODg0NzQ3Myw0MC41NjQxNTc2MDk3NzM5NCA1Ni4yNTczOTk2NTUwNzIyMDYsNDEuMjU4ODYzNTk1MjU1NDYgNTUuNzk2NzU3NjkzNDA1MjEsNDEuOTMyMjQ0MzE1ODM2Mzg1IDU1LjMwNDMzODY2NjQ5MTAzNCw0Mi41ODI3NDg4MjI4Mzk1MzQgNTQuNzgxMjc2NzI3MTQyNjEsNDMuMjA4ODc4ODU2NzAxMTcgNTQuMjI4Nzc2NjA1NzU3MDcsNDMuODA5MTkyMjk3ODAyOTUgNTMuNjQ4MTEwODM1NTQ4MSw0NC4zODIzMDY0ODgwMDA4MSA1My4wNDA2MTY4MjE2MTMxMiw0NC45MjY5MDE0MTUyMDA1MjUgNTIuNDA3NjkzNzYwNTg1NjQ0LDQ1LjQ0MTcyMjc1MzY0NTM0IDUxLjc1MDc5OTQxNzk2Nzc4NCw0NS45MjU1ODQ3NTI5MTI4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjIuMzgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="module-ied-sim"></div>
+      <div class="rail-btn" title="观测台 (Ctrl+Alt+5)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iNTQiIGhlaWdodD0iMzMiIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjQsNTEgNDAsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDQzIDMyLDUxIiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxMSwyNyAxOSwyNyAyMywxOCAyOSwzNiAzNSwyMyA0MSwzMCA1MywzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzVjMmU4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="module-monitor"></div>
+      <div class="rail-btn" title="系统设置 (Ctrl+Alt+6)"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1MCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cmVjdCB4PSIxMSIgeT0iMTMiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTZlZGYyIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHJlY3QgeD0iMzYiIHk9IjEzIiB3aWR0aD0iMTciIGhlaWdodD0iMTUiIHJ4PSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2ZWRmMiIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxyZWN0IHg9IjExIiB5PSIzNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjE1IiByeD0iMi41IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNmVkZjIiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cmVjdCB4PSIzNiIgeT0iMzUiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0iIzM1YzJlOCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz4KICA8Y2lyY2xlIGN4PSI0NC41IiBjeT0iNDIuNSIgcj0iMy4yIiBmaWxsPSIjZTZlZGYyIi8+Cjwvc3ZnPgo=" width="20" height="20" alt="module-observe"></div>
+    </div>
+    <div class="rail-bottom">
+      <div class="rail-btn" title="帮助 (F1)">?</div>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Context Bar 42px -->
+    <div class="context-bar">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="scope-chip">SCL 静态分析</span>
+        <span>›</span>
+        <span class="scope-chip highlight">B05 离线引用校核 (Offline Reference Validation)</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <span class="scope-chip">校核观察限额: <strong class="mono" style="color:#35C2E8;">&gt;=200 节点已检索</strong></span>
+        <span class="scope-chip">在线状态验证: <strong style="color:#9FB0BF;">OFFLINE · 未验证在线联通</strong></span>
+      </div>
+    </div>
+
+    <!-- 3 Work Columns -->
+    <div class="work-columns">
+      <!-- Nav 280px -->
+      <div class="nav-pane">
+        <div class="pane-header">
+          <span>校核规则集 / Rules</span>
+          <span class="mono" style="color:#35C2E8;">4 段证据示例</span>
+        </div>
+        <div class="nav-list">
+          <div class="nav-row selected"><span>✔ 路径语法格式规范性</span><span class="badge-pass">示例</span></div>
+          <div class="nav-row selected"><span>✔ SCL 模型拓扑存在性</span><span class="badge-pass">示例</span></div>
+          <div class="nav-row"><span>⚠️ MMS 映射唯一性</span><span class="badge-uncertain">1 待决</span></div>
+          <div class="nav-row selected"><span>✔ 数据集包含覆盖率</span><span class="badge-pass">示例</span></div>
+          <div class="nav-row"><span>ℹ️ 在线存活校对 (仅联机可用)</span><span class="badge-unverified">未联机</span></div>
+        </div>
+      </div>
+
+      <!-- Central Sheet Pane -->
+      <div class="sheet-pane">
+        <div class="sheet-toolbar">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong style="color:#E6EDF2; font-size:12px;">待校核目标输入 (Input Reference OR Domain+Item)</strong>
+          </div>
+          <div style="font-size:11px; color:#6E8091;">支持普通引用路径 / MMS 域与项拆分录入</div>
+        </div>
+
+        <!-- Dual Input Box -->
+        <div class="input-mode-box">
+          <div class="mode-switch">
+            <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="radio" name="in-mode" checked=""> <span>单字段引用路径 (Reference Path)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="radio" name="in-mode"> <span>Domain 域 + Item 变量项组合输入</span>
+            </label>
+          </div>
+          <div class="input-row">
+            <input type="text" class="text-input" value="DEMO_IED_ALD0/MMXU1.TotW.mag.f" placeholder="输入 SCL 路径如: IED_NAME/LD0/LN0.DO.DA...">
+            <button class="btn-action">执行离线校核 (Enter)</button>
+          </div>
+        </div>
+
+        <!-- Segmented Evidence Grid -->
+        <div class="grid-container">
+          <table class="table-evidence">
+            <thead>
+              <tr>
+                <th style="width:130px;">分段校核项</th>
+                <th style="width:110px;">状态判定</th>
+                <th style="width:38%;">依据说明与上下文 (Evidence &amp; Context)</th>
+                <th>静态 SCL 锚点 / 候选项</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected">
+                <td><strong>1. 格式分段 (Format)</strong></td>
+                <td><span class="badge-pass">格式示例</span></td>
+                <td>
+                  当前支持语法的分段预期示例；不构成标准合规认证。<br>
+                  <span class="mono" style="color:#9FB0BF;">IED: DEMO_IED_A | LD: LD0 | LN: MMXU1 | DO: TotW | DA: mag.f</span>
+                </td>
+                <td class="mono" style="color:#35C2E8;">格式分段示例</td>
+              </tr>
+              <tr class="selected">
+                <td><strong>2. 模型分段 (Model)</strong></td>
+                <td><span class="badge-pass">存在示例</span></td>
+                <td>
+                  在 <code class="mono">DEMO_Project.scd</code> 存在精确匹配项。<br>
+                  <span style="color:#9FB0BF;">对应 LNodeType: DEMO_MMXU → DO: TotW → BDA: f</span>
+                </td>
+                <td class="mono" style="color:#3FD9A4;">唯一目标: 存在 (1项)</td>
+              </tr>
+              <tr><td><strong>3. 映射分段 (Mapping)</strong></td><td>DERIVED · 唯一链示例</td><td>来自同一合成快照：Domain=DEMO_IED_ALD0，FC=MX，叶属性 mag.f。在线实例未验证。</td><td style="overflow-wrap:anywhere;font-family:Consolas,monospace">MMXU1$MX$TotW$mag$f</td></tr>
+              <tr>
+                <td><strong>4. 数据集分段 (DataSet)</strong></td>
+                <td><span class="badge-pass">声明示例</span></td>
+                <td>
+                  被已声明的数据集收录：<code class="mono" style="color:#35C2E8;">DEMO_IED_ALD0/LLN0$dsMeasBay_01</code><br>
+                  声明了报告使用关系，报告控制块 <code class="mono">brcbMeas_01</code> 静态使用该数据集。
+                </td>
+                <td class="mono" style="color:#9FB0BF;">dsMeasBay_01（原始条目 #0）</td>
+              </tr>
+              <tr>
+                <td><strong>5. 在线存活 (Online)</strong></td>
+                <td><span class="badge-unverified">未在线验证</span></td>
+                <td>
+                  当前处于纯离线分析环境。无后台实时协议连接；未声明联机证据时绝不虚标 PASS。
+                </td>
+                <td style="color:#6E8091; font-style:italic;">仅供离线参考</td>
+              </tr>
+            </tbody>
+          </table>
+        <div style="padding: 10px; border: 1px solid rgb(242, 199, 68); background: rgb(19, 28, 38); color: rgb(242, 199, 68); font-size: 12px; line-height: 1.5;">独立状态示例：省略 LD 的 MMXU1.TotW.mag.f 在两个合成 LDevice 中各有候选，保持未确定，不自动导航。受限查询 ≥200 仅为已观察下界。</div></div>
+
+        <div style="padding:0 14px 10px 14px; font-size:11px; color:#9FB0BF; display:flex; justify-content:space-between;">
+          <span>表格交互指引: 上下键选择分段条目，按 <strong class="mono" style="color:#35C2E8;">Enter</strong> 键可在右侧打开完整溯源依据。</span>
+          <span style="color:#35C2E8;">[唯一目标明确: 支持一键导航至结构树]</span>
+        </div>
+      </div>
+
+      <!-- Right Inspector 360px -->
+      <div class="inspector-pane">
+        <div class="inspector-tabs">
+          <div class="ins-tab active">依据 (Evidence)</div>
+          <div class="ins-tab">属性</div>
+          <div class="ins-tab">原文</div>
+          <div class="ins-tab">单位</div>
+        </div>
+        <div class="inspector-body">
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#9FB0BF; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              目标导航决策网关
+            </div>
+            <div style="font-size:11.5px; line-height:16px; margin-bottom:8px;">
+              当前路径已通过格式、模型与数据集验证，在静态工程模型中具备<strong>明确且唯一的物理定义</strong>。
+            </div>
+            <button style="width:100%; background:rgba(53,194,232,0.15); border:1px solid #35C2E8; color:#35C2E8; padding:6px; border-radius:2px; font-size:11.5px; font-weight:600; cursor:pointer;">
+              定位至模型结构并选定 (Navigate)
+            </button>
+          </div>
+
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#F2C744; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              不确定性 (Uncertainty) 处理原则
+            </div>
+            <div style="font-size:11px; color:#9FB0BF; line-height:15px;">
+              “不确定”或“候选多项”<strong>不等于语法非法</strong>。在变电站工程中，同一 DO 展开不同属性为常见合法状态。系统保持待决状态，严禁随机替用户选取一项。
+            </div>
+          </div>
+
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#9FB0BF; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              检索深度与限额
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; padding:3px 0;">
+              <span style="color:#6E8091;">已观察静态节点</span>
+              <span class="mono">248 节点</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; padding:3px 0;">
+              <span style="color:#6E8091;">模型限额</span>
+              <span class="mono">&gt;=200 限制通过</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; padding:3px 0;">
+              <span style="color:#6E8091;">真实协议在线状态</span>
+              <span style="color:#9FB0BF;">未连接 (DEMO环境)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Bar 24px -->
+    <div class="status-bar">
+      <div style="display:flex; gap:12px;">
+        <span>离线分析模式: <strong style="color:#3FD9A4;">DEMO_Project.scd</strong></span>
+        <span>|</span>
+        <span>校核结论: <span style="color:#35C2E8;">4 项通过 / 1 项多候选待决</span></span>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <span>UTF-8</span>
+        <span>|</span>
+        <span>内存: 未测</span>
+        <span>|</span>
+        <span style="color:#35C2E8;">就绪 / READY</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+</body></html>

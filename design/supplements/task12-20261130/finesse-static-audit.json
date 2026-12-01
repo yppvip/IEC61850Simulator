@@ -1,0 +1,1504 @@
+{
+  "p0": 0,
+  "files": [
+    {
+      "file": "design/supplements/task12-20261130/index.html",
+      "findings": [
+        {
+          "id": "bare-1fr-track",
+          "severity": "P2",
+          "label": "Bare `1fr` track(s) on a page with images — confirm whether an image sits in one, then use `minmax(0,1fr)`",
+          "fix": "mobile-floor M2",
+          "total": 1,
+          "hits": [
+            {
+              "line": 3,
+              "text": "grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))"
+            }
+          ],
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B-INSPECTOR.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 2,
+          "hits": [
+            {
+              "line": 106,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 404,
+              "text": "border-left:2px solid #FF6B6B"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "115 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 115,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#131C26"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#35C2E8"
+            },
+            {
+              "line": 23,
+              "text": "#1A2530"
+            },
+            {
+              "line": 23,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 23,
+              "text": "#26333F"
+            }
+          ],
+          "count": 115
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B01.html",
+      "findings": [
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 1,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "34 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 34,
+          "hits": [
+            {
+              "line": 7,
+              "text": "#26333F"
+            },
+            {
+              "line": 7,
+              "text": "#35C2E8"
+            },
+            {
+              "line": 7,
+              "text": "#35485A"
+            },
+            {
+              "line": 7,
+              "text": "#131C26"
+            },
+            {
+              "line": 8,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 19,
+              "text": "#131C26"
+            },
+            {
+              "line": 21,
+              "text": "#26333F"
+            }
+          ],
+          "count": 34
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B02.html",
+      "findings": [
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 1,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "36 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 36,
+          "hits": [
+            {
+              "line": 7,
+              "text": "#26333F"
+            },
+            {
+              "line": 7,
+              "text": "#35C2E8"
+            },
+            {
+              "line": 7,
+              "text": "#35485A"
+            },
+            {
+              "line": 7,
+              "text": "#131C26"
+            },
+            {
+              "line": 8,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 19,
+              "text": "#131C26"
+            },
+            {
+              "line": 21,
+              "text": "#26333F"
+            }
+          ],
+          "count": 36
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B03.html",
+      "findings": [
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 1,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "pure-bw",
+          "severity": "P2",
+          "label": "Pure #fff / #000 (untinted neutral)",
+          "fix": "soul",
+          "count": 23,
+          "hits": [
+            {
+              "line": 7,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 19,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 44,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 71,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 105,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 105,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 183,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 203,
+              "text": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "280 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 280,
+          "hits": [
+            {
+              "line": 7,
+              "text": "#D9E1E7"
+            },
+            {
+              "line": 7,
+              "text": "#0E85A8"
+            },
+            {
+              "line": 7,
+              "text": "#B9C6D0"
+            },
+            {
+              "line": 7,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 8,
+              "text": "#F2F5F7"
+            },
+            {
+              "line": 9,
+              "text": "#15202A"
+            },
+            {
+              "line": 19,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 21,
+              "text": "#D9E1E7"
+            }
+          ],
+          "count": 280
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B04.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 2,
+          "hits": [
+            {
+              "line": 38,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 76,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "161 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 161,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 17,
+              "text": "#0E1620"
+            },
+            {
+              "line": 17,
+              "text": "#26333F"
+            },
+            {
+              "line": 20,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 21,
+              "text": "#1A2530"
+            },
+            {
+              "line": 21,
+              "text": "#26333F"
+            },
+            {
+              "line": 27,
+              "text": "#0B1219"
+            }
+          ],
+          "count": 161
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B05.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 3,
+          "hits": [
+            {
+              "line": 38,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 75,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 123,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 2,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            },
+            {
+              "line": 153,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "124 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 124,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 17,
+              "text": "#0E1620"
+            },
+            {
+              "line": 17,
+              "text": "#26333F"
+            },
+            {
+              "line": 20,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 21,
+              "text": "#1A2530"
+            },
+            {
+              "line": 21,
+              "text": "#26333F"
+            },
+            {
+              "line": 27,
+              "text": "#0B1219"
+            }
+          ],
+          "count": 124
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\scl-detail-supplement\\B06.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 3,
+          "hits": [
+            {
+              "line": 38,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 75,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 91,
+              "text": "border-left: 3px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "143 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 143,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 17,
+              "text": "#0E1620"
+            },
+            {
+              "line": 17,
+              "text": "#26333F"
+            },
+            {
+              "line": 20,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 21,
+              "text": "#1A2530"
+            },
+            {
+              "line": 21,
+              "text": "#26333F"
+            },
+            {
+              "line": 27,
+              "text": "#0B1219"
+            }
+          ],
+          "count": 143
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C01.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 3,
+          "hits": [
+            {
+              "line": 71,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 153,
+              "text": "border-left: 2px solid #FFB74A"
+            },
+            {
+              "line": 154,
+              "text": "border-left: 2px solid #FF6B6B"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "141 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 141,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#35485A"
+            },
+            {
+              "line": 22,
+              "text": "#35C2E8"
+            }
+          ],
+          "count": 141
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C02.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 1,
+          "hits": [
+            {
+              "line": 74,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "96 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 96,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#080F16"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#26333F"
+            },
+            {
+              "line": 30,
+              "text": "#0B1219"
+            },
+            {
+              "line": 34,
+              "text": "#131C26"
+            }
+          ],
+          "count": 96
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C03.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 5,
+          "hits": [
+            {
+              "line": 45,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 63,
+              "text": "border-left: 3px solid #35C2E8"
+            },
+            {
+              "line": 64,
+              "text": "border-left: 3px solid #FF6B6B"
+            },
+            {
+              "line": 65,
+              "text": "border-left: 3px solid #FFB74A"
+            },
+            {
+              "line": 66,
+              "text": "border-left: 3px solid #3FD9A4"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "89 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 89,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#080F16"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#26333F"
+            },
+            {
+              "line": 30,
+              "text": "#131C26"
+            },
+            {
+              "line": 30,
+              "text": "#26333F"
+            }
+          ],
+          "count": 89
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C04.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 1,
+          "hits": [
+            {
+              "line": 121,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 2,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            },
+            {
+              "line": 145,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "123 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 123,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#080F16"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#26333F"
+            },
+            {
+              "line": 31,
+              "text": "#0E1620"
+            },
+            {
+              "line": 31,
+              "text": "#26333F"
+            }
+          ],
+          "count": 123
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C05.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 2,
+          "hits": [
+            {
+              "line": 69,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 88,
+              "text": "border-left: 3px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "88 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 88,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#080F16"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#26333F"
+            },
+            {
+              "line": 31,
+              "text": "#0E1620"
+            },
+            {
+              "line": 31,
+              "text": "#26333F"
+            }
+          ],
+          "count": 88
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C06.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 2,
+          "hits": [
+            {
+              "line": 58,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 109,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "109 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 109,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#080F16"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 18,
+              "text": "#080F16"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 22,
+              "text": "#131C26"
+            },
+            {
+              "line": 22,
+              "text": "#26333F"
+            },
+            {
+              "line": 32,
+              "text": "#26333F"
+            },
+            {
+              "line": 32,
+              "text": "#0B1219"
+            }
+          ],
+          "count": 109
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\utility-supplement\\C07.html",
+      "findings": [
+        {
+          "id": "pure-bw",
+          "severity": "P2",
+          "label": "Pure #fff / #000 (untinted neutral)",
+          "fix": "soul",
+          "count": 9,
+          "hits": [
+            {
+              "line": 21,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 25,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 37,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 72,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 87,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 93,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 118,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 289,
+              "text": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "96 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 96,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#F2F5F7"
+            },
+            {
+              "line": 9,
+              "text": "#15202A"
+            },
+            {
+              "line": 18,
+              "text": "#E9EEF2"
+            },
+            {
+              "line": 18,
+              "text": "#D9E1E7"
+            },
+            {
+              "line": 21,
+              "text": "#FFFFFF"
+            },
+            {
+              "line": 21,
+              "text": "#B9C6D0"
+            },
+            {
+              "line": 21,
+              "text": "#0E85A8"
+            },
+            {
+              "line": 25,
+              "text": "#FFFFFF"
+            }
+          ],
+          "count": 96
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D01.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 2,
+          "hits": [
+            {
+              "line": 80,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 372,
+              "text": "border-left: 2px solid #6E8091"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "84 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 84,
+          "hits": [
+            {
+              "line": 11,
+              "text": "#0B1219"
+            },
+            {
+              "line": 12,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 25,
+              "text": "#080F16"
+            },
+            {
+              "line": 26,
+              "text": "#26333F"
+            },
+            {
+              "line": 32,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 37,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 38,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 55,
+              "text": "#0E1620"
+            }
+          ],
+          "count": 84
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D02.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 5,
+          "hits": [
+            {
+              "line": 77,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 206,
+              "text": "border-left: 2px solid #FF6B6B"
+            },
+            {
+              "line": 207,
+              "text": "border-left: 2px solid #F2C744"
+            },
+            {
+              "line": 208,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 209,
+              "text": "border-left: 2px solid #6E8091"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "95 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 95,
+          "hits": [
+            {
+              "line": 11,
+              "text": "#0B1219"
+            },
+            {
+              "line": 12,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 25,
+              "text": "#080F16"
+            },
+            {
+              "line": 26,
+              "text": "#26333F"
+            },
+            {
+              "line": 32,
+              "text": "#9FB0BF"
+            },
+            {
+              "line": 36,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 37,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 53,
+              "text": "#0E1620"
+            }
+          ],
+          "count": 95
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D03.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 3,
+          "hits": [
+            {
+              "line": 77,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 99,
+              "text": "border-left: 2px solid #35C2E8"
+            },
+            {
+              "line": 316,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 2,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            },
+            {
+              "line": 114,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "113 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 113,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 12,
+              "text": "#26333F"
+            },
+            {
+              "line": 18,
+              "text": "#0E1620"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            }
+          ],
+          "count": 113
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D04.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 1,
+          "hits": [
+            {
+              "line": 64,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "179 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 179,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 12,
+              "text": "#26333F"
+            },
+            {
+              "line": 18,
+              "text": "#0E1620"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            }
+          ],
+          "count": 179
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D05.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 1,
+          "hits": [
+            {
+              "line": 76,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "112 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 112,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 12,
+              "text": "#26333F"
+            },
+            {
+              "line": 18,
+              "text": "#0E1620"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            }
+          ],
+          "count": 112
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D06.html",
+      "findings": [
+        {
+          "id": "overflow-x-hidden",
+          "severity": "P1",
+          "label": "overflow-x:hidden at root on a page using position:sticky (use `clip`)",
+          "fix": "mobile-floor M1",
+          "count": 2,
+          "hits": [
+            {
+              "line": 7,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            },
+            {
+              "line": 105,
+              "text": "html/body overflow-x:hidden + sticky on page"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "110 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 110,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 12,
+              "text": "#26333F"
+            },
+            {
+              "line": 18,
+              "text": "#0E1620"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 22,
+              "text": "#35C2E8"
+            },
+            {
+              "line": 22,
+              "text": "#35C2E8"
+            }
+          ],
+          "count": 110
+        }
+      ]
+    },
+    {
+      "file": "D:\\Code\\IEC61850Simulator\\design\\supplements\\task12-20261130\\runtime-state-supplement\\D07.html",
+      "findings": [
+        {
+          "id": "side-stripe",
+          "severity": "P1",
+          "label": "Side-stripe border (border-left/right > 1px as colored accent)",
+          "fix": "redesign",
+          "count": 1,
+          "hits": [
+            {
+              "line": 105,
+              "text": "border-left: 2px solid #35C2E8"
+            }
+          ]
+        },
+        {
+          "id": "inline-color-literal",
+          "severity": "P2",
+          "label": "125 opaque colour literals outside :root (>30) — lift them into named tokens",
+          "fix": "soul",
+          "total": 125,
+          "hits": [
+            {
+              "line": 9,
+              "text": "#0B1219"
+            },
+            {
+              "line": 9,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 12,
+              "text": "#26333F"
+            },
+            {
+              "line": 18,
+              "text": "#0E1620"
+            },
+            {
+              "line": 18,
+              "text": "#26333F"
+            },
+            {
+              "line": 21,
+              "text": "#E6EDF2"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            },
+            {
+              "line": 22,
+              "text": "#FFB74A"
+            }
+          ],
+          "count": 125
+        }
+      ]
+    }
+  ],
+  "notCovered": [
+    "default-category aesthetic (the vibe, not just token names — beige+brass craft, AI purple-glow)",
+    "div-based fake screenshots / fake dashboards",
+    "identical / generic card grids (icon + title + text × N)",
+    "zero imagery on an image-implied brief (food / hotel / fashion / travel)",
+    "glassmorphism / AI-purple-glow used as decoration",
+    "layout-family repetition (§5) and whether the soul is actually distinct",
+    "whether the engine RENDERS real pixels (needs the Playwright runtime pass, not a grep)",
+    "mobile-floor M3/M4 — clickable text wrapping to two lines, long-word overflow at 320px (needs a rendered page at 320, not a grep)",
+    "HTML fragments constructed in JavaScript: URLs resolve against the consuming document, so verify them in the browser",
+    "root-relative asset paths (`/img/x.png`) — dead-ref only resolves file-relative ones; a broken `/…` link needs the real serving root"
+  ]
+}

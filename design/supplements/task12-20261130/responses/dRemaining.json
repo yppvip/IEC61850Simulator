@@ -1,0 +1,975 @@
+{
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Grid Cyan Industrial",
+                "styleGuidelines": "## Brand & Style\n\nThis design system is engineered for mission-critical industrial desktop environments, specifically IEC 61850 substation automation, SCL offline analysis, IED simulation, and high-density telemetry monitoring. The aesthetic is rooted in technical minimalism, tactile precision, and low-glare utility suited for control rooms and engineering stations.\n\nVisual complexity is tamed through structural hierarchy, deep dark-mode tonal layering, and strict information ergonomics:\n- **Low Glare & High Contrast:** Deep cyan-tinted charcoal backgrounds reduce optical fatigue during extended shifts while maintaining crisp legibility for telemetry text.\n- **Instrument Precision:** Hairline 1px borders, compact component heights, and monospaced alignment prioritize dense situational awareness over decorative whitespace.\n- **Functional Semantics:** Color is reserved strictly for operational state indicators (online, simulation, warnings, alarms) and subtle, non-intrusive focus selections.\n\n## Layout & Spacing\n\nThe layout is structured around an ultra-dense 4px spacing scale designed specifically for desktop multi-window, multi-dock control panels.\n\n### Structural Shell Architecture\n- **Global Icon Rail:** Fixed 48px width anchored to the extreme left for primary system navigation.\n- **Module Context Bar:** Fixed 40px height housing breadcrumbs, lens chips, global status summary, and filter inputs.\n- **Left Navigator Dock:** Default 280px width, resizable, collapsible. Houses SCL object trees and logical node hierarchies.\n- **Center Canvas:** Fluid space dynamically flexing to host observation desks, wiring schematics, or grid tables.\n- **Right Inspector Dock:** Default 360px width, collapsible. Displays selected node attributes, MMS properties, and runtime telemetry.\n- **Status Bar:** Fixed 24px height running along the bottom edge, displaying protocol connectivity, simulation clocks, and engine throughput.\n\n### Internal Spacing Rhythm\n- **Panel Padding:** Uniform 8px (`space-sm`) internal padding.\n- **Gaps & Dividers:** 4px (`space-xs`) between control components; 1px structural hairline dividers separating splitters and docked panes.\n\n## Elevation & Depth\n\nThis system avoids soft ambient drop shadows and skeuomorphic blurs to prevent optical fuzziness and monitor bloom in dim environments. Visual hierarchy is achieved exclusively through **1px border outlines** and **surface tonal stepping**.\n\n### Depth Layers\n- **Level 0 (Canvas Base):** `#0B1219` — the bedrock container on which docks rest.\n- **Level 1 (Dock Panels & Sidebars):** `#131C26` bounded by a 1px solid border of `#26333F`.\n- **Level 2 (Active Toolbars, Inputs, & Floating Overlays):** `#1A2530` enclosed with 1px `#35485A`.\n- **Level -1 (Recessed Viewports & Data Tables):** `#0E1620` surrounded by `#26333F` to create visual containment for dense data streams.\n\n### Focus & Hover Signaling\n- **Focus Rings:** Crisp 2px outline in `accent-primary` (`#35C2E8`) with `outline-offset: -1px` or `1px`.\n- **Interactive Depth:** No vertical translations (`translate-y`). State transitions rely solely on border-color shifts from `border-subtle` to `border-strong` and background color shifts to `surface-raised`.\n\n## Components\n\n### Buttons & Toolbars\n- **Ghost Toolbar Buttons:** Height 28px. Transparent background with 4px corner radius. Text/icon rendered in `text-secondary`. On hover, background shifts to `surface-raised` and icon to `text-primary`. Active state uses 12% accent fill with a 1px border in `accent-primary`.\n- **Segmented Control:** 28px tall enclosure on `surface-sunken` with a 1px `border-subtle`. Active segment takes `surface-raised` with `text-primary` and a subtle 1px border.\n\n### Status Indicators & Source Badges\n- **Status Pill:** 18px height containing a 6px solid circular dot (`data-live`, `data-sim`, `data-alarm`, etc.) paired with a 10px uppercase label (`label-xs-caps`) in `text-secondary`.\n- **Source Badges:** 16px height monospace tags (`code-badge`) with 2px corner radius and 4px horizontal padding:\n  - `LIVE`: Background `rgba(63, 217, 164, 0.15)`, text `#3FD9A4`.\n  - `SIM`: Background `rgba(255, 183, 74, 0.15)`, text `#FFB74A`.\n  - `FILE`: Background `rgba(122, 162, 255, 0.15)`, text `#7AA2FF`.\n  - `DERIVED`: Background `rgba(110, 128, 145, 0.20)`, text `#9FB0BF`.\n\n### Data Tables & Tree Grids\n- **Header:** Sticky top, 24px height, background `surface-panel`, text `text-muted` in `label-xs-caps`, bottom border 1px `border-subtle`.\n- **Rows:** Strict 26px height. Hover state triggers `#1A2530`. Selection state applies 12% `accent-primary` background and a 1px `accent-primary` border.\n- **Cells:** Vertical alignment centered, monospaced text for raw values and timestamps, aligned right for numeric data and left for MMS hierarchies.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** 28px height, background `surface-sunken`, border 1px `border-subtle`, font `JetBrains Mono` 11px. Focus ring 2px `accent-primary`.\n- **Checkboxes & Radios:** 14px × 14px squares (or circles) with 2px radius. Border 1px `border-strong`. Checked state applies `accent-primary` border and fill with an industrial square dot indicator.\n\n### Dock Headers\n- Fixed 28px height with `surface-panel` background and bottom border 1px `border-subtle`. Features a 6-dot drag handle grip, uppercase dock title (`label-xs-caps`), pin toggle, and close icon button.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "DARK",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#35c2e8",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "JETBRAINS_MONO",
+                  "labelFontFamily": "JetBrains Mono",
+                  "namedColors": {
+                    "accent-primary": "#35C2E8",
+                    "background": "#0d141b",
+                    "border-strong": "#35485A",
+                    "border-subtle": "#26333F",
+                    "data-alarm": "#FF6B6B",
+                    "data-info": "#7AA2FF",
+                    "data-live": "#3FD9A4",
+                    "data-offline": "#6E8091",
+                    "data-sim": "#FFB74A",
+                    "data-warning": "#F2C744",
+                    "error": "#ffb4ab",
+                    "error_container": "#93000a",
+                    "inverse_on_surface": "#2a3139",
+                    "inverse_primary": "#00677e",
+                    "inverse_surface": "#dce3ed",
+                    "on_background": "#dce3ed",
+                    "on_error": "#690005",
+                    "on_error_container": "#ffdad6",
+                    "on_primary": "#003543",
+                    "on_primary_container": "#004c5e",
+                    "on_primary_fixed": "#001f28",
+                    "on_primary_fixed_variant": "#004e60",
+                    "on_secondary": "#28313c",
+                    "on_secondary_container": "#b0b9c7",
+                    "on_secondary_fixed": "#131c26",
+                    "on_secondary_fixed_variant": "#3f4853",
+                    "on_surface": "#dce3ed",
+                    "on_surface_variant": "#bcc8ce",
+                    "on_tertiary": "#003827",
+                    "on_tertiary_container": "#005039",
+                    "on_tertiary_fixed": "#002115",
+                    "on_tertiary_fixed_variant": "#00513a",
+                    "outline": "#869398",
+                    "outline_variant": "#3d494d",
+                    "primary": "#71dcff",
+                    "primary_container": "#35c2e8",
+                    "primary_fixed": "#b5ebff",
+                    "primary_fixed_dim": "#51d6fc",
+                    "secondary": "#bec7d5",
+                    "secondary_container": "#414a55",
+                    "secondary_fixed": "#dae3f1",
+                    "secondary_fixed_dim": "#bec7d5",
+                    "surface": "#0d141b",
+                    "surface-base": "#0B1219",
+                    "surface-panel": "#131C26",
+                    "surface-raised": "#1A2530",
+                    "surface-sunken": "#0E1620",
+                    "surface_bright": "#333a42",
+                    "surface_container": "#192028",
+                    "surface_container_high": "#242b32",
+                    "surface_container_highest": "#2e353d",
+                    "surface_container_low": "#151c23",
+                    "surface_container_lowest": "#080f16",
+                    "surface_dim": "#0d141b",
+                    "surface_tint": "#51d6fc",
+                    "surface_variant": "#2e353d",
+                    "tertiary": "#52e8b1",
+                    "tertiary_container": "#29cb97",
+                    "tertiary_fixed": "#69fcc4",
+                    "tertiary_fixed_dim": "#46dea9",
+                    "text-muted": "#6E8091",
+                    "text-primary": "#E6EDF2",
+                    "text-secondary": "#9FB0BF"
+                  },
+                  "overrideNeutralColor": "#0b1219",
+                  "overridePrimaryColor": "#35c2e8",
+                  "overrideSecondaryColor": "#131c26",
+                  "overrideTertiaryColor": "#3fd9a4",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "0.25rem",
+                    "margin": "0.5rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.25rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "lineHeight": "18px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-badge": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.04em",
+                      "lineHeight": "12px"
+                    },
+                    "code-md": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-sm": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "11px",
+                      "fontWeight": "400",
+                      "lineHeight": "14px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "16px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "14px",
+                      "fontWeight": "600",
+                      "lineHeight": "20px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "11px",
+                      "fontWeight": "500",
+                      "lineHeight": "14px"
+                    },
+                    "label-xs-caps": {
+                      "fontFamily": "Inter",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.06em",
+                      "lineHeight": "12px"
+                    },
+                    "title-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "600",
+                      "lineHeight": "18px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/76368c4c13d645288cd50158ee5d4c63",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/ef0a6e56c24049958a03c3c1d8842eb5:download",
+              "mimeType": "text/html",
+              "name": "projects/10048283270440008970/files/ef0a6e56c24049958a03c3c1d8842eb5"
+            },
+            "id": "51d1bd9fa7d64c158d78c3e6179ce222",
+            "name": "projects/10048283270440008970/screens/51d1bd9fa7d64c158d78c3e6179ce222",
+            "prompt": "D03 监控状态板 · 1600×1000：DEMO监控流、显示冻结、断开STALE旧值保持、右键加入观测台交互链、环形缓冲与写阻断",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/db14df3642024255af644c34cbe5ef61:download",
+              "name": "projects/10048283270440008970/files/db14df3642024255af644c34cbe5ef61"
+            },
+            "theme": {},
+            "title": "D03 监控状态板 · 1600×1000",
+            "width": "3200"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Grid Cyan Industrial",
+                "styleGuidelines": "## Brand & Style\n\nThis design system is engineered for mission-critical industrial desktop environments, specifically IEC 61850 substation automation, SCL offline analysis, IED simulation, and high-density telemetry monitoring. The aesthetic is rooted in technical minimalism, tactile precision, and low-glare utility suited for control rooms and engineering stations.\n\nVisual complexity is tamed through structural hierarchy, deep dark-mode tonal layering, and strict information ergonomics:\n- **Low Glare & High Contrast:** Deep cyan-tinted charcoal backgrounds reduce optical fatigue during extended shifts while maintaining crisp legibility for telemetry text.\n- **Instrument Precision:** Hairline 1px borders, compact component heights, and monospaced alignment prioritize dense situational awareness over decorative whitespace.\n- **Functional Semantics:** Color is reserved strictly for operational state indicators (online, simulation, warnings, alarms) and subtle, non-intrusive focus selections.\n\n## Layout & Spacing\n\nThe layout is structured around an ultra-dense 4px spacing scale designed specifically for desktop multi-window, multi-dock control panels.\n\n### Structural Shell Architecture\n- **Global Icon Rail:** Fixed 48px width anchored to the extreme left for primary system navigation.\n- **Module Context Bar:** Fixed 40px height housing breadcrumbs, lens chips, global status summary, and filter inputs.\n- **Left Navigator Dock:** Default 280px width, resizable, collapsible. Houses SCL object trees and logical node hierarchies.\n- **Center Canvas:** Fluid space dynamically flexing to host observation desks, wiring schematics, or grid tables.\n- **Right Inspector Dock:** Default 360px width, collapsible. Displays selected node attributes, MMS properties, and runtime telemetry.\n- **Status Bar:** Fixed 24px height running along the bottom edge, displaying protocol connectivity, simulation clocks, and engine throughput.\n\n### Internal Spacing Rhythm\n- **Panel Padding:** Uniform 8px (`space-sm`) internal padding.\n- **Gaps & Dividers:** 4px (`space-xs`) between control components; 1px structural hairline dividers separating splitters and docked panes.\n\n## Elevation & Depth\n\nThis system avoids soft ambient drop shadows and skeuomorphic blurs to prevent optical fuzziness and monitor bloom in dim environments. Visual hierarchy is achieved exclusively through **1px border outlines** and **surface tonal stepping**.\n\n### Depth Layers\n- **Level 0 (Canvas Base):** `#0B1219` — the bedrock container on which docks rest.\n- **Level 1 (Dock Panels & Sidebars):** `#131C26` bounded by a 1px solid border of `#26333F`.\n- **Level 2 (Active Toolbars, Inputs, & Floating Overlays):** `#1A2530` enclosed with 1px `#35485A`.\n- **Level -1 (Recessed Viewports & Data Tables):** `#0E1620` surrounded by `#26333F` to create visual containment for dense data streams.\n\n### Focus & Hover Signaling\n- **Focus Rings:** Crisp 2px outline in `accent-primary` (`#35C2E8`) with `outline-offset: -1px` or `1px`.\n- **Interactive Depth:** No vertical translations (`translate-y`). State transitions rely solely on border-color shifts from `border-subtle` to `border-strong` and background color shifts to `surface-raised`.\n\n## Components\n\n### Buttons & Toolbars\n- **Ghost Toolbar Buttons:** Height 28px. Transparent background with 4px corner radius. Text/icon rendered in `text-secondary`. On hover, background shifts to `surface-raised` and icon to `text-primary`. Active state uses 12% accent fill with a 1px border in `accent-primary`.\n- **Segmented Control:** 28px tall enclosure on `surface-sunken` with a 1px `border-subtle`. Active segment takes `surface-raised` with `text-primary` and a subtle 1px border.\n\n### Status Indicators & Source Badges\n- **Status Pill:** 18px height containing a 6px solid circular dot (`data-live`, `data-sim`, `data-alarm`, etc.) paired with a 10px uppercase label (`label-xs-caps`) in `text-secondary`.\n- **Source Badges:** 16px height monospace tags (`code-badge`) with 2px corner radius and 4px horizontal padding:\n  - `LIVE`: Background `rgba(63, 217, 164, 0.15)`, text `#3FD9A4`.\n  - `SIM`: Background `rgba(255, 183, 74, 0.15)`, text `#FFB74A`.\n  - `FILE`: Background `rgba(122, 162, 255, 0.15)`, text `#7AA2FF`.\n  - `DERIVED`: Background `rgba(110, 128, 145, 0.20)`, text `#9FB0BF`.\n\n### Data Tables & Tree Grids\n- **Header:** Sticky top, 24px height, background `surface-panel`, text `text-muted` in `label-xs-caps`, bottom border 1px `border-subtle`.\n- **Rows:** Strict 26px height. Hover state triggers `#1A2530`. Selection state applies 12% `accent-primary` background and a 1px `accent-primary` border.\n- **Cells:** Vertical alignment centered, monospaced text for raw values and timestamps, aligned right for numeric data and left for MMS hierarchies.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** 28px height, background `surface-sunken`, border 1px `border-subtle`, font `JetBrains Mono` 11px. Focus ring 2px `accent-primary`.\n- **Checkboxes & Radios:** 14px × 14px squares (or circles) with 2px radius. Border 1px `border-strong`. Checked state applies `accent-primary` border and fill with an industrial square dot indicator.\n\n### Dock Headers\n- Fixed 28px height with `surface-panel` background and bottom border 1px `border-subtle`. Features a 6-dot drag handle grip, uppercase dock title (`label-xs-caps`), pin toggle, and close icon button.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "DARK",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#35c2e8",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "JETBRAINS_MONO",
+                  "labelFontFamily": "JetBrains Mono",
+                  "namedColors": {
+                    "accent-primary": "#35C2E8",
+                    "background": "#0d141b",
+                    "border-strong": "#35485A",
+                    "border-subtle": "#26333F",
+                    "data-alarm": "#FF6B6B",
+                    "data-info": "#7AA2FF",
+                    "data-live": "#3FD9A4",
+                    "data-offline": "#6E8091",
+                    "data-sim": "#FFB74A",
+                    "data-warning": "#F2C744",
+                    "error": "#ffb4ab",
+                    "error_container": "#93000a",
+                    "inverse_on_surface": "#2a3139",
+                    "inverse_primary": "#00677e",
+                    "inverse_surface": "#dce3ed",
+                    "on_background": "#dce3ed",
+                    "on_error": "#690005",
+                    "on_error_container": "#ffdad6",
+                    "on_primary": "#003543",
+                    "on_primary_container": "#004c5e",
+                    "on_primary_fixed": "#001f28",
+                    "on_primary_fixed_variant": "#004e60",
+                    "on_secondary": "#28313c",
+                    "on_secondary_container": "#b0b9c7",
+                    "on_secondary_fixed": "#131c26",
+                    "on_secondary_fixed_variant": "#3f4853",
+                    "on_surface": "#dce3ed",
+                    "on_surface_variant": "#bcc8ce",
+                    "on_tertiary": "#003827",
+                    "on_tertiary_container": "#005039",
+                    "on_tertiary_fixed": "#002115",
+                    "on_tertiary_fixed_variant": "#00513a",
+                    "outline": "#869398",
+                    "outline_variant": "#3d494d",
+                    "primary": "#71dcff",
+                    "primary_container": "#35c2e8",
+                    "primary_fixed": "#b5ebff",
+                    "primary_fixed_dim": "#51d6fc",
+                    "secondary": "#bec7d5",
+                    "secondary_container": "#414a55",
+                    "secondary_fixed": "#dae3f1",
+                    "secondary_fixed_dim": "#bec7d5",
+                    "surface": "#0d141b",
+                    "surface-base": "#0B1219",
+                    "surface-panel": "#131C26",
+                    "surface-raised": "#1A2530",
+                    "surface-sunken": "#0E1620",
+                    "surface_bright": "#333a42",
+                    "surface_container": "#192028",
+                    "surface_container_high": "#242b32",
+                    "surface_container_highest": "#2e353d",
+                    "surface_container_low": "#151c23",
+                    "surface_container_lowest": "#080f16",
+                    "surface_dim": "#0d141b",
+                    "surface_tint": "#51d6fc",
+                    "surface_variant": "#2e353d",
+                    "tertiary": "#52e8b1",
+                    "tertiary_container": "#29cb97",
+                    "tertiary_fixed": "#69fcc4",
+                    "tertiary_fixed_dim": "#46dea9",
+                    "text-muted": "#6E8091",
+                    "text-primary": "#E6EDF2",
+                    "text-secondary": "#9FB0BF"
+                  },
+                  "overrideNeutralColor": "#0b1219",
+                  "overridePrimaryColor": "#35c2e8",
+                  "overrideSecondaryColor": "#131c26",
+                  "overrideTertiaryColor": "#3fd9a4",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "0.25rem",
+                    "margin": "0.5rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.25rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "lineHeight": "18px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-badge": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.04em",
+                      "lineHeight": "12px"
+                    },
+                    "code-md": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-sm": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "11px",
+                      "fontWeight": "400",
+                      "lineHeight": "14px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "16px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "14px",
+                      "fontWeight": "600",
+                      "lineHeight": "20px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "11px",
+                      "fontWeight": "500",
+                      "lineHeight": "14px"
+                    },
+                    "label-xs-caps": {
+                      "fontFamily": "Inter",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.06em",
+                      "lineHeight": "12px"
+                    },
+                    "title-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "600",
+                      "lineHeight": "18px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/76368c4c13d645288cd50158ee5d4c63",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/51e59cf2f79d470fa5b7f240ce9a96c5:download",
+              "mimeType": "text/html",
+              "name": "projects/10048283270440008970/files/51e59cf2f79d470fa5b7f240ce9a96c5"
+            },
+            "id": "ea183003078d467e9024c38756db0e02",
+            "name": "projects/10048283270440008970/screens/ea183003078d467e9024c38756db0e02",
+            "prompt": "D04 观测台全功能工作台 · 1600×1000：QMdiArea、变量库280px、检视器360px、4种MDI子卡片（数值/趋势/状态组/表格组）、双源与改写资格标记",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/42932fc1425d43d1a72bd53807bfe368:download",
+              "name": "projects/10048283270440008970/files/42932fc1425d43d1a72bd53807bfe368"
+            },
+            "theme": {},
+            "title": "D04 观测台全功能工作台 · 1600×1000",
+            "width": "3200"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Grid Cyan Industrial",
+                "styleGuidelines": "## Brand & Style\n\nThis design system is engineered for mission-critical industrial desktop environments, specifically IEC 61850 substation automation, SCL offline analysis, IED simulation, and high-density telemetry monitoring. The aesthetic is rooted in technical minimalism, tactile precision, and low-glare utility suited for control rooms and engineering stations.\n\nVisual complexity is tamed through structural hierarchy, deep dark-mode tonal layering, and strict information ergonomics:\n- **Low Glare & High Contrast:** Deep cyan-tinted charcoal backgrounds reduce optical fatigue during extended shifts while maintaining crisp legibility for telemetry text.\n- **Instrument Precision:** Hairline 1px borders, compact component heights, and monospaced alignment prioritize dense situational awareness over decorative whitespace.\n- **Functional Semantics:** Color is reserved strictly for operational state indicators (online, simulation, warnings, alarms) and subtle, non-intrusive focus selections.\n\n## Layout & Spacing\n\nThe layout is structured around an ultra-dense 4px spacing scale designed specifically for desktop multi-window, multi-dock control panels.\n\n### Structural Shell Architecture\n- **Global Icon Rail:** Fixed 48px width anchored to the extreme left for primary system navigation.\n- **Module Context Bar:** Fixed 40px height housing breadcrumbs, lens chips, global status summary, and filter inputs.\n- **Left Navigator Dock:** Default 280px width, resizable, collapsible. Houses SCL object trees and logical node hierarchies.\n- **Center Canvas:** Fluid space dynamically flexing to host observation desks, wiring schematics, or grid tables.\n- **Right Inspector Dock:** Default 360px width, collapsible. Displays selected node attributes, MMS properties, and runtime telemetry.\n- **Status Bar:** Fixed 24px height running along the bottom edge, displaying protocol connectivity, simulation clocks, and engine throughput.\n\n### Internal Spacing Rhythm\n- **Panel Padding:** Uniform 8px (`space-sm`) internal padding.\n- **Gaps & Dividers:** 4px (`space-xs`) between control components; 1px structural hairline dividers separating splitters and docked panes.\n\n## Elevation & Depth\n\nThis system avoids soft ambient drop shadows and skeuomorphic blurs to prevent optical fuzziness and monitor bloom in dim environments. Visual hierarchy is achieved exclusively through **1px border outlines** and **surface tonal stepping**.\n\n### Depth Layers\n- **Level 0 (Canvas Base):** `#0B1219` — the bedrock container on which docks rest.\n- **Level 1 (Dock Panels & Sidebars):** `#131C26` bounded by a 1px solid border of `#26333F`.\n- **Level 2 (Active Toolbars, Inputs, & Floating Overlays):** `#1A2530` enclosed with 1px `#35485A`.\n- **Level -1 (Recessed Viewports & Data Tables):** `#0E1620` surrounded by `#26333F` to create visual containment for dense data streams.\n\n### Focus & Hover Signaling\n- **Focus Rings:** Crisp 2px outline in `accent-primary` (`#35C2E8`) with `outline-offset: -1px` or `1px`.\n- **Interactive Depth:** No vertical translations (`translate-y`). State transitions rely solely on border-color shifts from `border-subtle` to `border-strong` and background color shifts to `surface-raised`.\n\n## Components\n\n### Buttons & Toolbars\n- **Ghost Toolbar Buttons:** Height 28px. Transparent background with 4px corner radius. Text/icon rendered in `text-secondary`. On hover, background shifts to `surface-raised` and icon to `text-primary`. Active state uses 12% accent fill with a 1px border in `accent-primary`.\n- **Segmented Control:** 28px tall enclosure on `surface-sunken` with a 1px `border-subtle`. Active segment takes `surface-raised` with `text-primary` and a subtle 1px border.\n\n### Status Indicators & Source Badges\n- **Status Pill:** 18px height containing a 6px solid circular dot (`data-live`, `data-sim`, `data-alarm`, etc.) paired with a 10px uppercase label (`label-xs-caps`) in `text-secondary`.\n- **Source Badges:** 16px height monospace tags (`code-badge`) with 2px corner radius and 4px horizontal padding:\n  - `LIVE`: Background `rgba(63, 217, 164, 0.15)`, text `#3FD9A4`.\n  - `SIM`: Background `rgba(255, 183, 74, 0.15)`, text `#FFB74A`.\n  - `FILE`: Background `rgba(122, 162, 255, 0.15)`, text `#7AA2FF`.\n  - `DERIVED`: Background `rgba(110, 128, 145, 0.20)`, text `#9FB0BF`.\n\n### Data Tables & Tree Grids\n- **Header:** Sticky top, 24px height, background `surface-panel`, text `text-muted` in `label-xs-caps`, bottom border 1px `border-subtle`.\n- **Rows:** Strict 26px height. Hover state triggers `#1A2530`. Selection state applies 12% `accent-primary` background and a 1px `accent-primary` border.\n- **Cells:** Vertical alignment centered, monospaced text for raw values and timestamps, aligned right for numeric data and left for MMS hierarchies.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** 28px height, background `surface-sunken`, border 1px `border-subtle`, font `JetBrains Mono` 11px. Focus ring 2px `accent-primary`.\n- **Checkboxes & Radios:** 14px × 14px squares (or circles) with 2px radius. Border 1px `border-strong`. Checked state applies `accent-primary` border and fill with an industrial square dot indicator.\n\n### Dock Headers\n- Fixed 28px height with `surface-panel` background and bottom border 1px `border-subtle`. Features a 6-dot drag handle grip, uppercase dock title (`label-xs-caps`), pin toggle, and close icon button.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "DARK",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#35c2e8",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "JETBRAINS_MONO",
+                  "labelFontFamily": "JetBrains Mono",
+                  "namedColors": {
+                    "accent-primary": "#35C2E8",
+                    "background": "#0d141b",
+                    "border-strong": "#35485A",
+                    "border-subtle": "#26333F",
+                    "data-alarm": "#FF6B6B",
+                    "data-info": "#7AA2FF",
+                    "data-live": "#3FD9A4",
+                    "data-offline": "#6E8091",
+                    "data-sim": "#FFB74A",
+                    "data-warning": "#F2C744",
+                    "error": "#ffb4ab",
+                    "error_container": "#93000a",
+                    "inverse_on_surface": "#2a3139",
+                    "inverse_primary": "#00677e",
+                    "inverse_surface": "#dce3ed",
+                    "on_background": "#dce3ed",
+                    "on_error": "#690005",
+                    "on_error_container": "#ffdad6",
+                    "on_primary": "#003543",
+                    "on_primary_container": "#004c5e",
+                    "on_primary_fixed": "#001f28",
+                    "on_primary_fixed_variant": "#004e60",
+                    "on_secondary": "#28313c",
+                    "on_secondary_container": "#b0b9c7",
+                    "on_secondary_fixed": "#131c26",
+                    "on_secondary_fixed_variant": "#3f4853",
+                    "on_surface": "#dce3ed",
+                    "on_surface_variant": "#bcc8ce",
+                    "on_tertiary": "#003827",
+                    "on_tertiary_container": "#005039",
+                    "on_tertiary_fixed": "#002115",
+                    "on_tertiary_fixed_variant": "#00513a",
+                    "outline": "#869398",
+                    "outline_variant": "#3d494d",
+                    "primary": "#71dcff",
+                    "primary_container": "#35c2e8",
+                    "primary_fixed": "#b5ebff",
+                    "primary_fixed_dim": "#51d6fc",
+                    "secondary": "#bec7d5",
+                    "secondary_container": "#414a55",
+                    "secondary_fixed": "#dae3f1",
+                    "secondary_fixed_dim": "#bec7d5",
+                    "surface": "#0d141b",
+                    "surface-base": "#0B1219",
+                    "surface-panel": "#131C26",
+                    "surface-raised": "#1A2530",
+                    "surface-sunken": "#0E1620",
+                    "surface_bright": "#333a42",
+                    "surface_container": "#192028",
+                    "surface_container_high": "#242b32",
+                    "surface_container_highest": "#2e353d",
+                    "surface_container_low": "#151c23",
+                    "surface_container_lowest": "#080f16",
+                    "surface_dim": "#0d141b",
+                    "surface_tint": "#51d6fc",
+                    "surface_variant": "#2e353d",
+                    "tertiary": "#52e8b1",
+                    "tertiary_container": "#29cb97",
+                    "tertiary_fixed": "#69fcc4",
+                    "tertiary_fixed_dim": "#46dea9",
+                    "text-muted": "#6E8091",
+                    "text-primary": "#E6EDF2",
+                    "text-secondary": "#9FB0BF"
+                  },
+                  "overrideNeutralColor": "#0b1219",
+                  "overridePrimaryColor": "#35c2e8",
+                  "overrideSecondaryColor": "#131c26",
+                  "overrideTertiaryColor": "#3fd9a4",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "0.25rem",
+                    "margin": "0.5rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.25rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "lineHeight": "18px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-badge": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.04em",
+                      "lineHeight": "12px"
+                    },
+                    "code-md": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-sm": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "11px",
+                      "fontWeight": "400",
+                      "lineHeight": "14px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "16px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "14px",
+                      "fontWeight": "600",
+                      "lineHeight": "20px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "11px",
+                      "fontWeight": "500",
+                      "lineHeight": "14px"
+                    },
+                    "label-xs-caps": {
+                      "fontFamily": "Inter",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.06em",
+                      "lineHeight": "12px"
+                    },
+                    "title-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "600",
+                      "lineHeight": "18px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/76368c4c13d645288cd50158ee5d4c63",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/f7c14ab5272e46a8b0938b5781e4bdae:download",
+              "mimeType": "text/html",
+              "name": "projects/10048283270440008970/files/f7c14ab5272e46a8b0938b5781e4bdae"
+            },
+            "id": "0b1463bf0952477cb1b85af2331d3602",
+            "name": "projects/10048283270440008970/screens/0b1463bf0952477cb1b85af2331d3602",
+            "prompt": "D05 观测台异常状态板 · 1600×1000：源移除、指纹变化重绑、游标无采样、双源权限分裂、场景保存失败重试、重开安全STOPPED态",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/acd3ec2710b347fca431594b865397da:download",
+              "name": "projects/10048283270440008970/files/acd3ec2710b347fca431594b865397da"
+            },
+            "theme": {},
+            "title": "D05 观测台异常与容错状态板 · 1600×1000",
+            "width": "3200"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Grid Cyan Industrial",
+                "styleGuidelines": "## Brand & Style\n\nThis design system is engineered for mission-critical industrial desktop environments, specifically IEC 61850 substation automation, SCL offline analysis, IED simulation, and high-density telemetry monitoring. The aesthetic is rooted in technical minimalism, tactile precision, and low-glare utility suited for control rooms and engineering stations.\n\nVisual complexity is tamed through structural hierarchy, deep dark-mode tonal layering, and strict information ergonomics:\n- **Low Glare & High Contrast:** Deep cyan-tinted charcoal backgrounds reduce optical fatigue during extended shifts while maintaining crisp legibility for telemetry text.\n- **Instrument Precision:** Hairline 1px borders, compact component heights, and monospaced alignment prioritize dense situational awareness over decorative whitespace.\n- **Functional Semantics:** Color is reserved strictly for operational state indicators (online, simulation, warnings, alarms) and subtle, non-intrusive focus selections.\n\n## Layout & Spacing\n\nThe layout is structured around an ultra-dense 4px spacing scale designed specifically for desktop multi-window, multi-dock control panels.\n\n### Structural Shell Architecture\n- **Global Icon Rail:** Fixed 48px width anchored to the extreme left for primary system navigation.\n- **Module Context Bar:** Fixed 40px height housing breadcrumbs, lens chips, global status summary, and filter inputs.\n- **Left Navigator Dock:** Default 280px width, resizable, collapsible. Houses SCL object trees and logical node hierarchies.\n- **Center Canvas:** Fluid space dynamically flexing to host observation desks, wiring schematics, or grid tables.\n- **Right Inspector Dock:** Default 360px width, collapsible. Displays selected node attributes, MMS properties, and runtime telemetry.\n- **Status Bar:** Fixed 24px height running along the bottom edge, displaying protocol connectivity, simulation clocks, and engine throughput.\n\n### Internal Spacing Rhythm\n- **Panel Padding:** Uniform 8px (`space-sm`) internal padding.\n- **Gaps & Dividers:** 4px (`space-xs`) between control components; 1px structural hairline dividers separating splitters and docked panes.\n\n## Elevation & Depth\n\nThis system avoids soft ambient drop shadows and skeuomorphic blurs to prevent optical fuzziness and monitor bloom in dim environments. Visual hierarchy is achieved exclusively through **1px border outlines** and **surface tonal stepping**.\n\n### Depth Layers\n- **Level 0 (Canvas Base):** `#0B1219` — the bedrock container on which docks rest.\n- **Level 1 (Dock Panels & Sidebars):** `#131C26` bounded by a 1px solid border of `#26333F`.\n- **Level 2 (Active Toolbars, Inputs, & Floating Overlays):** `#1A2530` enclosed with 1px `#35485A`.\n- **Level -1 (Recessed Viewports & Data Tables):** `#0E1620` surrounded by `#26333F` to create visual containment for dense data streams.\n\n### Focus & Hover Signaling\n- **Focus Rings:** Crisp 2px outline in `accent-primary` (`#35C2E8`) with `outline-offset: -1px` or `1px`.\n- **Interactive Depth:** No vertical translations (`translate-y`). State transitions rely solely on border-color shifts from `border-subtle` to `border-strong` and background color shifts to `surface-raised`.\n\n## Components\n\n### Buttons & Toolbars\n- **Ghost Toolbar Buttons:** Height 28px. Transparent background with 4px corner radius. Text/icon rendered in `text-secondary`. On hover, background shifts to `surface-raised` and icon to `text-primary`. Active state uses 12% accent fill with a 1px border in `accent-primary`.\n- **Segmented Control:** 28px tall enclosure on `surface-sunken` with a 1px `border-subtle`. Active segment takes `surface-raised` with `text-primary` and a subtle 1px border.\n\n### Status Indicators & Source Badges\n- **Status Pill:** 18px height containing a 6px solid circular dot (`data-live`, `data-sim`, `data-alarm`, etc.) paired with a 10px uppercase label (`label-xs-caps`) in `text-secondary`.\n- **Source Badges:** 16px height monospace tags (`code-badge`) with 2px corner radius and 4px horizontal padding:\n  - `LIVE`: Background `rgba(63, 217, 164, 0.15)`, text `#3FD9A4`.\n  - `SIM`: Background `rgba(255, 183, 74, 0.15)`, text `#FFB74A`.\n  - `FILE`: Background `rgba(122, 162, 255, 0.15)`, text `#7AA2FF`.\n  - `DERIVED`: Background `rgba(110, 128, 145, 0.20)`, text `#9FB0BF`.\n\n### Data Tables & Tree Grids\n- **Header:** Sticky top, 24px height, background `surface-panel`, text `text-muted` in `label-xs-caps`, bottom border 1px `border-subtle`.\n- **Rows:** Strict 26px height. Hover state triggers `#1A2530`. Selection state applies 12% `accent-primary` background and a 1px `accent-primary` border.\n- **Cells:** Vertical alignment centered, monospaced text for raw values and timestamps, aligned right for numeric data and left for MMS hierarchies.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** 28px height, background `surface-sunken`, border 1px `border-subtle`, font `JetBrains Mono` 11px. Focus ring 2px `accent-primary`.\n- **Checkboxes & Radios:** 14px × 14px squares (or circles) with 2px radius. Border 1px `border-strong`. Checked state applies `accent-primary` border and fill with an industrial square dot indicator.\n\n### Dock Headers\n- Fixed 28px height with `surface-panel` background and bottom border 1px `border-subtle`. Features a 6-dot drag handle grip, uppercase dock title (`label-xs-caps`), pin toggle, and close icon button.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "DARK",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#35c2e8",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "JETBRAINS_MONO",
+                  "labelFontFamily": "JetBrains Mono",
+                  "namedColors": {
+                    "accent-primary": "#35C2E8",
+                    "background": "#0d141b",
+                    "border-strong": "#35485A",
+                    "border-subtle": "#26333F",
+                    "data-alarm": "#FF6B6B",
+                    "data-info": "#7AA2FF",
+                    "data-live": "#3FD9A4",
+                    "data-offline": "#6E8091",
+                    "data-sim": "#FFB74A",
+                    "data-warning": "#F2C744",
+                    "error": "#ffb4ab",
+                    "error_container": "#93000a",
+                    "inverse_on_surface": "#2a3139",
+                    "inverse_primary": "#00677e",
+                    "inverse_surface": "#dce3ed",
+                    "on_background": "#dce3ed",
+                    "on_error": "#690005",
+                    "on_error_container": "#ffdad6",
+                    "on_primary": "#003543",
+                    "on_primary_container": "#004c5e",
+                    "on_primary_fixed": "#001f28",
+                    "on_primary_fixed_variant": "#004e60",
+                    "on_secondary": "#28313c",
+                    "on_secondary_container": "#b0b9c7",
+                    "on_secondary_fixed": "#131c26",
+                    "on_secondary_fixed_variant": "#3f4853",
+                    "on_surface": "#dce3ed",
+                    "on_surface_variant": "#bcc8ce",
+                    "on_tertiary": "#003827",
+                    "on_tertiary_container": "#005039",
+                    "on_tertiary_fixed": "#002115",
+                    "on_tertiary_fixed_variant": "#00513a",
+                    "outline": "#869398",
+                    "outline_variant": "#3d494d",
+                    "primary": "#71dcff",
+                    "primary_container": "#35c2e8",
+                    "primary_fixed": "#b5ebff",
+                    "primary_fixed_dim": "#51d6fc",
+                    "secondary": "#bec7d5",
+                    "secondary_container": "#414a55",
+                    "secondary_fixed": "#dae3f1",
+                    "secondary_fixed_dim": "#bec7d5",
+                    "surface": "#0d141b",
+                    "surface-base": "#0B1219",
+                    "surface-panel": "#131C26",
+                    "surface-raised": "#1A2530",
+                    "surface-sunken": "#0E1620",
+                    "surface_bright": "#333a42",
+                    "surface_container": "#192028",
+                    "surface_container_high": "#242b32",
+                    "surface_container_highest": "#2e353d",
+                    "surface_container_low": "#151c23",
+                    "surface_container_lowest": "#080f16",
+                    "surface_dim": "#0d141b",
+                    "surface_tint": "#51d6fc",
+                    "surface_variant": "#2e353d",
+                    "tertiary": "#52e8b1",
+                    "tertiary_container": "#29cb97",
+                    "tertiary_fixed": "#69fcc4",
+                    "tertiary_fixed_dim": "#46dea9",
+                    "text-muted": "#6E8091",
+                    "text-primary": "#E6EDF2",
+                    "text-secondary": "#9FB0BF"
+                  },
+                  "overrideNeutralColor": "#0b1219",
+                  "overridePrimaryColor": "#35c2e8",
+                  "overrideSecondaryColor": "#131c26",
+                  "overrideTertiaryColor": "#3fd9a4",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "0.25rem",
+                    "margin": "0.5rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.25rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "lineHeight": "18px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-badge": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.04em",
+                      "lineHeight": "12px"
+                    },
+                    "code-md": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-sm": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "11px",
+                      "fontWeight": "400",
+                      "lineHeight": "14px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "16px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "14px",
+                      "fontWeight": "600",
+                      "lineHeight": "20px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "11px",
+                      "fontWeight": "500",
+                      "lineHeight": "14px"
+                    },
+                    "label-xs-caps": {
+                      "fontFamily": "Inter",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.06em",
+                      "lineHeight": "12px"
+                    },
+                    "title-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "600",
+                      "lineHeight": "18px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/76368c4c13d645288cd50158ee5d4c63",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/f1c2ec69605143988bc40f126f543a60:download",
+              "mimeType": "text/html",
+              "name": "projects/10048283270440008970/files/f1c2ec69605143988bc40f126f543a60"
+            },
+            "id": "737fc5555e214b6da534b0a8dcad0e75",
+            "name": "projects/10048283270440008970/screens/737fc5555e214b6da534b0a8dcad0e75",
+            "prompt": "D06 跨模块状态词汇与信源规约对照表 · 1600×1000：14项关键系统状态中英双语、图形色彩、适用信源、设计释义与允许操作规约",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/f7c4b30bddbb440ea47c7c437e087b46:download",
+              "name": "projects/10048283270440008970/files/f7c4b30bddbb440ea47c7c437e087b46"
+            },
+            "theme": {},
+            "title": "D06 跨模块状态词汇与信源规约对照表 · 1600×1000",
+            "width": "3200"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Grid Cyan Industrial",
+                "styleGuidelines": "## Brand & Style\n\nThis design system is engineered for mission-critical industrial desktop environments, specifically IEC 61850 substation automation, SCL offline analysis, IED simulation, and high-density telemetry monitoring. The aesthetic is rooted in technical minimalism, tactile precision, and low-glare utility suited for control rooms and engineering stations.\n\nVisual complexity is tamed through structural hierarchy, deep dark-mode tonal layering, and strict information ergonomics:\n- **Low Glare & High Contrast:** Deep cyan-tinted charcoal backgrounds reduce optical fatigue during extended shifts while maintaining crisp legibility for telemetry text.\n- **Instrument Precision:** Hairline 1px borders, compact component heights, and monospaced alignment prioritize dense situational awareness over decorative whitespace.\n- **Functional Semantics:** Color is reserved strictly for operational state indicators (online, simulation, warnings, alarms) and subtle, non-intrusive focus selections.\n\n## Layout & Spacing\n\nThe layout is structured around an ultra-dense 4px spacing scale designed specifically for desktop multi-window, multi-dock control panels.\n\n### Structural Shell Architecture\n- **Global Icon Rail:** Fixed 48px width anchored to the extreme left for primary system navigation.\n- **Module Context Bar:** Fixed 40px height housing breadcrumbs, lens chips, global status summary, and filter inputs.\n- **Left Navigator Dock:** Default 280px width, resizable, collapsible. Houses SCL object trees and logical node hierarchies.\n- **Center Canvas:** Fluid space dynamically flexing to host observation desks, wiring schematics, or grid tables.\n- **Right Inspector Dock:** Default 360px width, collapsible. Displays selected node attributes, MMS properties, and runtime telemetry.\n- **Status Bar:** Fixed 24px height running along the bottom edge, displaying protocol connectivity, simulation clocks, and engine throughput.\n\n### Internal Spacing Rhythm\n- **Panel Padding:** Uniform 8px (`space-sm`) internal padding.\n- **Gaps & Dividers:** 4px (`space-xs`) between control components; 1px structural hairline dividers separating splitters and docked panes.\n\n## Elevation & Depth\n\nThis system avoids soft ambient drop shadows and skeuomorphic blurs to prevent optical fuzziness and monitor bloom in dim environments. Visual hierarchy is achieved exclusively through **1px border outlines** and **surface tonal stepping**.\n\n### Depth Layers\n- **Level 0 (Canvas Base):** `#0B1219` — the bedrock container on which docks rest.\n- **Level 1 (Dock Panels & Sidebars):** `#131C26` bounded by a 1px solid border of `#26333F`.\n- **Level 2 (Active Toolbars, Inputs, & Floating Overlays):** `#1A2530` enclosed with 1px `#35485A`.\n- **Level -1 (Recessed Viewports & Data Tables):** `#0E1620` surrounded by `#26333F` to create visual containment for dense data streams.\n\n### Focus & Hover Signaling\n- **Focus Rings:** Crisp 2px outline in `accent-primary` (`#35C2E8`) with `outline-offset: -1px` or `1px`.\n- **Interactive Depth:** No vertical translations (`translate-y`). State transitions rely solely on border-color shifts from `border-subtle` to `border-strong` and background color shifts to `surface-raised`.\n\n## Components\n\n### Buttons & Toolbars\n- **Ghost Toolbar Buttons:** Height 28px. Transparent background with 4px corner radius. Text/icon rendered in `text-secondary`. On hover, background shifts to `surface-raised` and icon to `text-primary`. Active state uses 12% accent fill with a 1px border in `accent-primary`.\n- **Segmented Control:** 28px tall enclosure on `surface-sunken` with a 1px `border-subtle`. Active segment takes `surface-raised` with `text-primary` and a subtle 1px border.\n\n### Status Indicators & Source Badges\n- **Status Pill:** 18px height containing a 6px solid circular dot (`data-live`, `data-sim`, `data-alarm`, etc.) paired with a 10px uppercase label (`label-xs-caps`) in `text-secondary`.\n- **Source Badges:** 16px height monospace tags (`code-badge`) with 2px corner radius and 4px horizontal padding:\n  - `LIVE`: Background `rgba(63, 217, 164, 0.15)`, text `#3FD9A4`.\n  - `SIM`: Background `rgba(255, 183, 74, 0.15)`, text `#FFB74A`.\n  - `FILE`: Background `rgba(122, 162, 255, 0.15)`, text `#7AA2FF`.\n  - `DERIVED`: Background `rgba(110, 128, 145, 0.20)`, text `#9FB0BF`.\n\n### Data Tables & Tree Grids\n- **Header:** Sticky top, 24px height, background `surface-panel`, text `text-muted` in `label-xs-caps`, bottom border 1px `border-subtle`.\n- **Rows:** Strict 26px height. Hover state triggers `#1A2530`. Selection state applies 12% `accent-primary` background and a 1px `accent-primary` border.\n- **Cells:** Vertical alignment centered, monospaced text for raw values and timestamps, aligned right for numeric data and left for MMS hierarchies.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** 28px height, background `surface-sunken`, border 1px `border-subtle`, font `JetBrains Mono` 11px. Focus ring 2px `accent-primary`.\n- **Checkboxes & Radios:** 14px × 14px squares (or circles) with 2px radius. Border 1px `border-strong`. Checked state applies `accent-primary` border and fill with an industrial square dot indicator.\n\n### Dock Headers\n- Fixed 28px height with `surface-panel` background and bottom border 1px `border-subtle`. Features a 6-dot drag handle grip, uppercase dock title (`label-xs-caps`), pin toggle, and close icon button.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "DARK",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#35c2e8",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "JETBRAINS_MONO",
+                  "labelFontFamily": "JetBrains Mono",
+                  "namedColors": {
+                    "accent-primary": "#35C2E8",
+                    "background": "#0d141b",
+                    "border-strong": "#35485A",
+                    "border-subtle": "#26333F",
+                    "data-alarm": "#FF6B6B",
+                    "data-info": "#7AA2FF",
+                    "data-live": "#3FD9A4",
+                    "data-offline": "#6E8091",
+                    "data-sim": "#FFB74A",
+                    "data-warning": "#F2C744",
+                    "error": "#ffb4ab",
+                    "error_container": "#93000a",
+                    "inverse_on_surface": "#2a3139",
+                    "inverse_primary": "#00677e",
+                    "inverse_surface": "#dce3ed",
+                    "on_background": "#dce3ed",
+                    "on_error": "#690005",
+                    "on_error_container": "#ffdad6",
+                    "on_primary": "#003543",
+                    "on_primary_container": "#004c5e",
+                    "on_primary_fixed": "#001f28",
+                    "on_primary_fixed_variant": "#004e60",
+                    "on_secondary": "#28313c",
+                    "on_secondary_container": "#b0b9c7",
+                    "on_secondary_fixed": "#131c26",
+                    "on_secondary_fixed_variant": "#3f4853",
+                    "on_surface": "#dce3ed",
+                    "on_surface_variant": "#bcc8ce",
+                    "on_tertiary": "#003827",
+                    "on_tertiary_container": "#005039",
+                    "on_tertiary_fixed": "#002115",
+                    "on_tertiary_fixed_variant": "#00513a",
+                    "outline": "#869398",
+                    "outline_variant": "#3d494d",
+                    "primary": "#71dcff",
+                    "primary_container": "#35c2e8",
+                    "primary_fixed": "#b5ebff",
+                    "primary_fixed_dim": "#51d6fc",
+                    "secondary": "#bec7d5",
+                    "secondary_container": "#414a55",
+                    "secondary_fixed": "#dae3f1",
+                    "secondary_fixed_dim": "#bec7d5",
+                    "surface": "#0d141b",
+                    "surface-base": "#0B1219",
+                    "surface-panel": "#131C26",
+                    "surface-raised": "#1A2530",
+                    "surface-sunken": "#0E1620",
+                    "surface_bright": "#333a42",
+                    "surface_container": "#192028",
+                    "surface_container_high": "#242b32",
+                    "surface_container_highest": "#2e353d",
+                    "surface_container_low": "#151c23",
+                    "surface_container_lowest": "#080f16",
+                    "surface_dim": "#0d141b",
+                    "surface_tint": "#51d6fc",
+                    "surface_variant": "#2e353d",
+                    "tertiary": "#52e8b1",
+                    "tertiary_container": "#29cb97",
+                    "tertiary_fixed": "#69fcc4",
+                    "tertiary_fixed_dim": "#46dea9",
+                    "text-muted": "#6E8091",
+                    "text-primary": "#E6EDF2",
+                    "text-secondary": "#9FB0BF"
+                  },
+                  "overrideNeutralColor": "#0b1219",
+                  "overridePrimaryColor": "#35c2e8",
+                  "overrideSecondaryColor": "#131c26",
+                  "overrideTertiaryColor": "#3fd9a4",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "0.25rem",
+                    "margin": "0.5rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.25rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "lineHeight": "18px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-badge": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.04em",
+                      "lineHeight": "12px"
+                    },
+                    "code-md": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "12px",
+                      "fontWeight": "400",
+                      "lineHeight": "16px"
+                    },
+                    "code-sm": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "11px",
+                      "fontWeight": "400",
+                      "lineHeight": "14px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "16px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "14px",
+                      "fontWeight": "600",
+                      "lineHeight": "20px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter",
+                      "fontSize": "11px",
+                      "fontWeight": "500",
+                      "lineHeight": "14px"
+                    },
+                    "label-xs-caps": {
+                      "fontFamily": "Inter",
+                      "fontSize": "10px",
+                      "fontWeight": "600",
+                      "letterSpacing": "0.06em",
+                      "lineHeight": "12px"
+                    },
+                    "title-sm": {
+                      "fontFamily": "Inter",
+                      "fontSize": "13px",
+                      "fontWeight": "600",
+                      "lineHeight": "18px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/76368c4c13d645288cd50158ee5d4c63",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/d287db12044e420590b5ea19f676bac3:download",
+              "mimeType": "text/html",
+              "name": "projects/10048283270440008970/files/d287db12044e420590b5ea19f676bac3"
+            },
+            "id": "40826ed50c424afbae62e6a42b80e5c5",
+            "name": "projects/10048283270440008970/screens/40826ed50c424afbae62e6a42b80e5c5",
+            "prompt": "D07 观测台 1280×800 窄窗与抽屉检视器适配态：导航栏40px收折、360px悬浮抽屉检视器、画布双向滚动支持、Esc按键焦点返还、子窗口最大化边界限画布内",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/10048283270440008970/files/27f397eb9f4c4e35b4608beb21724174:download",
+              "name": "projects/10048283270440008970/files/27f397eb9f4c4e35b4608beb21724174"
+            },
+            "theme": {},
+            "title": "D07 观测台 1280×800 窄窗与抽屉检视器适配态",
+            "width": "2560"
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "已按照严格工程标准与任务 D 授权规范，全部完成并交付 IEC 61850 工业桌面平台（Qt Widgets + ADS 架构）剩余的 5 个独立专业设计状态看板与工作台页面。原有历史屏幕（包含 D01、D02 及 B/C 系列）保持 100% 完整与零破坏。\n\n### 本次交付的 5 个页面清单与核心设计规格：\n\n1. **D03 监控状态板 · 1600×1000** (`D03 监控状态板 · 1600×1000`)\n   - **DEMO 监控解耦与画面冻结**：对比正常 50ms 离散流与冻结显示态，明确 QTableView 渲染定时器暂停与底层 QThread 环形缓冲持续推入的解耦机制；\n   - **旧值陈旧 (STALE) 标注**：连接中断后保留最后一次有效值并加盖陈旧时标，规约品质与陈旧状态双轨独立，杜绝伪造假数据；\n   - **右键加入观测台交互链**：从右键菜单二级级联（目标画布、卡片类型选择）到参数派发成功反馈，完整保留监控表格行选择与当前过滤条件；\n   - **缓冲区溢出与安全防写**：展示 5,000 条定长环形内存队列 FIFO 覆写与 Min-Max 降采样聚合，真实设备写操作硬闭锁防护。\n\n2. **D04 观测台全功能工作台 · 1600×1000** (`D04 观测台全功能工作台 · 1600×1000`)\n   - **ADS 三栏标准物理尺度**：左侧 280px 变量树（变量绑定库）、中央 QMdiArea 自由画布多标签页、右侧 360px 观测卡片检视器；\n   - **4 类标准 MDI 子窗口卡片**：完整落地**数值卡**（总有功功率）、**趋势图卡**（母线频率与功率联动）、**状态组卡**（断路器/刀闸 ON/OFF 切换组）、**表格组卡**（保护定值与动作列表）；\n   - **信源与改写资格标记**：清晰区分自主仿真源（允许改写，回车触发）与监控只读源，双源混合卡片权限明确分离；子窗口支持最小化、最大化（仅限画布内）、还原与关闭，对齐自由 4px 吸附。\n\n3. **D05 观测台异常与容错状态板 · 1600×1000** (`D05 观测台异常与容错状态板 · 1600×1000`)\n   - **6 维关键容错状态矩阵**：\n     1. *信源下线或被删除*：半透明网格锁，保留最后值，提供重指定信源与移除卡片通道；\n     2. *模型指纹变更 (CRC 差异)*：阻断非法内存解析，提供一键兼容性重绑；\n     3. *游标处无采样*：展示断口虚线跳过死区，杜绝水平拉平伪造；\n     4. *双源卡片权限分裂*：批量写值显式跳过只读源并告警；\n     5. *场景 JSON 写入失败*：内存布局草稿完好，提供另存与重试保存；\n     6. *重开工程保持 STOPPED 状态*：场景还原后严禁静默连采，必须手动点击启动。\n\n4. **D06 跨模块状态词汇与信源规约对照表 · 1600×1000** (`D06 跨模块状态词汇与信源规约对照表 · 1600×1000`)\n   - **14 项全域状态双语词典**：覆盖 `加载中`、`无数据`、`无匹配`、`未声明`、`空值`、`歧义待决`、`未执行`、`下限受限 (200+)`、`失败·待重试`、`已取消`、`只读 (环境)`、`禁止写入 (硬件)`、`陈旧旧值`、`尚未接入`；\n   - **严格形色与信源白名单对照**：统一图形语意（实心点、旋转环、方块、三角、菱形锁）、语义色彩（Cyan/Green/Yellow/Red/Amber/Gray）及允许的操作行为响应。\n\n5. **D07 观测台 1280×800 窄窗与抽屉检视器适配态** (`D07 观测台 1280×800 窄窗与抽屉检视器适配态`)\n   - **紧凑视口动态适配**：左侧变量库收折为 40px 图标栏；右侧 360px 检视器转为悬浮滑动抽屉覆盖层；\n   - **边界与焦点保护**：子窗口最大化严格约束在 QMdiArea 内不穿透主菜单与状态栏；QMdiArea 支持原生水平与垂直双向滚动；按 `Esc` 键瞬时收起抽屉并精准返还焦点至激活卡片。\n\n全套页面均采用离线纯原生样式，严格遵照 Grid Cyan Industrial 设计规范与工程真实语义标准，现已全部就绪等待 Qt 前端工程实现与验证。"
+    },
+    {
+      "suggestion": "查看 D04 观测台在自由平铺 (Tile) 模式下的排布细节"
+    },
+    {
+      "suggestion": "针对 1280×800 导出紧凑状态下的 Qt 样式表 (QSS) 参数规范"
+    },
+    {
+      "suggestion": "进一步扩展导出场景 JSON (workspace_scene.json) 的数据结构字典"
+    }
+  ],
+  "projectId": "10048283270440008970",
+  "sessionId": "5125158368498377433"
+}

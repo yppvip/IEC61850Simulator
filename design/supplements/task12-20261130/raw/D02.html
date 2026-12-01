@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>D02 仿真类型编辑状态板 (Simulation Type Editors · 1600×1000)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px;
+    height: 1000px;
+    overflow: hidden;
+    background: #0B1219;
+    color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* 顶部文档与全局信息栏 32px */
+  .doc-bar {
+    height: 32px;
+    background: #080F16;
+    border-bottom: 1px solid #26333F;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 11px;
+    color: #9FB0BF;
+  }
+  .tag-sim {
+    background: rgba(255, 183, 74, 0.15);
+    color: #FFB74A;
+    border: 1px solid #FFB74A;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-weight: bold;
+    font-size: 10px;
+  }
+
+  /* 主体区域 */
+  .workspace {
+    flex: 1;
+    display: flex;
+    height: calc(1000px - 32px - 24px);
+    overflow: hidden;
+  }
+  .rail {
+    width: 48px;
+    background: #0E1620;
+    border-right: 1px solid #26333F;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 12px;
+  }
+  .rail-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #9FB0BF;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 9px;
+  }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12);
+    border: 1px solid #35C2E8;
+    color: #35C2E8;
+    border-left: 2px solid #35C2E8;
+  }
+
+  .content-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0B1219;
+  }
+
+  .context-bar {
+    height: 40px;
+    background: #131C26;
+    border-bottom: 1px solid #26333F;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  /* 6类编辑器卡片排布网格 3列×2行 + 联动影响侧栏 */
+  .main-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 10px;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  .editors-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .editor-card {
+    background: #131C26;
+    border: 1px solid #26333F;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-head {
+    height: 28px;
+    background: #1A2530;
+    border-bottom: 1px solid #26333F;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .editor-body {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 徽章 */
+  .badge-source {
+    background: rgba(255, 183, 74, 0.12);
+    color: #FFB74A;
+    border: 1px solid rgba(255, 183, 74, 0.4);
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+  .badge-lock {
+    background: rgba(242, 199, 68, 0.15);
+    color: #F2C744;
+    border: 1px solid #F2C744;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+
+  /* 表单与输入项 */
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-label {
+    font-size: 11px;
+    color: #9FB0BF;
+    display: flex;
+    justify-content: space-between;
+  }
+  .input-control {
+    height: 26px;
+    background: #0E1620;
+    border: 1px solid #26333F;
+    border-radius: 3px;
+    color: #E6EDF2;
+    padding: 0 8px;
+    font-size: 12px;
+    outline: none;
+    display: flex;
+    align-items: center;
+  }
+  .input-control.error {
+    border-color: #FF6B6B;
+    background: rgba(255, 107, 107, 0.08);
+  }
+  .input-control.warn {
+    border-color: #F2C744;
+    background: rgba(242, 199, 68, 0.08);
+  }
+  .input-control:focus {
+    outline: 2px solid #35C2E8;
+    outline-offset: -1px;
+  }
+
+  /* 状态文本 */
+  .status-text {
+    font-size: 10.5px;
+    line-height: 1.35;
+    padding: 4px 6px;
+    border-radius: 2px;
+    background: #0E1620;
+  }
+  .text-danger { color: #FF6B6B; border-left: 2px solid #FF6B6B; }
+  .text-warning { color: #F2C744; border-left: 2px solid #F2C744; }
+  .text-info { color: #35C2E8; border-left: 2px solid #35C2E8; }
+  .text-muted { color: #6E8091; border-left: 2px solid #6E8091; }
+
+  /* 侧栏：右侧联动影响与批量状态 */
+  .side-panel {
+    background: #131C26;
+    border: 1px solid #26333F;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-head {
+    height: 28px;
+    background: #1A2530;
+    border-bottom: 1px solid #26333F;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .side-content {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  .btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 3px;
+    border: 1px solid #35485A;
+    background: #1A2530;
+    color: #E6EDF2;
+    cursor: pointer;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .btn-primary { background: rgba(53, 194, 232, 0.15); border-color: #35C2E8; color: #35C2E8; }
+  .btn-warn { background: rgba(242, 199, 68, 0.15); border-color: #F2C744; color: #F2C744; }
+  .btn-disabled { opacity: 0.45; cursor: not-allowed; border-color: #26333F; }
+
+  .status-bar {
+    height: 24px;
+    background: #080F16;
+    border-top: 1px solid #26333F;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 11px;
+    color: #9FB0BF;
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部条 -->
+<div class="doc-bar">
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <span style="font-weight: 600; color: #E6EDF2;">IEC 61850 仿真平台 (Qt ADS)</span>
+    <span style="color: #26333F;">|</span>
+    <span>D02 状态展板：仿真类型编辑状态、硬范围阻断与跨模块下游卡片联动</span>
+    <span class="tag-sim">DEMO · SIM 模式</span>
+  </div>
+  <div class="mono" style="display: flex; gap: 16px;">
+    <span>当前实例: DEMO_SIM_01 (428 DO)</span>
+    <span>强制锁定项: 3 DO</span>
+    <span>视口: 1600×1000</span>
+  </div>
+</div>
+
+<!-- 工作区 -->
+<div class="workspace">
+  <!-- 侧边栏 48px -->
+  <div class="rail">
+    <div class="rail-btn" title="SCL工程分析">SCL</div>
+    <div class="rail-btn" title="模型读取">读取</div>
+    <div class="rail-btn active" title="IED仿真">仿真</div>
+    <div class="rail-btn" title="数据监控">监控</div>
+    <div class="rail-btn" title="观测台">观测</div>
+    <div class="rail-btn" title="系统设置">设置</div>
+    <div style="flex:1;"></div>
+    <div class="rail-btn" title="日志诊断">日志</div>
+    <div class="rail-btn" title="规约手册">手册</div>
+  </div>
+
+  <div class="content-area">
+    <!-- 上下文栏 40px -->
+    <div class="context-bar">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-weight: 600;">仿真数值安全改写工作台 (Simulation Type Editor Inspector)</span>
+        <span style="color: #9FB0BF; font-size: 11px;">
+          *防误写原则：150ms 仅执行语法与范围校验；必须显式按 Enter 或点击“确认提交”方落入仿真内存。
+        </span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn">重置未提交草稿 (Esc)</button>
+        <button class="btn btn-primary">全部提交并广播下游 (Ctrl+S)</button>
+      </div>
+    </div>
+
+    <!-- 主布局：6类编辑器网格 + 联动影响面板 -->
+    <div class="main-layout">
+      <!-- 6类编辑器卡片 (2行3列) -->
+      <div class="editors-grid">
+
+        <!-- 1. 布尔开关与强制锁定 (Boolean) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>1. 布尔开关 (BOOLEAN)</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">CSWI1.Pos.stVal</strong></span>
+                <span class="badge-lock">强制锁定中 (Locked)</span>
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 4px;">
+                <button class="btn btn-primary" style="flex:1;">TRUE (合闸)</button>
+                <button class="btn" style="flex:1; opacity:0.6;">FALSE (分闸)</button>
+              </div>
+            </div>
+            <div class="status-text text-info">
+              锁定逻辑：该值已被现场仿真脚本强制拉偏锁定（Manual Override），普通周期性随机刷新引擎已对其绕行。
+            </div>
+            <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center;">
+              <span class="mono" style="color: #9FB0BF; font-size: 10px;">耗时校验: 150ms PASS</span>
+              <button class="btn" style="height: 20px; font-size: 10px;">解除单项锁定</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 枚举状态 (Enum) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>2. 枚举字典 (ENUMERATION)</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">LLN0.Mod.stVal</strong></span>
+                <span>Type: ModMode</span>
+              </div>
+              <select class="input-control mono" style="width: 100%;">
+                <option value="1" selected>1: on (正常受控运行)</option>
+                <option value="2">2: blocked (闭锁隔离)</option>
+                <option value="3">3: test (检修测试状态)</option>
+                <option value="4">4: test/blocked (检修闭锁)</option>
+                <option value="5">5: off (停运)</option>
+              </select>
+            </div>
+            <div class="status-text text-warning">
+              枚举跨度校验：当前未提交草稿选择为“3: test”。下游订阅方若未开启检修模式过滤，将引发远端告警。
+            </div>
+            <div style="margin-top: auto; display: flex; justify-content: flex-end; gap: 6px;">
+              <button class="btn btn-warn" style="height: 22px;">确认并提交 (Enter)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 整型范围与硬阻断 (Integer with Hard Reject) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>3. 整型范围与硬阻断 (INT32)</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">PIOC1.Op.general</strong></span>
+                <span class="mono" style="color:#FF6B6B;">[0 .. 255]</span>
+              </div>
+              <div class="input-control mono error" style="display:flex; justify-content:space-between;">
+                <span style="color:#FF6B6B;">99999</span>
+                <span style="font-size:10px; color:#FF6B6B;">超出合法位宽</span>
+              </div>
+            </div>
+            <div class="status-text text-danger">
+              硬类型阻断生效 (Hard Block)：数值 99999 超出 INT8/SCL 模型定义位宽。系统强制禁用 Enter/提交按钮，绝对禁止写入仿真内存。
+            </div>
+            <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center;">
+              <span class="mono" style="color:#FF6B6B; font-size:10px;">150ms 校验: 拒绝执行</span>
+              <button class="btn btn-disabled" style="height: 22px;">提交已阻断</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 浮点精度与软阈值预警 (Float Precision & Soft Confirm) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>4. 浮点精度与软阈值 (FLOAT32)</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">MMXU1.TotW.mag.f</strong></span>
+                <span>额定: 100.00 MW</span>
+              </div>
+              <div class="input-control mono warn" style="display:flex; justify-content:space-between;">
+                <span>142.5000000001</span>
+                <span style="font-size:10px; color:#F2C744;">软阈值告警 (+42.5%)</span>
+              </div>
+            </div>
+            <div class="status-text text-warning">
+              精度截断提示：输入包含 10 位小数，FLOAT32 存储将发生轻微精度截断 (142.500000)。<br>
+              工程阈值提醒：当前超过主变额定 120MW 预警线，需二次确认。
+            </div>
+            <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center;">
+              <span class="mono" style="color:#F2C744; font-size:10px;">需二次确认</span>
+              <button class="btn btn-warn" style="height: 22px;">阈值确认并写入 (Enter)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 规约品质字编辑器 (Quality 13-bit Bitfield) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>5. 规约品质字 (Quality Bitfield)</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">MMXU1.TotW.q</strong></span>
+                <span class="mono">0x0000 (GOOD)</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px;">
+                <label style="display:flex; align-items:center; gap:4px; color:#9FB0BF;">
+                  <input type="checkbox"> test (检修位)
+                </label>
+                <label style="display:flex; align-items:center; gap:4px; color:#9FB0BF;">
+                  <input type="checkbox"> operatorBlocked
+                </label>
+                <label style="display:flex; align-items:center; gap:4px; color:#FF6B6B;">
+                  <input type="checkbox" checked> invalid (有效性)
+                </label>
+                <label style="display:flex; align-items:center; gap:4px; color:#F2C744;">
+                  <input type="checkbox"> oscillatory (振荡)
+                </label>
+              </div>
+            </div>
+            <div class="status-text text-danger">
+              品质受损警告：勾选 invalid 之后，下游数据监控将立即显示为红色 BAD，且观测台趋势图将呈现虚线段。
+            </div>
+            <div style="margin-top: auto; display: flex; justify-content: flex-end;">
+              <button class="btn btn-primary" style="height: 22px;">应用品质修改</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. 时间戳注入与未知类型防护 (Timestamp & Unknown Guard) -->
+        <div class="editor-card">
+          <div class="editor-head">
+            <span>6. 时间戳注入 / 未知类型锁定</span>
+            <span class="badge-source">DEMO · SIM</span>
+          </div>
+          <div class="editor-body">
+            <div class="field-row">
+              <div class="field-label">
+                <span>对象: <strong class="mono" style="color:#35C2E8;">MMXU1.TotW.t</strong> (Timestamp)</span>
+                <span class="mono">UTC 纳秒</span>
+              </div>
+              <div class="input-control mono" style="font-size:11px;">
+                2025-10-24 14:26:01.890
+              </div>
+            </div>
+            <div class="field-row" style="margin-top: 4px;">
+              <div class="field-label">
+                <span>未知自定义扩展: <strong class="mono">ExtObj.customBlob</strong></span>
+                <span style="color:#6E8091;">[未定义类型]</span>
+              </div>
+              <div class="input-control mono" style="background: #1A2530; color: #6E8091; border-color: #26333F;">
+                &lt;只读保护：模型未声明基本数据类型，禁止人工伪造注入&gt;
+              </div>
+            </div>
+            <div class="status-text text-muted">
+              安全防御说明：遇到缺失 bType 声明的孤立节点，强制设为 Read-Only，杜绝非法二进制溢出。
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 右侧：批量执行细节与下游观测台联动影响 -->
+      <div class="side-panel">
+        <div class="side-head">下游观测台卡片联动与停止影响</div>
+        <div class="side-content">
+          <!-- 批量操作部分失败提示 -->
+          <div style="background: rgba(255, 107, 107, 0.1); border: 1px solid #FF6B6B; border-radius: 4px; padding: 8px;">
+            <div style="font-weight: 600; color: #FF6B6B; font-size: 11px; margin-bottom: 4px;">
+              批量注入结果：3 成功，1 失败 (Partial Failure)
+            </div>
+            <div class="mono" style="font-size: 10px; color: #E6EDF2; line-height: 1.5;">
+              • [OK] CSWI1.Pos.stVal: TRUE<br>
+              • [OK] LLN0.Mod.stVal: 3 (test)<br>
+              • [REJECT] PIOC1.Op: 溢出非法阻断<br>
+              • [OK] MMXU1.TotW.mag.f: 142.5 MW
+            </div>
+          </div>
+
+          <!-- 停止仿真源时对绑定卡片的影响说明 -->
+          <div style="background: #0E1620; border: 1px solid #26333F; border-radius: 4px; padding: 8px;">
+            <div style="font-weight: 600; color: #F2C744; font-size: 11px; margin-bottom: 4px;">
+              停止仿真实例时的卡片影响原则：
+            </div>
+            <div style="font-size: 11px; color: #9FB0BF; line-height: 1.4;">
+              若在仿真控制栏中执行“停止实例 (Stop)”，观测台（Observation Desk）中绑定了本源的组件将产生如下连锁响应：<br><br>
+              1. <strong>数值卡片</strong>：保留末次有效数值，但附加显示 <span class="badge-lock" style="background:#26333F; color:#9FB0BF; border-color:#35485A;">STALE · 仿真已停运</span> 标志。<br>
+              2. <strong>趋势图卡片</strong>：实时采样推针立即停止横向推进，断线呈现缺口，严禁水平拉直线伪造恒定值。<br>
+              3. <strong>双源混合卡片</strong>：仅本仿真项置灰锁定，同卡内其它真实文件对比项仍维持静态可读。
+            </div>
+          </div>
+
+          <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px;">
+            <button class="btn btn-warn">单项强制锁定全部解除 (3)</button>
+            <button class="btn">导出当前修改审计日志 (Audit CSV)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部状态栏 24px -->
+<div class="status-bar mono">
+  <div>● 仿真引擎周期: 50ms 离散步进 · 内存注入防写穿: 激活</div>
+  <div>防抖时钟: 150ms 静默检验器 · 键盘加速: Enter 确认提交 / Esc 撤销草稿</div>
+  <div>UTF-8 · 内存占用: 142 MB · 1600×1000 规格通过</div>
+</div>
+
+</body>
+</html>
+

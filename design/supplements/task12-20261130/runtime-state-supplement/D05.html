@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<title>D05 观测台异常与容错状态板 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #0B1219; color: #E6EDF2;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 12px; line-height: 1.4;
+    user-select: none; border: 1px solid #26333F;
+  }
+  .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+
+  /* App Bar */
+  .app-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .app-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; color: #E6EDF2; }
+  .badge-demo { background: rgba(255, 183, 74, 0.15); border: 1px solid #FFB74A; color: #FFB74A; padding: 1px 6px; border-radius: 2px; font-size: 11px; font-weight: bold; }
+  
+  /* Layout Root */
+  .main-container { display: flex; height: calc(1000px - 32px - 24px); }
+
+  /* Rail (48px) */
+  .rail {
+    width: 48px; background: #080E14; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 0;
+  }
+  .rail-group { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #9FB0BF; font-size: 10px; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; font-weight: 600;
+  }
+
+  /* Content area */
+  .content-wrap { flex: 1; display: flex; flex-direction: column; background: #0B1219; overflow: hidden; }
+
+  /* Context Bar */
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .sub-title { font-size: 13px; font-weight: 600; color: #E6EDF2; }
+
+  /* 6-State Grid Layout (3x2) */
+  .board-grid {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 8px; padding: 10px; overflow: hidden;
+  }
+
+  .state-card {
+    background: #131C26; border: 1px solid #26333F; border-radius: 4px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card-header {
+    height: 30px; background: #1A2530; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+  }
+  .card-title { font-weight: 600; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .card-body { flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+
+  /* Tags */
+  .tag { display: inline-block; padding: 1px 4px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .tag-danger { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; border: 1px solid #FF6B6B; }
+  .tag-warn { background: rgba(242, 199, 68, 0.2); color: #F2C744; border: 1px solid #F2C744; }
+  .tag-info { background: rgba(53, 194, 232, 0.15); color: #35C2E8; border: 1px solid #35C2E8; }
+  .tag-safe { background: rgba(63, 217, 164, 0.15); color: #3FD9A4; border: 1px solid #3FD9A4; }
+
+  .rule-note {
+    font-size: 10px; color: #9FB0BF; background: #0E1620; border-left: 2px solid #35C2E8;
+    padding: 3px 6px; margin-top: auto; line-height: 1.35;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+</style>
+<style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+  <!-- App Bar (32px) -->
+  <div class="app-bar">
+    <div class="app-title">
+      <span>IEC 61850 仿真平台 (Qt ADS)</span>
+      <span style="color:#6E8091">/</span>
+      <span>D05 观测台异常与容错状态展板：数据失效、指纹变化、断线缺口与非穿透安全恢复</span>
+      <span class="badge-demo">DEMO · 容错校验模式</span>
+    </div>
+    <div style="display:flex; gap:16px; font-size:11px; color:#9FB0BF;">
+      <span>场景隔离: <span class="mono" style="color:#3FD9A4">JSON 配置独立不穿透 SCL</span></span>
+      <span>时标游标: 逻辑共享 (非硬件同源)</span>
+      <span>视口: 1600×1000</span>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="main-container">
+    <!-- Rail (48px) -->
+    <div class="rail" style="width: 48px; min-width: 48px;">
+      <div class="rail-group">
+        <div class="rail-btn">SCL</div>
+        <div class="rail-btn">读取</div>
+        <div class="rail-btn">仿真</div>
+        <div class="rail-btn">监控</div>
+        <div class="rail-btn active">观测</div>
+        <div class="rail-btn">设置</div>
+      </div>
+      <div class="rail-group">
+        <div class="rail-btn">日志</div>
+        <div class="rail-btn">手册</div>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-wrap">
+      <!-- Context Bar (40px) -->
+      <div class="context-bar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span class="sub-title">D05 观测台全维度异常矩阵 (Observation Fault &amp; Recovery Board)</span>
+          <span style="color:#6E8091; font-size:11px;">*六大关键容错分支状态：明确阻断、可视化断口、独立重绑通道与非破坏性复原</span>
+        </div>
+        <div>
+          <span class="tag tag-safe">防御引擎：ADS Dock 安全沙箱全激活</span>
+        </div>
+      </div>
+
+      <!-- 6 State Cards (3x2) -->
+      <div class="board-grid">
+
+        <!-- State 1: 绑定的源变量被移除 (Source Removed) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#FF6B6B">✕</span> 异常 1：绑定信源下线或被删除</span>
+            <span class="tag tag-danger">SOURCE REMOVED</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#0E1620; border:1px solid #5A2A30; padding:8px; border-radius:2px; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+              <div style="color:#FF6B6B; font-weight:600; font-size:12px; margin-bottom:4px;">信源已移除：DEMO_IED_A/PIOC1.Op.general</div>
+              <div style="font-size:10px; color:#9FB0BF; margin-bottom:8px;">
+                上游仿真实例已停止并注销。卡片保留最后有效值并施加全幅半透明网格锁。
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button style="height:22px; padding:0 8px; background:#1A2530; border:1px solid #FF6B6B; color:#FF6B6B; border-radius:2px; font-size:10px;">重新指定信源</button>
+                <button style="height:22px; padding:0 8px; background:#0E1620; border:1px solid #26333F; color:#9FB0BF; border-radius:2px; font-size:10px;">移除本卡片</button>
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>规约：</strong>绝不静默闪退或崩溃。卡片显示不可编辑灰化状态，数值追加 STALE 标记。
+            </div>
+          </div>
+        </div>
+
+        <!-- State 2: 指纹变化需重绑 (Fingerprint Changed Rebind) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#F2C744">▲</span> 异常 2：模型类型指纹变化 (Fingerprint Mismatch)</span>
+            <span class="tag tag-warn">REBIND REQUIRED</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#0E1620; border:1px solid #26333F; padding:6px; border-radius:2px; flex:1;">
+              <div style="font-size:11px; color:#F2C744; font-weight:600; margin-bottom:4px;">源文件指纹变化：当前绑定须重新核对（状态示例）</div>
+              <div style="font-size:10px; color:#9FB0BF; line-height:1.4;">
+                • 原模型声明: <span class="mono" style="color:#E6EDF2">MMXU1.TotW (FLOAT32, W)</span><br>
+                • 新模型声明: <span class="mono" style="color:#35C2E8">MMXU1.TotW (INT32, kW)</span><br>
+                • 校验阻断: 类型与单位不兼容，已切断自动渲染。
+              </div>
+              <div style="margin-top:6px; display:flex; gap:6px;">
+                <button style="flex:1; height:22px; background:#1A2530; border:1px solid #F2C744; color:#F2C744; border-radius:2px; font-size:10px;">检查候选并重新绑定</button>
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>规约：</strong>SCL 结构发生演进时，旧绑定暂停使用；按源指纹与稳定结构重新解析，用户显式确认后绑定，不复用旧 NodeId。
+            </div>
+          </div>
+        </div>
+
+        <!-- State 3: 游标处无采样切片 (No Sample at Cursor) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#35C2E8">⌖</span> 异常 3：时间游标处无对齐采样</span>
+            <span class="tag tag-info">NO SAMPLE @ CURSOR</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#080E14; border:1px solid #26333F; padding:6px; border-radius:2px; flex:1; position:relative;">
+              <div style="font-size:10px; color:#9FB0BF; display:flex; justify-content:space-between;">
+                <span>当前游标时标: 14:26:01.890</span>
+                <span style="color:#FFB74A">采样间隙 240ms</span>
+              </div>
+              <!-- Curve gap illustration -->
+              <svg width="100%" height="70" viewBox="0 0 300 70">
+                <line x1="0" y1="35" x2="300" y2="35" stroke="#1A2530"></line>
+                <path d="M 0 45 L 90 20 L 120 25" fill="none" stroke="#35C2E8" stroke-width="2"></path>
+                <!-- Gap break line -->
+                <line x1="120" y1="25" x2="190" y2="25" stroke="#FF6B6B" stroke-width="1.5" stroke-dasharray="3,3"></line>
+                <path d="M 190 40 L 240 50 L 300 30" fill="none" stroke="#35C2E8" stroke-width="2"></path>
+                <!-- Cursor line -->
+                <line x1="155" y1="5" x2="155" y2="65" stroke="#F2C744" stroke-width="1.5"></line>
+              </svg>
+              <div style="text-align:center; font-size:10px; color:#F2C744;">
+                [虚线断口] 超越采样死区，严禁水平伪造拉平插值
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>时标规约：</strong>观测台共享游标为界面交互同步，非底层设备物理同步；采样缺失严禁伪造恒定插值。
+            </div>
+          </div>
+        </div>
+
+        <!-- State 4: 双源混合卡片部分只读 (Mixed Sources Partial Read-Only) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#7AA2FF">◩</span> 异常 4：双源混合卡片改写权限分裂</span>
+            <span class="tag" style="background:rgba(122,162,255,0.2); color:#7AA2FF;">PARTIAL READ-ONLY</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#0E1620; border:1px solid #26333F; padding:6px; border-radius:2px; flex:1;">
+              <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #16202A;">
+                <span class="mono" style="font-size:10px;">曲线 A: 现场监控流</span>
+                <span class="tag tag-danger">严格只读 (应用只读规则)</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #16202A;">
+                <span class="mono" style="font-size:10px;">曲线 B: 本地仿真源</span>
+                <span class="tag tag-safe">允许改写 (Enter)</span>
+              </div>
+              <div style="margin-top:6px; font-size:10px; color:#9FB0BF;">
+                用户发起「批量改写」时，对话框显式标注：<span style="color:#FF6B6B">仅曲线 B 生效，曲线 A 已被安全策略跳过</span>。
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>安全原则：</strong>同卡片内多源汇聚时，改写权限随具体信源独立绑定，绝不允许只读信源因同窗而获得写入权。
+            </div>
+          </div>
+        </div>
+
+        <!-- State 5: 场景文件保存失败与重试 (Scene Save Failed & Retry) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#FF6B6B">💾</span> 异常 5：场景 JSON 写入失败</span>
+            <span class="tag tag-danger">SAVE FAILED</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#1B1518; border:1px solid #5A2A30; padding:6px; border-radius:2px; flex:1;">
+              <div style="color:#FF6B6B; font-weight:600; font-size:11px;">目标存储区只读 / 磁盘写入受阻</div>
+              <div style="font-size:10px; color:#9FB0BF; margin-top:2px;">
+                尝试保存至 <span class="mono">workspace_scene_01.json</span> 失败。内存中 4 个子窗口布局草稿完整无损。
+              </div>
+              <div style="display:flex; gap:6px; margin-top:8px;">
+                <button style="flex:1; height:22px; background:#1A2530; border:1px solid #FF6B6B; color:#FF6B6B; border-radius:2px; font-size:10px;">另存到本地缓存</button>
+                <button style="flex:1; height:22px; background:#1A2530; border:1px solid #35C2E8; color:#35C2E8; border-radius:2px; font-size:10px;">重试保存 (Retry)</button>
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>规约：</strong>观测台场景为纯独立 JSON 文件，与 SCD 只读工程完全物理隔离；保存失败绝不损坏原始 SCL 结构。
+            </div>
+          </div>
+        </div>
+
+        <!-- State 6: 重新打开保持 STOPPED 状态 (Reopen Restores STOPPED) -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title"><span style="color:#3FD9A4">⏸</span> 异常 6：重开工程安全阻断自动连采</span>
+            <span class="tag tag-safe">RESTORED · STOPPED</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#0E1620; border:1px solid #26333F; padding:6px; border-radius:2px; flex:1;">
+              <div style="font-size:11px; color:#3FD9A4; font-weight:600; margin-bottom:2px;">场景布局恢复完成 (4 个子窗口就绪)</div>
+              <div style="font-size:10px; color:#9FB0BF; line-height:1.4;">
+                • 子窗口坐标/平铺层叠态: 恢复已保存布局（示意）<br>
+                • 变量绑定映射: 预先挂钩完毕<br>
+                • 采样引擎状态: <span style="color:#FFB74A; font-weight:600;">已暂停 (STOPPED) · 严禁自动发起采集</span>
+              </div>
+              <div style="margin-top:6px; background:#18232F; border:1px solid #35485A; padding:4px; text-align:center; border-radius:2px; font-size:10px; color:#35C2E8; cursor:pointer;">
+                ▶ 手动确认并启动数据采集 (Start Sampling)
+              </div>
+            </div>
+            <div class="rule-note">
+              <strong>防非预期写入：</strong>重新加载工程场景时，严禁静默自动向底层或真实网络发起报文轮询，必须等待操作员手动启播。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar (24px) -->
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="status-dot" style="background:#F2C744"></div>
+      <span>异常与容错引擎：6/6 项异常分支定义全覆盖</span>
+      <span style="color:#6E8091">|</span>
+      <span>断点策略：强制断线缺口 · 严禁假平拉</span>
+    </div>
+    <div class="status-item">
+      <span>UTF-8</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#35C2E8">1600×1000 规格通过</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#3FD9A4">就绪 / READY</span>
+    </div>
+  </div>
+
+
+
+</body></html>

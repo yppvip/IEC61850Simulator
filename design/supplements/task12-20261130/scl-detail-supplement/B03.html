@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type">
+
+
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #D9E1E7}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #0E85A8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#B9C6D0}::-webkit-scrollbar-track{background:#FFFFFF}a{text-decoration:none;color:inherit}input{min-width:0}
+.bg-surface-base{background-color:#F2F5F7}
+.text-text-primary{color:#15202A}
+.antialiased{-webkit-font-smoothing:antialiased}
+.font-body-sm{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-body-sm{font-size:12px;line-height:16px}
+.select-none{user-select:none}
+.fixed{position:fixed}
+.left-0{left:0px}
+.top-0{top:0px}
+.bottom-0{bottom:0px}
+.w-12{width:48px}
+.bg-surface-panel{background-color:#FFFFFF}
+.border-r{border-right-width:1px;border-right-style:solid}
+.border-border-subtle{border-color:#D9E1E7}
+.z-50{z-index:50}
+.flex{display:flex}
+.flex-col{flex-direction:column}
+.justify-between{justify-content:space-between}
+.items-center{align-items:center}
+.py-space-xs{padding-top:4px;padding-bottom:4px}
+.gap-space-xs{gap:4px}
+.w-full{width:100%}
+.w-8{width:32px}
+.h-8{height:32px}
+.justify-center{justify-content:center}
+.rounded{border-radius:4px}
+.bg-surface-sunken{background-color:#E9EEF2}
+.border{border-width:1px;border-style:solid}
+.mb-space-xs{margin-bottom:4px}
+.text-accent-primary{color:#0E85A8}
+.text-\[20px\]{font-size:20px}
+.gap-gutter{gap:4px}
+.w-10{width:40px}
+.h-10{height:40px}
+.rounded-lg{border-radius:4px}
+.text-text-secondary{color:#4C5C69}
+.hover\:bg-surface-raised:hover{background-color:#FFFFFF}
+.hover\:text-text-primary:hover{color:#15202A}
+.transition-colors{transition:none}
+.border-l-2{border-left-width:2px;border-left-style:solid}
+.border-transparent{border-color:transparent}
+.pb-gutter{padding-bottom:4px}
+.pl-12{padding-left:48px}
+.left-12{left:48px}
+.right-0{right:0px}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.z-40{z-index:40}
+.px-space-sm{padding-left:8px;padding-right:8px}
+.gap-space-sm{gap:8px}
+.w-6{width:24px}
+.h-6{height:24px}
+.text-\[16px\]{font-size:16px}
+.h-3\.5{height:14px}
+.w-px{width:1px}
+.bg-border-subtle{background-color:#D9E1E7}
+.font-code-sm{font-family:Consolas,monospace}
+.text-code-sm{font-size:11px;line-height:14px}
+.text-\[14px\]{font-size:14px}
+.text-text-muted{color:#4C5C69}
+.px-1\.5{padding-left:6px;padding-right:6px}
+.py-0\.5{padding-top:2px;padding-bottom:2px}
+.font-label-xs-caps{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-label-xs-caps{font-size:10px;line-height:12px}
+.bg-surface-raised{background-color:#FFFFFF}
+.border-border-strong{border-color:#B9C6D0}
+.gap-1\.5{gap:6px}
+.px-2{padding-left:8px;padding-right:8px}
+.w-1\.5{width:6px}
+.h-1\.5{height:6px}
+.rounded-full{border-radius:9999px}
+.bg-data-live{background-color:#0F8A61}
+.relative{position:relative}
+.absolute{position:absolute}
+.left-2{left:8px}
+.h-7{height:28px}
+.w-60{width:240px}
+.pl-6{padding-left:24px}
+.pr-12{padding-right:48px}
+.placeholder\:text-text-muted::placeholder{color:#4C5C69}
+.focus\:outline-none:focus{outline:none}
+.focus\:border-accent-primary:focus{border-color:#0E85A8}
+.focus\:ring-accent-primary:focus{outline-color:#0E85A8}
+.right-1\.5{right:6px}
+.px-1{padding-left:4px;padding-right:4px}
+.font-code-badge{font-family:Consolas,monospace}
+.text-code-badge{font-size:10px;line-height:12px}
+.bg-primary{background-color:#71dcff}
+.text-on-primary{color:#003543}
+.text-\[18px\]{font-size:18px}
+.pt-10{padding-top:40px}
+.pb-6{padding-bottom:24px}
+.min-h-screen{min-height:100vh}
+.h-\[936px\]{height:936px}
+.bg-\[\#F2F5F7\]{background-color:#F2F5F7}
+.text-\[\#15202A\]{color:#15202A}
+.overflow-hidden{overflow:hidden}
+.shrink-0{flex-shrink:0}
+.bg-\[\#FFFFFF\]{background-color:#FFFFFF}
+.border-\[\#D9E1E7\]{border-color:#D9E1E7}
+.gap-2{gap:8px}
+.min-w-0{min-width:0px}
+.gap-0\.5{gap:2px}
+.hover\:bg-\[\#E9EEF2\]:hover{background-color:#E9EEF2}
+.text-\[\#4C5C69\]{color:#4C5C69}
+.h-4{height:16px}
+.bg-\[\#D9E1E7\]{background-color:#D9E1E7}
+.text-\[15px\]{font-size:15px}
+.text-\[\#0E85A8\]{color:#0E85A8}
+.font-semibold{font-weight:600}
+.bg-\[\#E9EEF2\]{background-color:#E9EEF2}
+.border-\[\#B9C6D0\]{border-color:#B9C6D0}
+.w-80{width:320px}
+.bg-transparent{background-color:transparent}
+.outline-none{outline:none}
+.flex-1{flex:1 1 0%;min-width:0;min-height:0}
+.placeholder\:text-\[\#4C5C69\]::placeholder{color:#4C5C69}
+.min-h-0{min-height:0px}
+.py-1\.5{padding-top:6px;padding-bottom:6px}
+.gap-1{gap:4px}
+.w-9{width:36px}
+.h-9{height:36px}
+.bg-\[\#0E85A8\]\/12{background-color:#0E85A81f}
+.border-\[\#0E85A8\]{border-color:#0E85A8}
+.hover\:text-\[\#15202A\]:hover{color:#15202A}
+.px-3{padding-left:12px;padding-right:12px}
+.gap-3{gap:12px}
+.text-\[\#B9C6D0\]{color:#B9C6D0}
+.mx-1{margin-left:4px;margin-right:4px}
+.p-0\.5{padding:2px}
+.px-2\.5{padding-left:10px;padding-right:10px}
+.font-label-md{font-family:'Microsoft YaHei UI','Segoe UI',sans-serif}
+.text-label-md{font-size:11px;line-height:14px}
+.w-\[280px\]{width:280px}
+.overflow-y-auto{overflow-y:auto}
+.p-1\.5{padding:6px}
+.text-left{text-align:left}
+.border-collapse{border-collapse:collapse}
+.sticky{position:sticky}
+.py-1{padding-top:4px;padding-bottom:4px}
+.w-\[38\%\]{width:38%}
+.w-\[10\%\]{width:10%}
+.cursor-pointer{cursor:pointer}
+.align-top{vertical-align:top}
+.py-2{padding-top:8px;padding-bottom:8px}
+.break-words{overflow-wrap:anywhere}
+.whitespace-nowrap{white-space:nowrap}
+.inline-block{display:inline-block}
+.leading-snug{line-height:1.375}
+.break-all{overflow-wrap:anywhere;word-break:normal}
+.w-\[360px\]{width:360px}
+.border-l{border-left-width:1px;border-left-style:solid}
+.items-end{align-items:flex-end}
+.border-t{border-top-width:1px;border-top-style:solid}
+.rounded-t{border-radius:4px}
+.p-3{padding:12px}
+.p-2\.5{padding:10px}
+.mb-1{margin-bottom:4px}
+.leading-relaxed{line-height:1.625}
+.hidden{display:none!important}
+.bg-\[\#0E85A8\]{background-color:#0E85A8}
+.text-\[\#D9E1E7\]{color:#D9E1E7}
+.gap-space-md{gap:12px}
+.animate-pulse{animation:none}
+.text-border-strong{color:#B9C6D0}
+.text-\[13px\]{font-size:13px}
+.text-data-live{color:#0F8A61}
+.w-2{width:8px}
+.h-2{height:8px}
+.border-accent-primary{border-color:#0E85A8}
+.animate-spin{animation:none}
+.tracking-wider{letter-spacing:.05em}
+body{background:#F2F5F7;color:#15202A}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#4C5C69} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><title>B03 SCL Signal Lookup · Light English · 1600×1000</title></head><body class="bg-surface-base text-text-primary antialiased font-body-sm text-body-sm select-none"><aside class="fixed left-0 top-0 bottom-0 w-12 bg-surface-panel border-r border-border-subtle z-50 flex flex-col justify-between items-center py-space-xs"><div class="flex flex-col items-center gap-space-xs w-full"><div class="w-8 h-8 flex items-center justify-center rounded bg-surface-sunken border border-border-subtle mb-space-xs text-accent-primary"><span class="material-symbols-outlined text-[20px]" aria-label="hub">◇</span></div><nav class="flex flex-col items-center gap-gutter w-full" data-active-classes="bg-accent-primary/15 text-accent-primary border-l-2 border-accent-primary"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="scl-analysis" href="#" title="SCL Analysis"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5Z29uIHBvaW50cz0iMTIsOCAzNyw4IDQ4LDE5IDQ4LDU0IDEyLDU0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzcsOCAzNywxOSA0OCwxOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTksMjcgMzYsMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjE5LDM0IDMxLDM0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjQxIiByPSI4LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0Nyw0NyA1NCw1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGU4NWE4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="SCL Analysis"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="model-read" href="#" title="Model Read"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjExIiB5PSI3IiB3aWR0aD0iNDIiIGhlaWdodD0iMTciIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTgsMTUuNSAzMCwxNS41IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSI0NCIgY3k9IjE1LjUiIHI9IjIuNiIgZmlsbD0iIzBlODVhOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDI0IDMyLDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMwZTg1YTgiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjYsMzAgMzIsMzcgMzgsMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxNiw0NCA0OCw0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjIsNTEgNDIsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjI4LDU3IDM2LDU3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="Model Read"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="ied-simulator" href="#" title="IED Simulator"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjgiIHk9IjEwIiB3aWR0aD0iMzAiIGhlaWdodD0iNDQiIHJ4PSI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwyNSAzOCwyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iOCwzOSAzOCwzOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPGNpcmNsZSBjeD0iMTUiIGN5PSIxNy41IiByPSIyLjQiIGZpbGw9IiMwZTg1YTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjMyIiByPSIyLjQiIGZpbGw9IiMwZTg1YTgiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjQ2IiByPSIyLjQiIGZpbGw9IiMwZTg1YTgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0NS40NDE0NTg2MTgxMDYyNzUsMjcuMDg1MDg3NzM0MjY2MDUgNDUuNjczMzAzNjgwMjA2NjksMjcuMjU1ODYyNTU3NTM2OTQgNDUuODk2Njg4Mjg5OTgxMSwyNy40Mzc1NjQyMDYzOTk4MTMgNDYuMTExMDk3OTQxOTU4MTYsMjcuNjI5Nzc0MTgwNzA1NiA0Ni4zMTYwMzg4MDIwMzE5MDUsMjcuODMyMDQ5Nzc3MjQ2MDE2IDQ2LjUxMTAzODg0NDg3Mzg2NiwyOC4wNDM5MjUxMDkzOTk1ODggNDYuNjk1NjQ4OTQxMTE0NDg0LDI4LjI2NDkxMjE4MDE3NDI4IDQ2Ljg2OTQ0Mzg5MTc5MDA3LDI4LjQ5NDUwMjAwNjE3NTM5NSA0Ny4wMzIwMjM0MDc2NzI1NSwyOC43MzIxNjU3ODk5MDk4NCA0Ny4xODMwMTMwMzEyMjYzNywyOC45NzczNTYxMzc3MjY4NDQgNDcuMzIyMDY0OTk5MDY5MzMsMjkuMjI5NTA4MzIwNTg5Nzk3IDQ3LjQ0ODg1OTA0Mjk1MDQ5LDI5LjQ4ODA0MTU3NDc3NTQzIDQ3LjU2MzEwMzEyNzQwMDcyLDI5Ljc1MjM2MDQzOTUwNDUzIDQ3LjY2NDUzNDEyMjM1NjcwNiwzMC4wMjE4NTYxMjg0MjMyNzcgNDcuNzUyOTE4NDA5MjA5MTYsMzAuMjk1OTA3OTMxNzc2NDYyIDQ3LjgyODA1MjQxODg3OTU2NSwzMC41NzM4ODQ2NDYwNDI5NjMgNDcuODg5NzYzMTAwNjg1OTgsMzAuODU1MTQ2MDI3NzQwNzMgNDcuOTM3OTA4MzIwOTE4MDIsMzEuMTM5MDQ0MjY4MDUyOTI0IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMS40MjQ5MjU0ODQ4Nzg2NTYgNDcuOTkzMDkwMzE4OTA5NzEsMzEuNzEyMTMxMjI4ODcxOTM2IDQ4LDMyIDQ3Ljk5MzA5MDMxODkwOTcxLDMyLjI4Nzg2ODc3MTEyODA3IDQ3Ljk3MjM3NzE5MDIwMzA3NiwzMi41NzUwNzQ1MTUxMjEzNDQgNDcuOTM3OTA4MzIwOTE4MDIsMzIuODYwOTU1NzMxOTQ3MDcgNDcuODg5NzYzMTAwNjg1OTgsMzMuMTQ0ODUzOTcyMjU5MjcgNDcuODI4MDUyNDE4ODc5NTY1LDMzLjQyNjExNTM1Mzk1NzA0IDQ3Ljc1MjkxODQwOTIwOTE2LDMzLjcwNDA5MjA2ODIyMzU0IDQ3LjY2NDUzNDEyMjM1NjcwNiwzMy45NzgxNDM4NzE1NzY3MyA0Ny41NjMxMDMxMjc0MDA3MiwzNC4yNDc2Mzk1NjA0OTU0NyA0Ny40NDg4NTkwNDI5NTA0OSwzNC41MTE5NTg0MjUyMjQ1NyA0Ny4zMjIwNjQ5OTkwNjkzMjYsMzQuNzcwNDkxNjc5NDEwMjA2IDQ3LjE4MzAxMzAzMTIyNjM3LDM1LjAyMjY0Mzg2MjI3MzE1NiA0Ny4wMzIwMjM0MDc2NzI1NCwzNS4yNjc4MzQyMTAwOTAxNjUgNDYuODY5NDQzODkxNzkwMDgsMzUuNTA1NDk3OTkzODI0NjA1IDQ2LjY5NTY0ODk0MTExNDQ4NCwzNS43MzUwODc4MTk4MjU3MTUgNDYuNTExMDM4ODQ0ODczODY2LDM1Ljk1NjA3NDg5MDYwMDQxIDQ2LjMxNjAzODgwMjAzMTkwNSwzNi4xNjc5NTAyMjI3NTM5OSA0Ni4xMTEwOTc5NDE5NTgxNiwzNi4zNzAyMjU4MTkyOTQ0MDQgNDUuODk2Njg4Mjg5OTgxMSwzNi41NjI0MzU3OTM2MDAxOSA0NS42NzMzMDM2ODAyMDY2OSwzNi43NDQxMzc0NDI0NjMwNiA0NS40NDE0NTg2MTgxMDYyNzUsMzYuOTE0OTEyMjY1NzMzOTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSI0OC41OTYxMjkwMTgwMzcwMywyMi41Nzk3NTE0OTA2NzY1OTMgNDkuMDQwNDk4NzIwMzk2MTY1LDIyLjkwNzA2OTkwMTk0NTgwMyA0OS40Njg2NTI1NTU3OTcxMTQsMjMuMjU1MzMxMzk1NTk5NjQ0IDQ5Ljg3OTYwNDM4ODc1MzEzLDIzLjYyMzczMzg0NjM1MjM5OCA1MC4yNzI0MDc3MDM4OTQ0OSwyNC4wMTE0Mjg3Mzk3MjE1MyA1MC42NDYxNTc3ODYwMDgyNCwyNC40MTc1MjMxMjYzNDkyMSA1MC45OTk5OTM4MDM4MDI3NiwyNC44NDEwODE2Nzg2NjczNzYgNTEuMzMzMTAwNzkyNTk3NjQsMjUuMjgxMTI4ODQ1MTY5NTA1IDUxLjY0NDcxMTUzMTM3MjM4LDI1LjczNjY1MTA5NzMyNzE5IDUxLjkzNDEwODMwOTg1MDU1LDI2LjIwNjU5OTI2Mzk3NjQ0NyA1Mi4yMDA2MjQ1ODE1NDk1NSwyNi42ODk4OTA5NDc3OTcxMSA1Mi40NDM2NDY0OTg5ODg0MzYsMjcuMTg1NDEzMDE4MzE5NTggNTIuNjYyNjE0MzI3NTE4MDYsMjcuNjkyMDI0MTc1NzE3MDEyIDUyLjg1NzAyMzczNDUxNzAxNCwyOC4yMDg1NTc1Nzk0Nzc5NDcgNTMuMDI2NDI2OTUwOTg0MjIsMjguNzMzODIzNTM1OTA0ODkgNTMuMTcwNDMzODAyODUyNTEsMjkuMjY2NjEyMjM4MjQ5MDEgNTMuMjg4NzEyNjA5NjQ4MTQsMjkuODA1Njk2NTUzMTY5NzM1IDUzLjM4MDk5MDk0ODQyNjIxLDMwLjM0OTgzNDg0NzEwMTQzNyA1My40NDcwNTYyODEyMjI1NiwzMC44OTc3NzM4NDYwMTc0MjIgNTMuNDg2NzU2NDQ0NTc2OTMsMzEuNDQ4MjUxNTIyMDA0NTQ0IDUzLjUsMzIgNTMuNDg2NzU2NDQ0NTc2OTMsMzIuNTUxNzQ4NDc3OTk1NDYgNTMuNDQ3MDU2MjgxMjIyNTYsMzMuMTAyMjI2MTUzOTgyNTggNTMuMzgwOTkwOTQ4NDI2MjEsMzMuNjUwMTY1MTUyODk4NTYgNTMuMjg4NzEyNjA5NjQ4MTQsMzQuMTk0MzAzNDQ2ODMwMjcgNTMuMTcwNDMzODAyODUyNTEsMzQuNzMzMzg3NzYxNzUwOTkgNTMuMDI2NDI2OTUwOTg0MjIsMzUuMjY2MTc2NDY0MDk1MTEgNTIuODU3MDIzNzM0NTE3MDE0LDM1Ljc5MTQ0MjQyMDUyMjA1IDUyLjY2MjYxNDMyNzUxODA2LDM2LjMwNzk3NTgyNDI4Mjk4NCA1Mi40NDM2NDY0OTg5ODg0MzYsMzYuODE0NTg2OTgxNjgwNDIgNTIuMjAwNjI0NTgxNTQ5NTUsMzcuMzEwMTA5MDUyMjAyODkgNTEuOTM0MTA4MzA5ODUwNTUsMzcuNzkzNDAwNzM2MDIzNTUgNTEuNjQ0NzExNTMxMzcyMzcsMzguMjYzMzQ4OTAyNjcyODEgNTEuMzMzMTAwNzkyNTk3NjQsMzguNzE4ODcxMTU0ODMwNDk1IDUwLjk5OTk5MzgwMzgwMjc2LDM5LjE1ODkxODMyMTMzMjYyIDUwLjY0NjE1Nzc4NjAwODI0LDM5LjU4MjQ3Njg3MzY1MDc5IDUwLjI3MjQwNzcwMzg5NDQ5LDM5Ljk4ODU3MTI2MDI3ODQ3IDQ5Ljg3OTYwNDM4ODc1MzEzLDQwLjM3NjI2NjE1MzY0NzYwNiA0OS40Njg2NTI1NTU3OTcxMTQsNDAuNzQ0NjY4NjA0NDAwMzYgNDkuMDQwNDk4NzIwMzk2MTY1LDQxLjA5MjkzMDA5ODA1NDIgNDguNTk2MTI5MDE4MDM3MDMsNDEuNDIwMjQ4NTA5MzIzNDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cG9seWxpbmUgcG9pbnRzPSI1MS43NTA3OTk0MTc5Njc3ODQsMTguMDc0NDE1MjQ3MDg3MTQgNTIuNDA3NjkzNzYwNTg1NjQsMTguNTU4Mjc3MjQ2MzU0NjYzIDUzLjA0MDYxNjgyMTYxMzEyLDE5LjA3MzA5ODU4NDc5OTQ3NSA1My42NDgxMTA4MzU1NDgxMSwxOS42MTc2OTM1MTE5OTkxOTYgNTQuMjI4Nzc2NjA1NzU3MDcsMjAuMTkwODA3NzAyMTk3MDUgNTQuNzgxMjc2NzI3MTQyNjEsMjAuNzkxMTIxMTQzMjk4ODMgNTUuMzA0MzM4NjY2NDkxMDM0LDIxLjQxNzI1MTE3NzE2MDQ2NiA1NS43OTY3NTc2OTM0MDUyMSwyMi4wNjc3NTU2ODQxNjM2MTUgNTYuMjU3Mzk5NjU1MDcyMjA2LDIyLjc0MTEzNjQwNDc0NDU0IDU2LjY4NTIwMzU4ODQ3NDczLDIzLjQzNTg0MjM5MDIyNjA1MyA1Ny4wNzkxODQxNjQwMjk3NywyNC4xNTAyNzM1NzUwMDQ0MjMgNTcuNDM4NDMzOTU1MDI2MzgsMjQuODgyNzg0NDYxODYzNzIgNTcuNzYyMTI1NTI3NjM1MzksMjUuNjMxNjg3OTExOTI5NDk3IDU4LjA0OTUxMzM0NjY3NzMzLDI2LjM5NTI1OTAzMDUzMjYxOCA1OC4yOTk5MzU0OTI3NTkyOCwyNy4xNzE3MzkxNDAwMzMzMTMgNTguNTEyODE1MTg2ODI1NDUsMjcuOTU5MzM5ODMwNDU1MDU4IDU4LjY4NzY2MjExODYxMDI5LDI4Ljc1NjI0NzA3ODU5ODc0IDU4LjgyNDA3MzU3NTkzNDM5LDI5LjU2MDYyNTQyNjE0OTk1IDU4LjkyMTczNTM3MjI0MjA0LDMwLjM3MDYyMjIwNzE1NjE5IDU4Ljk4MDQyMjU3MDI0NDE2LDMxLjE4NDM3MTgxNTEzNzE1IDU5LDMyIDU4Ljk4MDQyMjU3MDI0NDE2LDMyLjgxNTYyODE4NDg2Mjg1IDU4LjkyMTczNTM3MjI0MjA0LDMzLjYyOTM3Nzc5Mjg0MzgxIDU4LjgyNDA3MzU3NTkzNDM5LDM0LjQzOTM3NDU3Mzg1MDA0NiA1OC42ODc2NjIxMTg2MTAyOSwzNS4yNDM3NTI5MjE0MDEyNiA1OC41MTI4MTUxODY4MjU0NSwzNi4wNDA2NjAxNjk1NDQ5NCA1OC4yOTk5MzU0OTI3NTkyOCwzNi44MjgyNjA4NTk5NjY2OCA1OC4wNDk1MTMzNDY2NzczMywzNy42MDQ3NDA5Njk0NjczODYgNTcuNzYyMTI1NTI3NjM1MzksMzguMzY4MzEyMDg4MDcwNSA1Ny40Mzg0MzM5NTUwMjYzOCwzOS4xMTcyMTU1MzgxMzYyOCA1Ny4wNzkxODQxNjQwMjk3NywzOS44NDk3MjY0MjQ5OTU1OCA1Ni42ODUyMDM1ODg0NzQ3Myw0MC41NjQxNTc2MDk3NzM5NCA1Ni4yNTczOTk2NTUwNzIyMDYsNDEuMjU4ODYzNTk1MjU1NDYgNTUuNzk2NzU3NjkzNDA1MjEsNDEuOTMyMjQ0MzE1ODM2Mzg1IDU1LjMwNDMzODY2NjQ5MTAzNCw0Mi41ODI3NDg4MjI4Mzk1MzQgNTQuNzgxMjc2NzI3MTQyNjEsNDMuMjA4ODc4ODU2NzAxMTcgNTQuMjI4Nzc2NjA1NzU3MDcsNDMuODA5MTkyMjk3ODAyOTUgNTMuNjQ4MTEwODM1NTQ4MSw0NC4zODIzMDY0ODgwMDA4MSA1My4wNDA2MTY4MjE2MTMxMiw0NC45MjY5MDE0MTUyMDA1MjUgNTIuNDA3NjkzNzYwNTg1NjQ0LDQ1LjQ0MTcyMjc1MzY0NTM0IDUxLjc1MDc5OTQxNzk2Nzc4NCw0NS45MjU1ODQ3NTI5MTI4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGU4NWE4IiBzdHJva2Utd2lkdGg9IjIuMzgiLz4KPC9zdmc+Cg==" width="20" height="20" alt="IED Simulator"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#" title="Live Monitoring"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iNTQiIGhlaWdodD0iMzMiIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjQsNTEgNDAsNTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjMyLDQzIDMyLDUxIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxMSwyNyAxOSwyNyAyMywxOCAyOSwzNiAzNSwyMyA0MSwzMCA1MywzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGU4NWE4IiBzdHJva2Utd2lkdGg9IjMuNCIvPgo8L3N2Zz4K" width="20" height="20" alt="Live Monitoring"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="observation-desk" href="#" title="Observation Desk"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxyZWN0IHg9IjUiIHk9IjciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1MCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjg4OTk5OTk5OTk5OTk5OTciLz4KICA8cmVjdCB4PSIxMSIgeT0iMTMiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHJlY3QgeD0iMzYiIHk9IjEzIiB3aWR0aD0iMTciIGhlaWdodD0iMTUiIHJ4PSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxyZWN0IHg9IjExIiB5PSIzNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjE1IiByeD0iMi41IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8cmVjdCB4PSIzNiIgeT0iMzUiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNSIgcng9IjIuNSIgZmlsbD0iIzBlODVhOCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz4KICA8Y2lyY2xlIGN4PSI0NC41IiBjeT0iNDIuNSIgcj0iMy4yIiBmaWxsPSIjMWMyNjMwIi8+Cjwvc3ZnPgo=" width="20" height="20" alt="Observation Desk"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="system-settings" href="#" title="Settings"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5bGluZSBwb2ludHM9IjgsMTkgNTYsMTkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjgsMzIgNTYsMzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjgsNDUgNTYsNDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iMTkiIHI9IjUuNiIgZmlsbD0iIzBlODVhOCIvPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iMzIiIHI9IjUuNiIgZmlsbD0iIzFjMjYzMCIvPgogIDxjaXJjbGUgY3g9IjI5IiBjeT0iNDUiIHI9IjUuNiIgZmlsbD0iIzBlODVhOCIvPgo8L3N2Zz4K" width="20" height="20" alt="Settings"></a></nav></div><div class="flex flex-col items-center gap-gutter w-full pb-gutter"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="diagnostics" href="#" title="Diagnostics"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxwb2x5bGluZSBwb2ludHM9IjUsMzggMTUsMzggMjEsMjIgMjgsNDggMzQsMzEgMzksMzggNTksMzgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxMCw1MCA1NCw1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWMyNjMwIiBzdHJva2Utd2lkdGg9IjIuMTA4Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMTAsMjQgMjIsMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFjMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjEwOCIvPgogIDxwb2x5bGluZSBwb2ludHM9IjQyLDI0IDU0LDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMi4xMDgiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjEzIiByPSIyLjgiIGZpbGw9IiMxYzI2MzAiLz4KPC9zdmc+Cg==" width="20" height="20" alt="Diagnostics"></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="help" href="#" title="Help &amp; Documentation"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYzI2MzAiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzIsMzAgMzIsNDQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlODVhOCIgc3Ryb2tlLXdpZHRoPSIzLjQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjIwLjUiIHI9IjMuMiIgZmlsbD0iIzBlODVhOCIvPgo8L3N2Zz4K" width="20" height="20" alt="Help &amp; Documentation"></a></div></aside><div class="pl-12"><header class="fixed top-0 left-12 right-0 h-10 bg-surface-panel border-b border-border-subtle z-40 flex items-center justify-between px-space-sm"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button aria-label="Back">←</button><button aria-label="Forward">→</button><span style="font:12px Consolas,monospace">DEMO_Project.scd / DEMO_IED_A / LD0 / MMXU1</span><span style="color:var(--unused,#9FB0BF)">FILE · Read-only snapshot</span></div><label style="display:flex;align-items:center;gap:8px;font-size:12px">Whole project<input aria-label="Search whole project" placeholder="Search project" style="border:1px solid #35485A;padding:3px 8px;width:180px"><button aria-label="Command palette">Ctrl+K</button></label></header><main class="relative pt-10 pb-6 min-h-screen bg-surface-base w-full"><div class="flex flex-col w-full">
+<div class="w-full h-[936px] flex flex-col bg-[#F2F5F7] text-[#15202A] overflow-hidden select-none font-body-sm text-body-sm">
+<!-- 32px Document Bar -->
+<div class="h-8 shrink-0 bg-[#FFFFFF] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<div class="flex items-center gap-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#E9EEF2] text-[#4C5C69]" title="Back" type="button">
+<span class="material-symbols-outlined text-[16px]" aria-label="arrow_back">←</span>
+</button>
+<button class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#E9EEF2] text-[#4C5C69]" title="Forward" type="button">
+<span class="material-symbols-outlined text-[16px]" aria-label="arrow_forward">→</span>
+</button>
+</div>
+<div class="h-4 w-px bg-[#D9E1E7]"></div>
+<div class="flex items-center gap-1.5 font-code-sm text-code-sm">
+<span class="material-symbols-outlined text-[15px] text-[#0E85A8]" aria-label="description">▤</span>
+<span class="font-semibold text-[#15202A]">DEMO_Project.scd</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-badge text-code-badge text-[#4C5C69]">SNAPSHOT #3</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center h-6 bg-[#E9EEF2] border border-[#B9C6D0] rounded px-2 gap-2 w-80">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]" aria-label="search">⌕</span>
+<span class="px-1 py-0.5 rounded bg-[#FFFFFF] border border-[#D9E1E7] font-label-xs-caps text-label-xs-caps text-[#0E85A8] shrink-0">Whole Project</span>
+<input class="bg-transparent border-none outline-none flex-1 min-w-0 font-code-sm text-code-sm text-[#15202A] placeholder:text-[#4C5C69]" placeholder="Filter signals, DO, DA, MMS..." type="text">
+<span class="px-1 py-0.5 rounded bg-[#FFFFFF] border border-[#D9E1E7] font-code-badge text-code-badge text-[#4C5C69] shrink-0">Ctrl+K</span>
+</div>
+</div>
+</div>
+<!-- Main Workspace: 48px Icon Rail + Right Content -->
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<!-- 48px Left Icon Rail -->
+<div class="w-12 shrink-0 bg-[#FFFFFF] border-r border-[#D9E1E7] flex flex-col justify-between items-center py-1.5">
+<div class="flex flex-col items-center gap-1 w-full">
+<button class="w-9 h-9 flex items-center justify-center rounded bg-[#0E85A8]/12 text-[#0E85A8] border border-[#0E85A8]" title="SCL Analysis" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="schema">▤</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Model Read" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="account_tree">↧</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="IED Simulator" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="memory">▣</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Live Monitoring" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="monitoring">⌁</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Observation Desk" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="grid_view">▦</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Settings" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="settings">☷</span>
+</button>
+</div>
+<div class="flex flex-col items-center gap-1 w-full">
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Diagnostics" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="troubleshoot">·</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Help &amp; Documentation" type="button">
+<span class="material-symbols-outlined text-[20px]" aria-label="help">?</span>
+</button>
+</div>
+</div>
+<!-- Right Area: Context Bar + 3-Pane ADS Dock -->
+<div class="flex-1 flex flex-col min-w-0 min-h-0">
+<!-- >=40px Context Bar -->
+<div class="h-10 shrink-0 bg-[#FFFFFF] border-b border-[#D9E1E7] px-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<div class="flex items-center gap-1.5 font-code-sm text-code-sm">
+<span class="text-[#4C5C69]">Project/IED:</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-semibold text-[#15202A]">DEMO_IED_A</span>
+<span class="text-[#B9C6D0]">/</span>
+<span class="text-[#4C5C69]">AP/Server:</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] text-[#15202A]">AP1 / S1</span>
+</div>
+<div class="h-4 w-px bg-[#D9E1E7] mx-1"></div>
+<div class="flex items-center bg-[#E9EEF2] border border-[#D9E1E7] rounded p-0.5" id="lens-toggle">
+<button class="lens-btn px-2.5 py-0.5 rounded bg-[#FFFFFF] border border-[#B9C6D0] font-label-md text-label-md text-[#15202A] font-semibold" data-lens="business" type="button">Business View</button>
+<button class="lens-btn px-2.5 py-0.5 rounded border border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-lens="structure" type="button">Structure View</button>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-label-xs-caps text-label-xs-caps text-[#4C5C69]">Full XSD Not Run</span>
+<span class="px-2 py-0.5 rounded bg-[#0E85A8]/12 border border-[#0E85A8] font-label-xs-caps text-label-xs-caps text-[#0E85A8]">Offline Only · Read-Only</span>
+</div>
+</div>
+<!-- 3-Pane ADS Dock Area -->
+<div class="flex-1 flex min-h-0 overflow-hidden bg-[#F2F5F7]">
+<!-- 280px Left Navigator -->
+<div class="w-[280px] shrink-0 bg-[#FFFFFF] border-r border-[#D9E1E7] flex flex-col min-h-0">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]" aria-label="drag_indicator">⠿</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">SCL NAVIGATOR</span>
+</div>
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]" aria-label="push_pin">⌖</span>
+</div>
+<div class="flex-1 overflow-y-auto p-1.5 flex flex-col gap-0.5" id="nav-groups">
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" aria-label="folder_special">·</span>
+<span class="font-body-sm text-body-sm">Project Overview</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">1</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left bg-[#0E85A8]/12 text-[#15202A] border border-[#0E85A8]" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#0E85A8]" aria-label="manage_search">·</span>
+<span class="font-body-sm text-body-sm font-semibold">Signal Lookup</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#0E85A8]">2</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" aria-label="list_alt">·</span>
+<span class="font-body-sm text-body-sm">Reports &amp; Datasets</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">14</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" aria-label="hub">◇</span>
+<span class="font-body-sm text-body-sm">GOOSE · SV</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">6</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" aria-label="lan">·</span>
+<span class="font-body-sm text-body-sm">MMS Lookup</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">24</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" aria-label="rule">·</span>
+<span class="font-body-sm text-body-sm">Validation &amp; Issues</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">0</span>
+</button>
+</div>
+</div>
+<!-- Fluid Center Table -->
+<div class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#FFFFFF]">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-3 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">SIGNAL DECLARATIONS</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">2 matches (&gt;=200 nodes observed)</span>
+</div>
+<span class="font-code-sm text-code-sm text-[#4C5C69]">Static SCL Snapshot</span>
+</div>
+<div class="flex-1 overflow-y-auto">
+<table class="w-full border-collapse text-left">
+<thead class="sticky top-0 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<tr class="h-6">
+<th class="px-3 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[38%]">Object Reference</th>
+<th class="px-2 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[10%]">FC / CDC</th>
+<th class="px-2 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[10%]">Source</th>
+<th class="px-3 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69]">Description (Static Declaration)</th>
+</tr>
+</thead>
+<tbody id="signal-rows">
+<tr class="signal-row cursor-pointer bg-[#0E85A8]/12 border-b border-[#0E85A8] align-top" data-row="0">
+<td class="px-3 py-2 font-code-sm text-code-sm text-[#15202A] break-words">
+<div class="font-semibold">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</div>
+</td>
+<td class="px-2 py-2 font-code-sm text-code-sm text-[#15202A] whitespace-nowrap">
+<span>FC: MX</span><br>
+<span class="text-[#4C5C69]">CDC: MV</span>
+</td>
+<td class="px-2 py-2">
+<span class="inline-block px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-code-badge text-code-badge text-[#0E85A8]">FILE</span>
+</td>
+<td class="px-3 py-2 font-body-sm text-body-sm text-[#15202A] leading-snug">
+                      Total active power three-phase measurement magnitude declared in static SCL model for bay metering logical node MMXU1.
+                    </td>
+</tr>
+<tr class="signal-row cursor-pointer bg-[#FFFFFF] hover:bg-[#E9EEF2] border-b border-[#D9E1E7] align-top" data-row="1">
+<td class="px-3 py-2 font-code-sm text-code-sm text-[#15202A] break-all">
+<div>DEMO_IED_A/MEASUREMENT_BAY_LONG_NAME_LD0/MMXU1.TotW.mag.f</div>
+</td>
+<td class="px-2 py-2 font-code-sm text-code-sm text-[#15202A] whitespace-nowrap">
+<span>FC: MX</span><br>
+<span class="text-[#4C5C69]">CDC: MV</span>
+</td>
+<td class="px-2 py-2">
+<span class="inline-block px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-code-badge text-code-badge text-[#4C5C69]">DERIVED</span>
+</td>
+<td class="px-3 py-2 font-body-sm text-body-sm text-[#4C5C69] leading-snug">
+                      Phase A-to-neutral complex voltage magnitude derived from DataTypeTemplates hierarchy (MV → CMV → Vector → AnalogueValue).
+                    </td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- 360px Right Inspector -->
+<div class="w-[360px] shrink-0 bg-[#FFFFFF] border-l border-[#D9E1E7] flex flex-col min-h-0">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]" aria-label="drag_indicator">⠿</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">INSPECTOR</span>
+</div>
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]" aria-label="close">×</span>
+</div>
+<!-- Four Fixed Tabs -->
+<div class="h-8 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-end gap-1" id="inspector-tabs">
+<button class="insp-tab px-2.5 py-1 bg-[#FFFFFF] border-t border-l border-r border-[#D9E1E7] rounded-t font-label-md text-label-md text-[#0E85A8] font-semibold" data-tab="properties" type="button">Properties</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="evidence" type="button">Evidence</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="source" type="button">Source</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="unit" type="button">Unit</button>
+</div>
+<!-- Inspector Body -->
+<div class="flex-1 overflow-y-auto p-3 flex flex-col gap-3" id="inspector-content">
+<div class="insp-panel flex flex-col gap-3" data-panel="properties">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7]">
+<div class="font-label-xs-caps text-label-xs-caps text-[#4C5C69] mb-1">TYPE RESOLUTION CHAIN</div>
+<div class="font-code-sm text-code-sm text-[#15202A] leading-relaxed break-words">
+                    LNodeType <span class="font-semibold text-[#0E85A8]">DEMO_MMXU</span> → DO <span class="font-semibold">TotW</span> (type DEMO_MV) → DOType <span class="font-semibold">DEMO_MV</span> (cdc MV) → DA <span class="font-semibold">mag</span> (bType Struct, fc MX, type DEMO_ANALOG) → DAType <span class="font-semibold">DEMO_ANALOG</span> → BDA <span class="font-semibold">f</span> (bType FLOAT32)
+                  </div>
+</div>
+<div class="flex flex-col border border-[#D9E1E7] rounded overflow-hidden">
+<div class="flex justify-between px-2.5 py-1.5 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">IED / LD / LN</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">DEMO_IED_A / LD0 / MMXU1</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Functional Constraint</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">MX (Measurands)</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Common Data Class</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">MV (Measured Value)</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#FFFFFF]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Unit Declaration</span>
+<span class="font-code-sm text-code-sm text-[#0E85A8] font-semibold">units.SIUnit=W</span>
+</div>
+</div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="evidence">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">
+                  Resolved from &lt;DataTypeTemplates&gt; in DEMO_Project.scd (Snapshot #3).
+                </div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="source">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A] break-all">
+                  &lt;DO name="TotW" type="DEMO_MV" /&gt;<br>
+                  &lt;DA name="mag" bType="Struct" fc="MX" type="DEMO_ANALOG" /&gt;<br>
+                  &lt;BDA name="f" bType="FLOAT32" /&gt;
+                </div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="unit">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">
+                  Unit from <span class="font-semibold text-[#0E85A8]">units.SIUnit=W</span> (Watt, IEC 61850-7-3).
+                </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom >=24px Status Bar -->
+<div class="h-6 shrink-0 bg-[#FFFFFF] border-t border-[#D9E1E7] px-3 flex items-center justify-between font-code-sm text-code-sm text-[#4C5C69]">
+<div class="flex items-center gap-3">
+<span class="flex items-center gap-1.5 text-[#15202A]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#0E85A8]"></span>
+          Offline Snapshot #3
+        </span>
+<span class="text-[#D9E1E7]">|</span>
+<span>DEMO_Project.scd</span>
+<span class="text-[#D9E1E7]">|</span>
+<span>Read-Only Mode</span>
+</div>
+<div class="flex items-center gap-3">
+<span>UTF-8</span>
+<span class="text-[#D9E1E7]">|</span>
+<span>资源占用：未测</span>
+<span class="text-[#D9E1E7]">|</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#0E85A8]">READY</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const lensBtns = document.querySelectorAll('.lens-btn');
+    lensBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        lensBtns.forEach(b => {
+          b.className = 'lens-btn px-2.5 py-0.5 rounded border border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]';
+        });
+        btn.className = 'lens-btn px-2.5 py-0.5 rounded bg-[#FFFFFF] border border-[#B9C6D0] font-label-md text-label-md text-[#15202A] font-semibold';
+      });
+    });
+
+    const rows = document.querySelectorAll('.signal-row');
+    rows.forEach(row => {
+      row.addEventListener('click', () => {
+        rows.forEach(r => {
+          r.className = 'signal-row cursor-pointer bg-[#FFFFFF] hover:bg-[#E9EEF2] border-b border-[#D9E1E7] align-top';
+        });
+        row.className = 'signal-row cursor-pointer bg-[#0E85A8]/12 border-b border-[#0E85A8] align-top';
+      });
+    });
+
+    const tabs = document.querySelectorAll('.insp-tab');
+    const panels = document.querySelectorAll('.insp-panel');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        tabs.forEach(t => {
+          t.className = 'insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]';
+        });
+        tab.className = 'insp-tab px-2.5 py-1 bg-[#FFFFFF] border-t border-l border-r border-[#D9E1E7] rounded-t font-label-md text-label-md text-[#0E85A8] font-semibold';
+        panels.forEach(p => {
+          if (p.getAttribute('data-panel') === target) {
+            p.classList.remove('hidden');
+            p.classList.add('flex');
+          } else {
+            p.classList.add('hidden');
+            p.classList.remove('flex');
+          }
+        });
+      });
+    });
+  })();
+</script></main><footer class="fixed bottom-0 left-12 right-0 h-6 bg-surface-panel border-t border-border-subtle z-40 flex items-center justify-between px-space-sm font-code-sm text-code-sm"><div class="flex items-center gap-space-md text-text-secondary"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-data-live animate-pulse"></span><span class="text-text-primary">Redis 健康状态：未测</span></div><span class="text-border-strong">|</span><span class="text-text-secondary">合成快照 DEMO-01</span><span class="text-border-strong">|</span><span class="text-text-secondary flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-data-live" aria-label="check_circle">✓</span>合成示例 · 完整 XSD 未执行</span></div><div class="flex items-center gap-space-md text-text-secondary"><span class="text-text-muted">UTF-8</span><span class="text-border-strong">|</span><span class="text-text-secondary">资源占用：未测</span><span class="text-border-strong">|</span><div class="flex items-center gap-1.5 text-accent-primary"><span class="w-2 h-2 rounded-full border border-accent-primary border-t-transparent animate-spin"></span><span class="font-label-xs-caps text-label-xs-caps tracking-wider">就绪 / READY</span></div></div></footer></div>
+</body></html>

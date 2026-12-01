@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface-base":"#0B1219","on-secondary-fixed":"#131c26","on-secondary-fixed-variant":"#3f4853","primary-fixed":"#b5ebff","primary-container":"#35c2e8","surface-panel":"#131C26","on-surface-variant":"#bcc8ce","surface-bright":"#333a42","surface-raised":"#1A2530","primary-fixed-dim":"#51d6fc","surface-container":"#192028","data-info":"#7AA2FF","data-offline":"#6E8091","on-secondary-container":"#b0b9c7","surface-container-high":"#242b32","on-tertiary-container":"#005039","outline-variant":"#3d494d","inverse-surface":"#dce3ed","secondary":"#bec7d5","on-error":"#690005","tertiary":"#52e8b1","secondary-fixed":"#dae3f1","error-container":"#93000a","data-live":"#3FD9A4","secondary-fixed-dim":"#bec7d5","surface-container-lowest":"#080f16","surface-sunken":"#0E1620","on-primary-container":"#004c5e","outline":"#869398","surface-dim":"#0d141b","tertiary-container":"#29cb97","on-error-container":"#ffdad6","border-strong":"#35485A","on-background":"#dce3ed","text-muted":"#6E8091","secondary-container":"#414a55","on-primary-fixed":"#001f28","on-tertiary-fixed-variant":"#00513a","text-primary":"#E6EDF2","on-secondary":"#28313c","on-tertiary":"#003827","tertiary-fixed-dim":"#46dea9","surface":"#0d141b","inverse-primary":"#00677e","error":"#ffb4ab","primary":"#71dcff","text-secondary":"#9FB0BF","background":"#0d141b","on-surface":"#dce3ed","surface-container-highest":"#2e353d","inverse-on-surface":"#2a3139","on-primary-fixed-variant":"#004e60","on-tertiary-fixed":"#002115","on-primary":"#003543","accent-primary":"#35C2E8","data-alarm":"#FF6B6B","surface-variant":"#2e353d","surface-container-low":"#151c23","border-subtle":"#26333F","surface-tint":"#51d6fc","data-warning":"#F2C744","data-sim":"#FFB74A","tertiary-fixed":"#69fcc4"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"margin":"0.5rem","space-lg":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","space-md":"0.75rem","gutter":"0.25rem","space-xl":"1.5rem"},"fontFamily":{"code-md":["JetBrains Mono"],"headline-sm":["Inter"],"body-sm":["Inter"],"code-sm":["JetBrains Mono"],"title-sm":["Inter"],"label-md":["Inter"],"body-md":["Inter"],"code-badge":["JetBrains Mono"],"label-xs-caps":["Inter"],"headline-md":["Inter"]},"fontSize":{"code-md":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-sm":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"code-sm":["11px",{"lineHeight":"14px","fontWeight":"400"}],"title-sm":["13px",{"lineHeight":"18px","fontWeight":"600"}],"label-md":["11px",{"lineHeight":"14px","fontWeight":"500"}],"body-md":["13px",{"lineHeight":"18px","fontWeight":"400"}],"code-badge":["10px",{"lineHeight":"12px","letterSpacing":"0.04em","fontWeight":"600"}],"label-xs-caps":["10px",{"lineHeight":"12px","letterSpacing":"0.06em","fontWeight":"600"}],"headline-md":["16px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}]}}}};</script></head><body class="bg-surface-base text-text-primary antialiased font-body-sm text-body-sm select-none"><aside class="fixed left-0 top-0 bottom-0 w-12 bg-surface-panel border-r border-border-subtle z-50 flex flex-col justify-between items-center py-space-xs"><div class="flex flex-col items-center gap-space-xs w-full"><div class="w-8 h-8 flex items-center justify-center rounded bg-surface-sunken border border-border-subtle mb-space-xs text-accent-primary"><span class="material-symbols-outlined text-[20px]">hub</span></div><nav class="flex flex-col items-center gap-gutter w-full" data-active-classes="bg-accent-primary/15 text-accent-primary border-l-2 border-accent-primary"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="scl-analysis" href="#" title="SCL Analysis"><span class="material-symbols-outlined text-[20px]">schema</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="model-read" href="#" title="Model Read"><span class="material-symbols-outlined text-[20px]">account_tree</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="ied-simulator" href="#" title="IED Simulator"><span class="material-symbols-outlined text-[20px]">memory</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#" title="Live Monitoring"><span class="material-symbols-outlined text-[20px]">monitoring</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="observation-desk" href="#" title="Observation Desk"><span class="material-symbols-outlined text-[20px]">grid_view</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="system-settings" href="#" title="Settings"><span class="material-symbols-outlined text-[20px]">settings</span></a></nav></div><div class="flex flex-col items-center gap-gutter w-full pb-gutter"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="diagnostics" href="#" title="Diagnostics"><span class="material-symbols-outlined text-[20px]">troubleshoot</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="help" href="#" title="Help &amp; Documentation"><span class="material-symbols-outlined text-[20px]">help</span></a></div></aside><div class="pl-12"><header class="fixed top-0 left-12 right-0 h-10 bg-surface-panel border-b border-border-subtle z-40 flex items-center justify-between px-space-sm"><div class="flex items-center gap-space-sm"><div class="flex items-center gap-gutter text-text-secondary"><button class="w-6 h-6 flex items-center justify-center rounded hover:bg-surface-raised hover:text-text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">arrow_back</span></button><button class="w-6 h-6 flex items-center justify-center rounded hover:bg-surface-raised hover:text-text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">arrow_forward</span></button></div><div class="h-3.5 w-px bg-border-subtle"></div><div class="flex items-center gap-space-xs font-code-sm text-code-sm text-text-secondary"><span class="material-symbols-outlined text-[14px] text-accent-primary">folder_open</span><span class="text-text-primary">SCD 实验室20190101.scd</span><span class="text-text-muted">/</span><span class="text-text-secondary">IED1</span><span class="text-text-muted">/</span><span class="text-accent-primary">LLN0</span></div><div class="h-3.5 w-px bg-border-subtle"></div><div class="flex items-center gap-gutter"><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">工程</span><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">IED1</span><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">AP1</span><span class="px-1.5 py-0.5 rounded bg-surface-raised border border-border-strong font-label-xs-caps text-label-xs-caps text-accent-primary">Server</span></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-sunken border border-border-subtle"><span class="w-1.5 h-1.5 rounded-full bg-data-live"></span><span class="font-label-xs-caps text-label-xs-caps text-text-secondary">SNAPSHOT OK</span></div><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2 text-text-muted text-[14px]">search</span><input class="h-7 w-60 pl-6 pr-12 rounded bg-surface-sunken border border-border-subtle font-code-sm text-code-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary" placeholder="Filter signals..." type="text"/><div class="absolute right-1.5 px-1 py-0.5 rounded bg-surface-raised border border-border-subtle font-code-badge text-code-badge text-text-muted">Ctrl+K</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-10 pb-6 min-h-screen bg-surface-base w-full"><div class="flex flex-col w-full">
+<div class="w-full h-[936px] flex flex-col bg-[#F2F5F7] text-[#15202A] overflow-hidden select-none font-body-sm text-body-sm">
+<!-- 32px Document Bar -->
+<div class="h-8 shrink-0 bg-[#FFFFFF] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<div class="flex items-center gap-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#E9EEF2] text-[#4C5C69]" title="Back" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_back</span>
+</button>
+<button class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#E9EEF2] text-[#4C5C69]" title="Forward" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<div class="h-4 w-px bg-[#D9E1E7]"></div>
+<div class="flex items-center gap-1.5 font-code-sm text-code-sm">
+<span class="material-symbols-outlined text-[15px] text-[#0E85A8]">description</span>
+<span class="font-semibold text-[#15202A]">SCD_DEMO_2025.scd</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-badge text-code-badge text-[#4C5C69]">SNAPSHOT #3</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center h-6 bg-[#E9EEF2] border border-[#B9C6D0] rounded px-2 gap-2 w-80">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]">search</span>
+<span class="px-1 py-0.5 rounded bg-[#FFFFFF] border border-[#D9E1E7] font-label-xs-caps text-label-xs-caps text-[#0E85A8] shrink-0">Whole Project</span>
+<input class="bg-transparent border-none outline-none flex-1 min-w-0 font-code-sm text-code-sm text-[#15202A] placeholder:text-[#4C5C69]" placeholder="Filter signals, DO, DA, MMS..." type="text"/>
+<span class="px-1 py-0.5 rounded bg-[#FFFFFF] border border-[#D9E1E7] font-code-badge text-code-badge text-[#4C5C69] shrink-0">Ctrl+K</span>
+</div>
+</div>
+</div>
+<!-- Main Workspace: 48px Icon Rail + Right Content -->
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<!-- 48px Left Icon Rail -->
+<div class="w-12 shrink-0 bg-[#FFFFFF] border-r border-[#D9E1E7] flex flex-col justify-between items-center py-1.5">
+<div class="flex flex-col items-center gap-1 w-full">
+<button class="w-9 h-9 flex items-center justify-center rounded bg-[#0E85A8]/12 text-[#0E85A8] border border-[#0E85A8]" title="SCL Analysis" type="button">
+<span class="material-symbols-outlined text-[20px]">schema</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Model Read" type="button">
+<span class="material-symbols-outlined text-[20px]">account_tree</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="IED Simulator" type="button">
+<span class="material-symbols-outlined text-[20px]">memory</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Live Monitoring" type="button">
+<span class="material-symbols-outlined text-[20px]">monitoring</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Observation Desk" type="button">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Settings" type="button">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+<div class="flex flex-col items-center gap-1 w-full">
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Diagnostics" type="button">
+<span class="material-symbols-outlined text-[20px]">troubleshoot</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A]" title="Help &amp; Documentation" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+</div>
+</div>
+<!-- Right Area: Context Bar + 3-Pane ADS Dock -->
+<div class="flex-1 flex flex-col min-w-0 min-h-0">
+<!-- >=40px Context Bar -->
+<div class="h-10 shrink-0 bg-[#FFFFFF] border-b border-[#D9E1E7] px-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<div class="flex items-center gap-1.5 font-code-sm text-code-sm">
+<span class="text-[#4C5C69]">Project/IED:</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-semibold text-[#15202A]">DEMO_IED_A</span>
+<span class="text-[#B9C6D0]">/</span>
+<span class="text-[#4C5C69]">AP/Server:</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] text-[#15202A]">AP1 / S1</span>
+</div>
+<div class="h-4 w-px bg-[#D9E1E7] mx-1"></div>
+<div class="flex items-center bg-[#E9EEF2] border border-[#D9E1E7] rounded p-0.5" id="lens-toggle">
+<button class="lens-btn px-2.5 py-0.5 rounded bg-[#FFFFFF] border border-[#B9C6D0] font-label-md text-label-md text-[#15202A] font-semibold" data-lens="business" type="button">Business View</button>
+<button class="lens-btn px-2.5 py-0.5 rounded border border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-lens="structure" type="button">Structure View</button>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-label-xs-caps text-label-xs-caps text-[#4C5C69]">Full XSD Not Run</span>
+<span class="px-2 py-0.5 rounded bg-[#0E85A8]/12 border border-[#0E85A8] font-label-xs-caps text-label-xs-caps text-[#0E85A8]">Offline Only · Read-Only</span>
+</div>
+</div>
+<!-- 3-Pane ADS Dock Area -->
+<div class="flex-1 flex min-h-0 overflow-hidden bg-[#F2F5F7]">
+<!-- 280px Left Navigator -->
+<div class="w-[280px] shrink-0 bg-[#FFFFFF] border-r border-[#D9E1E7] flex flex-col min-h-0">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]">drag_indicator</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">SCL NAVIGATOR</span>
+</div>
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]">push_pin</span>
+</div>
+<div class="flex-1 overflow-y-auto p-1.5 flex flex-col gap-0.5" id="nav-groups">
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">folder_special</span>
+<span class="font-body-sm text-body-sm">Project Overview</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">1</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left bg-[#0E85A8]/12 text-[#15202A] border border-[#0E85A8]" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#0E85A8]">manage_search</span>
+<span class="font-body-sm text-body-sm font-semibold">Signal Lookup</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#0E85A8]">2</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">list_alt</span>
+<span class="font-body-sm text-body-sm">Reports &amp; Datasets</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">14</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">hub</span>
+<span class="font-body-sm text-body-sm">GOOSE · SV</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">6</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">lan</span>
+<span class="font-body-sm text-body-sm">MMS Lookup</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">24</span>
+</button>
+<button class="nav-group-btn w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-[#4C5C69] hover:bg-[#E9EEF2] hover:text-[#15202A] border border-transparent" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">rule</span>
+<span class="font-body-sm text-body-sm">Validation &amp; Issues</span>
+</div>
+<span class="font-code-badge text-code-badge text-[#4C5C69]">0</span>
+</button>
+</div>
+</div>
+<!-- Fluid Center Table -->
+<div class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#FFFFFF]">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-3 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">SIGNAL DECLARATIONS</span>
+<span class="px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">2 matches (&gt;=200 nodes observed)</span>
+</div>
+<span class="font-code-sm text-code-sm text-[#4C5C69]">Static SCL Snapshot</span>
+</div>
+<div class="flex-1 overflow-y-auto">
+<table class="w-full border-collapse text-left">
+<thead class="sticky top-0 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<tr class="h-6">
+<th class="px-3 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[38%]">Object Reference</th>
+<th class="px-2 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[10%]">FC / CDC</th>
+<th class="px-2 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69] w-[10%]">Source</th>
+<th class="px-3 py-1 font-label-xs-caps text-label-xs-caps text-[#4C5C69]">Description (Static Declaration)</th>
+</tr>
+</thead>
+<tbody id="signal-rows">
+<tr class="signal-row cursor-pointer bg-[#0E85A8]/12 border-b border-[#0E85A8] align-top" data-row="0">
+<td class="px-3 py-2 font-code-sm text-code-sm text-[#15202A] break-words">
+<div class="font-semibold">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</div>
+</td>
+<td class="px-2 py-2 font-code-sm text-code-sm text-[#15202A] whitespace-nowrap">
+<span>FC: MX</span><br/>
+<span class="text-[#4C5C69]">CDC: MV</span>
+</td>
+<td class="px-2 py-2">
+<span class="inline-block px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-code-badge text-code-badge text-[#0E85A8]">FILE</span>
+</td>
+<td class="px-3 py-2 font-body-sm text-body-sm text-[#15202A] leading-snug">
+                      Total active power three-phase measurement magnitude declared in static SCL model for bay metering logical node MMXU1.
+                    </td>
+</tr>
+<tr class="signal-row cursor-pointer bg-[#FFFFFF] hover:bg-[#E9EEF2] border-b border-[#D9E1E7] align-top" data-row="1">
+<td class="px-3 py-2 font-code-sm text-code-sm text-[#15202A] break-all">
+<div>DEMO_IED_A/MEAS_BAY_LD0/MMXU1.PhV.phsA.cVal.mag.f</div>
+</td>
+<td class="px-2 py-2 font-code-sm text-code-sm text-[#15202A] whitespace-nowrap">
+<span>FC: MX</span><br/>
+<span class="text-[#4C5C69]">CDC: WYE</span>
+</td>
+<td class="px-2 py-2">
+<span class="inline-block px-1.5 py-0.5 rounded bg-[#E9EEF2] border border-[#B9C6D0] font-code-badge text-code-badge text-[#4C5C69]">DERIVED</span>
+</td>
+<td class="px-3 py-2 font-body-sm text-body-sm text-[#4C5C69] leading-snug">
+                      Phase A-to-neutral complex voltage magnitude derived from DataTypeTemplates hierarchy (WYE → CMV → Vector → AnalogueValue).
+                    </td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- 360px Right Inspector -->
+<div class="w-[360px] shrink-0 bg-[#FFFFFF] border-l border-[#D9E1E7] flex flex-col min-h-0">
+<div class="h-7 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]">drag_indicator</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#4C5C69]">INSPECTOR</span>
+</div>
+<span class="material-symbols-outlined text-[14px] text-[#4C5C69]">close</span>
+</div>
+<!-- Four Fixed Tabs -->
+<div class="h-8 shrink-0 bg-[#F2F5F7] border-b border-[#D9E1E7] px-2 flex items-end gap-1" id="inspector-tabs">
+<button class="insp-tab px-2.5 py-1 bg-[#FFFFFF] border-t border-l border-r border-[#D9E1E7] rounded-t font-label-md text-label-md text-[#0E85A8] font-semibold" data-tab="properties" type="button">Properties</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="evidence" type="button">Evidence</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="source" type="button">Source</button>
+<button class="insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]" data-tab="unit" type="button">Unit</button>
+</div>
+<!-- Inspector Body -->
+<div class="flex-1 overflow-y-auto p-3 flex flex-col gap-3" id="inspector-content">
+<div class="insp-panel flex flex-col gap-3" data-panel="properties">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7]">
+<div class="font-label-xs-caps text-label-xs-caps text-[#4C5C69] mb-1">TYPE RESOLUTION CHAIN</div>
+<div class="font-code-sm text-code-sm text-[#15202A] leading-relaxed break-words">
+                    LNodeType <span class="font-semibold text-[#0E85A8]">DEMO_MMXU</span> → DO <span class="font-semibold">TotW</span> (type DEMO_MV) → DOType <span class="font-semibold">DEMO_MV</span> (cdc MV) → DA <span class="font-semibold">mag</span> (bType Struct, fc MX, type DEMO_ANALOG) → DAType <span class="font-semibold">DEMO_ANALOG</span> → BDA <span class="font-semibold">f</span> (bType FLOAT32)
+                  </div>
+</div>
+<div class="flex flex-col border border-[#D9E1E7] rounded overflow-hidden">
+<div class="flex justify-between px-2.5 py-1.5 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">IED / LD / LN</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">DEMO_IED_A / LD0 / MMXU1</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Functional Constraint</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">MX (Measurands)</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#F2F5F7] border-b border-[#D9E1E7]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Common Data Class</span>
+<span class="font-code-sm text-code-sm text-[#15202A]">MV (Measured Value)</span>
+</div>
+<div class="flex justify-between px-2.5 py-1.5 bg-[#FFFFFF]">
+<span class="font-label-md text-label-md text-[#4C5C69]">Unit Declaration</span>
+<span class="font-code-sm text-code-sm text-[#0E85A8] font-semibold">units.SIUnit=W</span>
+</div>
+</div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="evidence">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">
+                  Resolved from &lt;DataTypeTemplates&gt; in SCD_DEMO_2025.scd (Snapshot #3).
+                </div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="source">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A] break-all">
+                  &lt;DO name="TotW" type="DEMO_MV" /&gt;<br/>
+                  &lt;DA name="mag" bType="Struct" fc="MX" type="DEMO_ANALOG" /&gt;<br/>
+                  &lt;BDA name="f" bType="FLOAT32" /&gt;
+                </div>
+</div>
+<div class="insp-panel hidden flex-col gap-2" data-panel="unit">
+<div class="p-2.5 rounded bg-[#E9EEF2] border border-[#D9E1E7] font-code-sm text-code-sm text-[#15202A]">
+                  Unit from <span class="font-semibold text-[#0E85A8]">units.SIUnit=W</span> (Watt, IEC 61850-7-3).
+                </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom >=24px Status Bar -->
+<div class="h-6 shrink-0 bg-[#FFFFFF] border-t border-[#D9E1E7] px-3 flex items-center justify-between font-code-sm text-code-sm text-[#4C5C69]">
+<div class="flex items-center gap-3">
+<span class="flex items-center gap-1.5 text-[#15202A]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#0E85A8]"></span>
+          Offline Snapshot #3
+        </span>
+<span class="text-[#D9E1E7]">|</span>
+<span>SCD_DEMO_2025.scd</span>
+<span class="text-[#D9E1E7]">|</span>
+<span>Read-Only Mode</span>
+</div>
+<div class="flex items-center gap-3">
+<span>UTF-8</span>
+<span class="text-[#D9E1E7]">|</span>
+<span>RAM: 142 MB</span>
+<span class="text-[#D9E1E7]">|</span>
+<span class="font-label-xs-caps text-label-xs-caps text-[#0E85A8]">READY</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const lensBtns = document.querySelectorAll('.lens-btn');
+    lensBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        lensBtns.forEach(b => {
+          b.className = 'lens-btn px-2.5 py-0.5 rounded border border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]';
+        });
+        btn.className = 'lens-btn px-2.5 py-0.5 rounded bg-[#FFFFFF] border border-[#B9C6D0] font-label-md text-label-md text-[#15202A] font-semibold';
+      });
+    });
+
+    const rows = document.querySelectorAll('.signal-row');
+    rows.forEach(row => {
+      row.addEventListener('click', () => {
+        rows.forEach(r => {
+          r.className = 'signal-row cursor-pointer bg-[#FFFFFF] hover:bg-[#E9EEF2] border-b border-[#D9E1E7] align-top';
+        });
+        row.className = 'signal-row cursor-pointer bg-[#0E85A8]/12 border-b border-[#0E85A8] align-top';
+      });
+    });
+
+    const tabs = document.querySelectorAll('.insp-tab');
+    const panels = document.querySelectorAll('.insp-panel');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        tabs.forEach(t => {
+          t.className = 'insp-tab px-2.5 py-1 bg-transparent border-t border-l border-r border-transparent font-label-md text-label-md text-[#4C5C69] hover:text-[#15202A]';
+        });
+        tab.className = 'insp-tab px-2.5 py-1 bg-[#FFFFFF] border-t border-l border-r border-[#D9E1E7] rounded-t font-label-md text-label-md text-[#0E85A8] font-semibold';
+        panels.forEach(p => {
+          if (p.getAttribute('data-panel') === target) {
+            p.classList.remove('hidden');
+            p.classList.add('flex');
+          } else {
+            p.classList.add('hidden');
+            p.classList.remove('flex');
+          }
+        });
+      });
+    });
+  })();
+</script></main><footer class="fixed bottom-0 left-12 right-0 h-6 bg-surface-panel border-t border-border-subtle z-40 flex items-center justify-between px-space-sm font-code-sm text-code-sm"><div class="flex items-center gap-space-md text-text-secondary"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-data-live animate-pulse"></span><span class="text-text-primary">Redis PING 12 ms</span></div><span class="text-border-strong">|</span><span class="text-text-secondary">SCL 快照 #3</span><span class="text-border-strong">|</span><span class="text-text-secondary flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-data-live">check_circle</span>SCD 校验无致命语法警告</span></div><div class="flex items-center gap-space-md text-text-secondary"><span class="text-text-muted">UTF-8</span><span class="text-border-strong">|</span><span class="text-text-secondary">RAM: 142 MB</span><span class="text-border-strong">|</span><div class="flex items-center gap-1.5 text-accent-primary"><span class="w-2 h-2 rounded-full border border-accent-primary border-t-transparent animate-spin"></span><span class="font-label-xs-caps text-label-xs-caps tracking-wider">就绪 / READY</span></div></div></footer></div></body></html>

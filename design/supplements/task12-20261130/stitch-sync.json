@@ -1,0 +1,414 @@
+{
+  "project": "projects/10048283270440008970",
+  "projectUrl": "https://stitch.withgoogle.com/projects/10048283270440008970",
+  "date": "2026-11-30",
+  "originalScreensPreserved": 9,
+  "originalDesignSystemPreserved": true,
+  "canvasInstances": 31,
+  "supplementScreens": 21,
+  "screenMetadataMayRetainOriginalDimensions": true,
+  "upload": [
+    {
+      "file": "B01",
+      "name": "projects/10048283270440008970/screens/b26c4f44d5394c24b8cc4429ebe52ccf",
+      "htmlCode": "projects/10048283270440008970/files/11207852219209111637",
+      "screenshot": "projects/10048283270440008970/files/11207852219209112543",
+      "reportedWidth": "2560",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "B02",
+      "name": "projects/10048283270440008970/screens/22866a5692744bf8a6298eb07fabeba4",
+      "htmlCode": "projects/10048283270440008970/files/12324785532973946212",
+      "screenshot": "projects/10048283270440008970/files/12324785532973948478",
+      "reportedWidth": "2560",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1280,
+      "deliveredHeight": 800
+    },
+    {
+      "file": "B03",
+      "name": "projects/10048283270440008970/screens/6f8211797f3c4fb6bb57f0800eebec26",
+      "htmlCode": "projects/10048283270440008970/files/2747318464870137073",
+      "screenshot": "projects/10048283270440008970/files/2747318464870135907",
+      "reportedWidth": "2560",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "B-INSPECTOR",
+      "name": "projects/10048283270440008970/screens/7afec5af7d494c98afb51bf45544f4e3",
+      "htmlCode": "projects/10048283270440008970/files/16369911080591404951",
+      "screenshot": "projects/10048283270440008970/files/16369911080591402665",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "B04",
+      "name": "projects/10048283270440008970/screens/f010398e79a54a678724f67347afac2d",
+      "htmlCode": "projects/10048283270440008970/files/10269295062581342245",
+      "screenshot": "projects/10048283270440008970/files/10269295062581342899",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "B05",
+      "name": "projects/10048283270440008970/screens/23f2818ebe3c4e23a13762cb828605aa",
+      "htmlCode": "projects/10048283270440008970/files/1966082103696560880",
+      "screenshot": "projects/10048283270440008970/files/1966082103696563822",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "B06",
+      "name": "projects/10048283270440008970/screens/b2f28bc6723442fbb2cbef100a263d63",
+      "htmlCode": "projects/10048283270440008970/files/10031819335344593581",
+      "screenshot": "projects/10048283270440008970/files/10031819335344593043",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C01",
+      "name": "projects/10048283270440008970/screens/8d2d3868b3434481ab88235c9508968a",
+      "htmlCode": "projects/10048283270440008970/files/8044476329597807937",
+      "screenshot": "projects/10048283270440008970/files/8044476329597804667",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C02",
+      "name": "projects/10048283270440008970/screens/b21fbc5def5a449aa344fbb1f275116d",
+      "htmlCode": "projects/10048283270440008970/files/13138392906574556207",
+      "screenshot": "projects/10048283270440008970/files/13138392906574553637",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C03",
+      "name": "projects/10048283270440008970/screens/5c6118a897b2401fa12f6062b565e643",
+      "htmlCode": "projects/10048283270440008970/files/7982189624464467578",
+      "screenshot": "projects/10048283270440008970/files/7982189624464469960",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C05",
+      "name": "projects/10048283270440008970/screens/96ab7525eac2464abdeda8e9b41937b4",
+      "htmlCode": "projects/10048283270440008970/files/2153678287108082928",
+      "screenshot": "projects/10048283270440008970/files/2153678287108079798",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C04",
+      "name": "projects/10048283270440008970/screens/932f95bbebe146b5a5238b60aca37e8d",
+      "htmlCode": "projects/10048283270440008970/files/9781023684898797665",
+      "screenshot": "projects/10048283270440008970/files/9781023684898798047",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "C06",
+      "name": "projects/10048283270440008970/screens/18213a8c80934d60a8f73efbc5f87f46",
+      "htmlCode": "projects/10048283270440008970/files/2304537906755826385",
+      "screenshot": "projects/10048283270440008970/files/2304537906755826331",
+      "reportedWidth": "2560",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1280,
+      "deliveredHeight": 800
+    },
+    {
+      "file": "C07",
+      "name": "projects/10048283270440008970/screens/1cb846094cd34d688ac58934a64eecd3",
+      "htmlCode": "projects/10048283270440008970/files/3660970308221687419",
+      "screenshot": "projects/10048283270440008970/files/3660970308221689661",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D01",
+      "name": "projects/10048283270440008970/screens/b4f33e26b9e140c1a824a908544d780b",
+      "htmlCode": "projects/10048283270440008970/files/14869583432339163552",
+      "screenshot": "projects/10048283270440008970/files/14869583432339164318",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D02",
+      "name": "projects/10048283270440008970/screens/ebe2f3f746b9495e94d878887140dde1",
+      "htmlCode": "projects/10048283270440008970/files/3595871485253709823",
+      "screenshot": "projects/10048283270440008970/files/3595871485253708213",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D03",
+      "name": "projects/10048283270440008970/screens/51d1bd9fa7d64c158d78c3e6179ce222",
+      "htmlCode": "projects/10048283270440008970/files/16491709345679805744",
+      "screenshot": "projects/10048283270440008970/files/16491709345679806318",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D04",
+      "name": "projects/10048283270440008970/screens/ea183003078d467e9024c38756db0e02",
+      "htmlCode": "projects/10048283270440008970/files/8355641886051077238",
+      "screenshot": "projects/10048283270440008970/files/8355641886051078028",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D05",
+      "name": "projects/10048283270440008970/screens/0b1463bf0952477cb1b85af2331d3602",
+      "htmlCode": "projects/10048283270440008970/files/13968469636927567982",
+      "screenshot": "projects/10048283270440008970/files/13968469636927567668",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D06",
+      "name": "projects/10048283270440008970/screens/737fc5555e214b6da534b0a8dcad0e75",
+      "htmlCode": "projects/10048283270440008970/files/6571996760420966586",
+      "screenshot": "projects/10048283270440008970/files/6571996760420969036",
+      "reportedWidth": "3200",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1600,
+      "deliveredHeight": 1000
+    },
+    {
+      "file": "D07",
+      "name": "projects/10048283270440008970/screens/40826ed50c424afbae62e6a42b80e5c5",
+      "htmlCode": "projects/10048283270440008970/files/5124394853760128557",
+      "screenshot": "projects/10048283270440008970/files/5124394853760128951",
+      "reportedWidth": "2560",
+      "reportedHeight": "2048",
+      "deliveredWidth": 1280,
+      "deliveredHeight": 800
+    }
+  ],
+  "verification": [
+    {
+      "file": "B01",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 41091,
+      "htmlChecksum": "86b6ef04",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B02",
+      "width": 1280,
+      "height": 800,
+      "dimensionsMatch": true,
+      "htmlLength": 47635,
+      "htmlChecksum": "33974251",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B03",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 46175,
+      "htmlChecksum": "82f28ef8",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B-INSPECTOR",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 21549,
+      "htmlChecksum": "e6caa356",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B04",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 34747,
+      "htmlChecksum": "67b3090",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B05",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 30487,
+      "htmlChecksum": "bf47ecdc",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "B06",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 31903,
+      "htmlChecksum": "d17e2620",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C01",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 26431,
+      "htmlChecksum": "8eeedbd1",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C02",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 19648,
+      "htmlChecksum": "a27e1d14",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C03",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 15874,
+      "htmlChecksum": "5f27a381",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C05",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 17348,
+      "htmlChecksum": "949ad10",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C04",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 21857,
+      "htmlChecksum": "149deae5",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C06",
+      "width": 1280,
+      "height": 800,
+      "dimensionsMatch": true,
+      "htmlLength": 17146,
+      "htmlChecksum": "4f9c2f30",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "C07",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 16973,
+      "htmlChecksum": "d9da9933",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D01",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 15743,
+      "htmlChecksum": "292b16eb",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D02",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 19768,
+      "htmlChecksum": "5f7d8cdb",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D03",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 19587,
+      "htmlChecksum": "ec67420a",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D04",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 26786,
+      "htmlChecksum": "c48af892",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D05",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 16861,
+      "htmlChecksum": "441eb398",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D06",
+      "width": 1600,
+      "height": 1000,
+      "dimensionsMatch": true,
+      "htmlLength": 16939,
+      "htmlChecksum": "381db3d",
+      "htmlMatchesChecksum": true
+    },
+    {
+      "file": "D07",
+      "width": 1280,
+      "height": 800,
+      "dimensionsMatch": true,
+      "htmlLength": 20220,
+      "htmlChecksum": "3957c1dd",
+      "htmlMatchesChecksum": true
+    }
+  ],
+  "verificationMethod": "PNG metadata read back from Stitch; HTML UTF-16 length and FNV-1a checksum match local source (content QA, not a cryptographic security claim)."
+}

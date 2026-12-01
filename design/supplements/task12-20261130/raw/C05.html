@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>C05 帮助与工程规约中心 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #080F16; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.5; user-select: none;
+    display: flex; flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* Window / Doc Bar */
+  .doc-bar {
+    height: 32px; background: #080F16; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px;
+  }
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+
+  /* Main Workspace: Rail(48) + TOC Tree(280) + Article Content(Fluid) + Inspector/Shortcuts(360) */
+  .workspace { display: flex; flex: 1; height: calc(1000px - 32px - 40px - 24px); overflow: hidden; }
+
+  /* Rail 48px */
+  .rail {
+    width: 48px; background: #0E1620; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 14px;
+  }
+  .rail-btn {
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; color: #9FB0BF; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn:hover { background: #1A2530; color: #E6EDF2; }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; position: relative;
+  }
+  .rail-btn.active::before {
+    content: ''; position: absolute; left: -7px; top: 6px; bottom: 6px; width: 3px; background: #35C2E8; border-radius: 0 2px 2px 0;
+  }
+  .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* TOC Tree 280px */
+  .toc-nav {
+    width: 280px; background: #131C26; border-right: 1px solid #26333F; display: flex; flex-direction: column;
+  }
+  .panel-header {
+    height: 32px; background: #1A2530; border-bottom: 1px solid #26333F; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 12px; font-weight: 600; font-size: 11px; color: #9FB0BF; text-transform: uppercase;
+  }
+  .toc-search {
+    padding: 8px 12px; background: #0E1620; border-bottom: 1px solid #26333F;
+  }
+  .toc-search input {
+    width: 100%; height: 26px; background: #131C26; border: 1px solid #35485A; border-radius: 3px;
+    color: #E6EDF2; padding: 0 8px; font-size: 11px; outline: none;
+  }
+  .toc-list { list-style: none; overflow-y: auto; flex: 1; padding: 6px 0; }
+  .toc-item {
+    padding: 7px 14px; color: #9FB0BF; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 11px;
+    border-left: 2px solid transparent;
+  }
+  .toc-item:hover { background: #1A2530; color: #E6EDF2; }
+  .toc-item.active {
+    background: rgba(53, 194, 232, 0.12); border-left: 2px solid #35C2E8; color: #35C2E8; font-weight: 600;
+  }
+  .toc-section-title {
+    padding: 8px 12px; font-size: 10px; font-weight: 600; color: #6E8091; text-transform: uppercase; letter-spacing: 0.5px;
+    background: #0E1620;
+  }
+
+  /* Center Article View (Fluid) */
+  .article-view {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .article-scroll {
+    flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; max-width: 900px;
+  }
+  .article-h1 { font-size: 18px; font-weight: 600; color: #E6EDF2; border-bottom: 1px solid #26333F; padding-bottom: 8px; }
+  .article-h2 { font-size: 14px; font-weight: 600; color: #35C2E8; margin-top: 14px; }
+  .article-p { font-size: 12px; color: #9FB0BF; line-height: 1.7; }
+
+  .doc-callout {
+    background: #131C26; border-left: 3px solid #35C2E8; border-radius: 0 4px 4px 0; padding: 12px 16px;
+    font-size: 11px; color: #E6EDF2; line-height: 1.6;
+  }
+  .doc-callout.warning {
+    border-left-color: #FFB74A; background: #1A1713; color: #FFE2B8;
+  }
+
+  /* Side Inspector 360px: Quick Reference & Shortcuts */
+  .quick-ref {
+    width: 360px; background: #131C26; border-left: 1px solid #26333F; display: flex; flex-direction: column;
+  }
+  .ref-scroll { padding: 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .ref-card {
+    background: #0E1620; border: 1px solid #26333F; border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ref-title { font-size: 11px; font-weight: 600; color: #35C2E8; text-transform: uppercase; }
+  .shortcut-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1A2530; font-size: 11px;
+  }
+  .shortcut-row:last-child { border-bottom: none; }
+  .key-chip { background: #1A2530; border: 1px solid #35485A; color: #E6EDF2; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 10px; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #080F16; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+</style>
+</head>
+<body>
+
+  <div class="doc-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-weight:600; color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</span>
+      <span>/</span>
+      <span class="mono">HELP_STANDARDS_HANDBOOK.html</span>
+      <span style="background:#131C26; border:1px solid #35485A; color:#35C2E8; padding:1px 6px; border-radius:2px;">离线帮助文档 (完全本地化)</span>
+    </div>
+    <div style="color:#6E8091;">按键帮助: <span class="mono">F1</span> 随时唤醒本中心 · 零外部网络依赖</div>
+  </div>
+
+  <div class="context-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="color:#6E8091;">工程规约与手册</span>
+      <span>&gt;</span>
+      <span style="color:#E6EDF2; font-weight:600;">C05 离线用户帮助与工程规范指南 (Help Center)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="mono" style="background:#0E1620; border:1px solid #26333F; padding:2px 8px; border-radius:3px; color:#9FB0BF; font-size:11px;">
+        标准集: IEC 61850 Ed.2 / DL/T 860 · 离线索引条目: 320 篇
+      </span>
+    </div>
+  </div>
+
+  <div class="workspace">
+
+    <!-- Rail 48px -->
+    <div class="rail">
+      <div class="rail-btn" title="SCL 分析 (Ctrl+Alt+1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <div class="rail-btn" title="模型读取 (Ctrl+Alt+2)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 4v16h16V4H4zm4 4h8m-8 4h8m-8 4h4"/></svg></div>
+      <div class="rail-btn" title="IED 仿真 (Ctrl+Alt+3)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h10M9 9h6"/></svg></div>
+      <div class="rail-btn" title="数据监控 (Ctrl+Alt+4)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div>
+      <div class="rail-btn" title="观测台 (Ctrl+Alt+5)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></div>
+      <div class="rail-btn" title="系统设置 (Ctrl+Alt+6)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+      <div class="rail-bottom">
+        <div class="rail-btn" title="日志诊断"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="rail-btn active" title="帮助文档 (F1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m0 3.5h.01"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 280px TOC Tree -->
+    <div class="toc-nav">
+      <div class="panel-header">
+        <span>手册目录 (TABLE OF CONTENTS)</span>
+        <span class="mono" style="color:#6E8091;">TOC</span>
+      </div>
+      <div class="toc-search">
+        <input placeholder="搜索规约条款、CDC类型或快捷键...">
+      </div>
+      <ul class="toc-list">
+        <li class="toc-section-title">核心业务六大模块指南</li>
+        <li class="toc-item"><span>1.1 SCL 静态分析工作台 (Ctrl+Alt+1)</span></li>
+        <li class="toc-item"><span>1.2 IEC 61850 模型读取指南 (Ctrl+Alt+2)</span></li>
+        <li class="toc-item"><span>1.3 IED 设备本地仿真工作台 (Ctrl+Alt+3)</span></li>
+        <li class="toc-item"><span>1.4 实时数据监控与遥测 (Ctrl+Alt+4)</span></li>
+        <li class="toc-item"><span>1.5 MDI 数据观测台应用 (Ctrl+Alt+5)</span></li>
+        <li class="toc-item"><span>1.6 系统配置与环境偏好 (Ctrl+Alt+6)</span></li>
+
+        <li class="toc-section-title">关键工程规范与设计规约</li>
+        <li class="toc-item active"><span>2.1 DEMO 标识与真实信源溯源隔离</span></li>
+        <li class="toc-item"><span>2.2 信号复制 (Copy) 与原文本体 (Source)</span></li>
+        <li class="toc-item"><span>2.3 B06 单位修订提案流转机制</span></li>
+        <li class="toc-item"><span>2.4 离线分析环境只读硬闭锁安全规范</span></li>
+
+        <li class="toc-section-title">附录与快速查阅</li>
+        <li class="toc-item"><span>3.1 全局键盘快捷键映射表</span></li>
+        <li class="toc-item"><span>3.2 常见 IEC 61850 CDC 公用数据类定义</span></li>
+      </ul>
+    </div>
+
+    <!-- Center Article (Fluid) -->
+    <div class="article-view">
+      <div class="article-scroll">
+        <div class="article-h1">2.1 DEMO 标识与真实信源溯源隔离原则 (Task 12 专项规约)</div>
+
+        <p class="article-p">
+          本软件系统为基于 Qt Widgets 与 ADS 停靠架构开发的 IEC 61850 工业桌面应用。为了彻底杜绝调试过程中因界面模糊指代而导致现场调度员对变电站实际受控设备产生误操作，本系统在数据模型层、渲染层与控制层强制推行<strong>信源全生命周期溯源隔离</strong>。
+        </p>
+
+        <div class="doc-callout">
+          <strong style="color:#35C2E8;">【核心原则 A】严格的信源四态区分 (FILE / DERIVED / DEMO / SIM)</strong><br>
+          • <strong>FILE (原文件静态声明)：</strong>直接来自 SCD 文件的显式 XML 标签（如 DOI/DAI）。具有最高的静态权威性。<br>
+          • <strong>DERIVED (模板继承推断)：</strong>SCD 原文无显式覆盖，由 DataTypeTemplates（LNodeType → DOType → DAType）递归解析出的结构节点。<br>
+          • <strong>DEMO · SIM (本地虚拟仿真)：</strong>由内置 DEMO 引擎合成的测试报文与遥测值，非真实现网采集。<br>
+          • <strong>LIVE (真实现网在线)：</strong>仅当底层通信驱动（MMS/GOOSE Stack）成功物理握手后方可使用。当前离线版本该标识永久禁用。
+        </div>
+
+        <div class="article-h2">信号复制 (Copy) 与原文本体 (Source) 的语义边界</div>
+        <p class="article-p">
+          当工程师在表格中右键选择「复制对象引用」时，系统复制的为标准的逻辑节点全路径（如 <span class="mono">DEMO_IED_A/LD0/MMXU1.TotW.mag.f</span>）。<br>
+          而右侧检查器（Inspector）中的「源码 (Source XML)」标签展示的则是 SCD 文件中未被展开的原始 XML 片段（带精准行号高亮）。系统严禁将展开后的虚拟对象冒充为原文件的连续代码块。
+        </p>
+
+        <div class="doc-callout warning">
+          <strong style="color:#FFB74A;">【核心原则 B】禁止伪造与无证据声明 (No Fabricated Metrics)</strong><br>
+          系统严禁在界面状态栏或对话框中展示任何未经本地硬件实测的指标，严禁捏造 "Redis PING 12ms"、虚假内存使用率或未授权的审批签字单号。所有演示数据必须统一带有 <span class="mono">DEMO_</span> 前缀。
+        </div>
+
+        <div class="article-h2">单位修订提案 (B06) 的非破坏性约束</div>
+        <p class="article-p">
+          工程师在分析过程中若发现 SCL 中定义的 SIUnit 或 multiplier 存在设计笔误（如应为 MW 误写为 kW），系统仅允许在「B06 单位修订提案」中生成内存级补丁提案文件。系统<strong>绝对禁止</strong>直接写穿原 SCD 文件，所有导出均必须经过离线授权副本网关。
+        </p>
+      </div>
+    </div>
+
+    <!-- Right 360px Quick Reference & Shortcuts -->
+    <div class="quick-ref">
+      <div class="panel-header">
+        <span>工程速查与按键 (QUICK REFERENCE)</span>
+        <span class="mono" style="color:#6E8091;">KEYS</span>
+      </div>
+      <div class="ref-scroll">
+
+        <div class="ref-card">
+          <div class="ref-title">核心模块全局快捷键</div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">SCL 静态分析</span>
+            <span class="key-chip">Ctrl+Alt+1</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">模型读取</span>
+            <span class="key-chip">Ctrl+Alt+2</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">IED 设备仿真</span>
+            <span class="key-chip">Ctrl+Alt+3</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">数据实时监控</span>
+            <span class="key-chip">Ctrl+Alt+4</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">数据观测台 (MDI)</span>
+            <span class="key-chip">Ctrl+Alt+5</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">系统配置与设置</span>
+            <span class="key-chip">Ctrl+Alt+6</span>
+          </div>
+        </div>
+
+        <div class="ref-card">
+          <div class="ref-title">通用操作与导航</div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">全局命令面板</span>
+            <span class="key-chip">Ctrl+K</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">离线帮助手册</span>
+            <span class="key-chip">F1</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">进入对象源码定位</span>
+            <span class="key-chip">Enter</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">返回上一级源引用</span>
+            <span class="key-chip">Ctrl+Alt+Left</span>
+          </div>
+          <div class="shortcut-row">
+            <span style="color:#9FB0BF;">撤销当前修订草稿</span>
+            <span class="key-chip">Ctrl+Z</span>
+          </div>
+        </div>
+
+        <div class="ref-card">
+          <div class="ref-title">关于系统运行环境</div>
+          <div style="font-size:11px; color:#9FB0BF; line-height:1.6;">
+            <strong>宿主框架:</strong> Qt 5.15+ / Qt Advanced Docking System<br>
+            <strong>离线引擎:</strong> SCD Static DOM Inspector<br>
+            <strong>字体规约:</strong> Microsoft YaHei UI / Consolas
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span>● 手册状态: 本地内置离线 HTML 资源</span>
+      <span>● 搜索索引: 内存 Trie 树快速查阅</span>
+      <span>● 规约基线: IEC 61850-7-2 / 61850-6</span>
+    </div>
+    <div class="mono" style="display:flex; align-items:center; gap:12px;">
+      <span>DOC: DL/T 860 COMPLIANT</span>
+      <span>UTF-8</span>
+      <span style="color:#35C2E8;">就绪 / READY</span>
+    </div>
+  </div>
+
+</body>
+</html>
+

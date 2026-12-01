@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Local design fixtures only; no IEC 61850 protocol or device evidence",
+  "source": "DEMO",
+  "readScenario": {"profile": "DEMO_PROFILE_A", "knownTotal": 100, "pausedCollected": 62, "cancelledCollected": 38, "completedCollected": 100, "networkUsed": false},
+  "editors": [
+    {"key": "DEMO_BOOL", "type": "BOOLEAN", "value": true, "forced": true},
+    {"key": "DEMO_MODE", "type": "ENUM", "items": {"0": "off", "1": "on", "2": "test"}, "value": 1},
+    {"key": "DEMO_COUNTER", "type": "INT32", "hardMin": -2147483648, "hardMax": 2147483647, "draft": "2147483648"},
+    {"key": "DEMO_VALUE", "type": "FLOAT32", "value": 100, "draft": "142.5000000001", "preview": "142.5", "softMax": 120, "unit": "demo unit"},
+    {"key": "DEMO_QUALITY", "type": "QUALITY_DTO", "committedValidity": "good", "draftValidity": "invalid", "test": false, "operatorBlocked": false, "oscillatory": false},
+    {"key": "DEMO_TIME", "type": "TIMESTAMP_DTO", "utc": "2026-11-30T06:26:01.890Z", "displayOffset": "+08:00"},
+    {"key": "DEMO_UNKNOWN", "type": null, "writable": false}
+  ]
+}

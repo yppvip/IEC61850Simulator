@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>C01 设置 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #0B1219; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.5;
+    user-select: none; display: flex; flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* Window / Doc Bar */
+  .doc-bar {
+    height: 32px; background: #080F16; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px;
+  }
+  .doc-left { display: flex; align-items: center; gap: 8px; color: #9FB0BF; }
+  .doc-tag { background: #131C26; border: 1px solid #35485A; color: #35C2E8; padding: 1px 6px; border-radius: 2px; }
+
+  /* Context Bar */
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .scope-badge { background: #1A2530; border: 1px solid #35485A; padding: 2px 8px; border-radius: 3px; color: #9FB0BF; }
+
+  /* Main Workspace: Rail + Categories(280) + Form(fluid) + Explanation(360) */
+  .workspace { display: flex; flex: 1; height: calc(1000px - 32px - 40px - 24px); overflow: hidden; }
+
+  /* Rail 48px */
+  .rail {
+    width: 48px; background: #0E1620; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 14px;
+  }
+  .rail-btn {
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; color: #9FB0BF; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn:hover { background: #1A2530; color: #E6EDF2; }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8;
+    position: relative;
+  }
+  .rail-btn.active::before {
+    content: ''; position: absolute; left: -7px; top: 6px; bottom: 6px; width: 3px; background: #35C2E8; border-radius: 0 2px 2px 0;
+  }
+  .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Nav/Category Tree 280px */
+  .cat-nav {
+    width: 280px; background: #131C26; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .panel-header {
+    height: 32px; background: #1A2530; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+    font-weight: 600; font-size: 11px; color: #9FB0BF; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .cat-list { list-style: none; padding: 8px 0; overflow-y: auto; flex: 1; }
+  .cat-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 16px; color: #9FB0BF; cursor: pointer; border-left: 2px solid transparent; font-size: 12px;
+  }
+  .cat-item:hover { background: #1A2530; color: #E6EDF2; }
+  .cat-item.active {
+    background: rgba(53, 194, 232, 0.12); border-left: 2px solid #35C2E8;
+    color: #E6EDF2; font-weight: 600;
+  }
+  .cat-badge { font-size: 10px; padding: 1px 5px; border-radius: 2px; }
+  .cat-badge.unapplied { background: #7A3E08; color: #FFB74A; border: 1px solid #B26510; }
+
+  /* Central Form Container */
+  .content-form {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .form-scroll { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  .settings-group {
+    background: #131C26; border: 1px solid #26333F; border-radius: 4px; padding: 16px 20px;
+  }
+  .group-title {
+    font-size: 13px; font-weight: 600; color: #35C2E8; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1A2530; padding-bottom: 8px;
+  }
+  .group-title span.desc { font-size: 11px; font-weight: normal; color: #6E8091; }
+
+  .form-row {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid #1A2530; gap: 20px;
+  }
+  .form-row:last-child { border-bottom: none; }
+  .field-meta { flex: 1; }
+  .field-label { font-size: 12px; color: #E6EDF2; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .lifecycle-tag {
+    font-size: 10px; padding: 1px 6px; border-radius: 2px; font-family: Consolas, monospace; font-weight: normal;
+  }
+  .tag-immediate { background: rgba(63, 217, 164, 0.15); color: #3FD9A4; border: 1px solid #227357; }
+  .tag-pending { background: rgba(255, 183, 74, 0.15); color: #FFB74A; border: 1px solid #99691F; }
+  .tag-newsession { background: rgba(122, 162, 255, 0.15); color: #7AA2FF; border: 1px solid #3B5799; }
+  .tag-disabled { background: #1A2530; color: #6E8091; border: 1px solid #26333F; }
+
+  .field-help { font-size: 11px; color: #6E8091; margin-top: 4px; }
+  .field-control { width: 340px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+  /* Controls */
+  select, input[type="text"], input[type="number"] {
+    width: 100%; height: 28px; background: #0E1620; border: 1px solid #35485A;
+    color: #E6EDF2; border-radius: 4px; padding: 0 8px; font-size: 12px;
+  }
+  select:focus, input:focus {
+    outline: none; border-color: #35C2E8; box-shadow: 0 0 0 1px #35C2E8;
+  }
+  .radio-segment {
+    display: flex; width: 100%; height: 28px; background: #0E1620; border: 1px solid #26333F; border-radius: 4px; overflow: hidden;
+  }
+  .segment-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #9FB0BF; cursor: pointer;
+  }
+  .segment-btn.active { background: rgba(53, 194, 232, 0.15); color: #35C2E8; font-weight: 600; border: 1px solid #35C2E8; }
+  .control-unapplied-hint { font-size: 11px; color: #FFB74A; display: flex; align-items: center; gap: 4px; }
+
+  /* Sticky Footer for Apply / Revert */
+  .form-footer {
+    height: 48px; background: #131C26; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .footer-status { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #FFB74A; }
+  .btn-bar { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    height: 28px; padding: 0 14px; border-radius: 4px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    border: 1px solid #35485A; background: #1A2530; color: #E6EDF2;
+  }
+  .btn:hover { background: #26333F; }
+  .btn-primary { background: #35C2E8; color: #080F16; border: 1px solid #35C2E8; font-weight: 600; }
+  .btn-primary:hover { background: #52CEF0; }
+  .btn-ghost { background: transparent; border: 1px solid #26333F; color: #9FB0BF; }
+  .btn-ghost:hover { background: #1A2530; color: #E6EDF2; }
+
+  /* Explanation Inspector 360px */
+  .explanation-panel {
+    width: 360px; background: #131C26; border-left: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .exp-content { padding: 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; font-size: 12px; }
+  .exp-card { background: #1A2530; border: 1px solid #26333F; border-radius: 4px; padding: 12px; }
+  .exp-card-title { font-weight: 600; color: #35C2E8; margin-bottom: 6px; font-size: 12px; }
+  .exp-card p { color: #9FB0BF; font-size: 11px; margin-bottom: 8px; line-height: 1.6; }
+  .rule-box { background: #0E1620; border-left: 2px solid #FFB74A; padding: 8px 10px; font-size: 11px; color: #E6EDF2; margin-top: 6px; }
+  .error-box { background: #1F1417; border-left: 2px solid #FF6B6B; padding: 8px 10px; font-size: 11px; color: #FFB0B0; margin-top: 6px; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: #3FD9A4; }
+  .dot-amber { background: #FFB74A; }
+  .dot-gray { background: #6E8091; }
+</style>
+</head>
+<body>
+
+  <!-- 32px Document Bar -->
+  <div class="doc-bar">
+    <div class="doc-left">
+      <span style="font-weight:600; color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</span>
+      <span>/</span>
+      <span class="mono">CONFIG_PROFILES.json</span>
+      <span class="doc-tag">只读快照保护 (Offline)</span>
+    </div>
+    <div style="color:#6E8091;">快捷键: <span class="mono">Ctrl+K</span> 命令面板 | <span class="mono">F1</span> 帮助</div>
+  </div>
+
+  <!-- 40px Context Bar -->
+  <div class="context-bar">
+    <div class="breadcrumb">
+      <span style="color:#6E8091;">全局应用配置</span>
+      <span>&gt;</span>
+      <span style="color:#E6EDF2; font-weight:600;">C01 系统与工作区设置 (Settings)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="scope-badge">生效域: 当前宿主进程 + 配置文件 (ADS独立管理)</span>
+      <span style="background:rgba(255,183,74,0.15); color:#FFB74A; border:1px solid #B26510; padding:2px 8px; border-radius:3px; font-size:11px;">
+        存在 2 项待应用更改
+      </span>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 48px Module Rail -->
+    <div class="rail">
+      <div class="rail-btn" title="SCL 静态分析 (Ctrl+Alt+1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <div class="rail-btn" title="模型读取 (Ctrl+Alt+2)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 4v16h16V4H4zm4 4h8m-8 4h8m-8 4h4"/></svg></div>
+      <div class="rail-btn" title="IED 仿真工作台 (Ctrl+Alt+3)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h10M9 9h6"/></svg></div>
+      <div class="rail-btn" title="数据监控 (Ctrl+Alt+4)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div>
+      <div class="rail-btn" title="观测台 (Ctrl+Alt+5)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></div>
+      <div class="rail-btn active" title="系统设置 (Ctrl+Alt+6)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+      <div class="rail-bottom">
+        <div class="rail-btn" title="诊断与任务"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="rail-btn" title="帮助文档 (F1)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m0 3.5h.01"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 280px Category Nav -->
+    <div class="cat-nav">
+      <div class="panel-header">
+        <span>配置类别分类 (8 项)</span>
+        <span class="mono" style="color:#6E8091;">SETTINGS_TREE</span>
+      </div>
+      <ul class="cat-list">
+        <li class="cat-item active">
+          <span>1. 外观与语言 (Appearance & Lang)</span>
+          <span class="cat-badge unapplied">2 待应用</span>
+        </li>
+        <li class="cat-item">
+          <span>2. 连接网络与后端 (Network/Backend)</span>
+          <span class="cat-badge" style="background:#1A2530; color:#6E8091;">DEMO</span>
+        </li>
+        <li class="cat-item">
+          <span>3. 仿真默认参数 (Simulation Defaults)</span>
+          <span style="color:#6E8091; font-size:11px;">0 修改</span>
+        </li>
+        <li class="cat-item">
+          <span>4. 缓存与存储 (Cache & Storage)</span>
+          <span style="color:#6E8091; font-size:11px;">142 MB</span>
+        </li>
+        <li class="cat-item">
+          <span>5. 日志与事件告警 (Logging & Alert)</span>
+          <span style="color:#6E8091; font-size:11px;">标准</span>
+        </li>
+        <li class="cat-item">
+          <span>6. 快捷键映射 (Shortcuts Map)</span>
+          <span style="color:#6E8091; font-size:11px;">Qt 标准</span>
+        </li>
+        <li class="cat-item">
+          <span>7. 脚本与扩展预留 (Script Extensions)</span>
+          <span class="cat-badge" style="background:#1A2530; color:#6E8091;">未接入</span>
+        </li>
+        <li class="cat-item">
+          <span>8. 关于与许可证 (About & License)</span>
+          <span class="mono" style="color:#6E8091; font-size:10px;">v2.4.0</span>
+        </li>
+      </ul>
+      <div style="padding:12px; background:#0E1620; border-top:1px solid #26333F; font-size:11px; color:#6E8091;">
+        <div>提示：切换分类不会丢失已修改项。配置存储于本地 JSON，不修改原始 SCD 文件。</div>
+      </div>
+    </div>
+
+    <!-- Central Settings Form (Fluid) -->
+    <div class="content-form">
+      <div class="form-scroll">
+
+        <!-- Group A: 界面外观 -->
+        <div class="settings-group">
+          <div class="group-title">
+            <span>主题与视觉层级</span>
+            <span class="desc">控制 Qt ADS 停靠窗样式表及调色板 (Grid Cyan Industrial)</span>
+          </div>
+
+          <!-- Theme -->
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>界面配色模式 (Color Theme)</span>
+                <span class="lifecycle-tag tag-immediate">立即生效</span>
+              </div>
+              <div class="field-help">支持深色工业高对比度模式与浅色汇报模式。采用纯色底色与 1px 细线边框，禁止渐变与投影。</div>
+            </div>
+            <div class="field-control">
+              <div class="radio-segment">
+                <div class="segment-btn active">深色模式 (Dark #0B1219)</div>
+                <div class="segment-btn">浅色模式 (Light #F2F5F7)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Font Size -->
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>系统基础字号 (UI Font Scale)</span>
+                <span class="lifecycle-tag tag-pending">待应用 (重启或刷新重绘)</span>
+              </div>
+              <div class="field-help">默认 12px 密集工业视图。修改后影响所有 QWidget 字体度量。</div>
+            </div>
+            <div class="field-control">
+              <select style="border-color:#FFB74A;">
+                <option>紧凑型 (11px / 单行行高 24px)</option>
+                <option selected>标准型 (12px / 单行行高 26px - 当前选中未保存: 13px)</option>
+                <option>宽松型 (13px / 远距观察 28px)</option>
+              </select>
+              <div class="control-unapplied-hint">
+                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                已变动：原值 12px → 拟改为 13px
+              </div>
+            </div>
+          </div>
+
+          <!-- Density -->
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>表格行高与文字换行 (Table Density & Wrapping)</span>
+                <span class="lifecycle-tag tag-immediate">立即生效</span>
+              </div>
+              <div class="field-help">行高 26px 为单行下限；长字段在表格内自然按词折行，禁止强制单字竖排与省略号截断。</div>
+            </div>
+            <div class="field-control">
+              <select>
+                <option selected>单行 26px 基线 · 允许长引用多行展开 (推荐)</option>
+                <option>单行 30px 宽松 · 适合触控屏</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group B: 语言与国际化 -->
+        <div class="settings-group">
+          <div class="group-title">
+            <span>国际化与保留规则 (Language & Retranslation)</span>
+            <span class="desc">切换显示语言时严格保持正在编辑的草稿与观察对象</span>
+          </div>
+
+          <!-- Language -->
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>界面显示语言 (Language)</span>
+                <span class="lifecycle-tag tag-pending">待应用 (Retranslate)</span>
+              </div>
+              <div class="field-help">切换后通过 QTranslator 动态重译 UI 控件标签。IEC 61850 原生机器标识（DO/DA/MMS）保持原文不被污染。</div>
+            </div>
+            <div class="field-control">
+              <select style="border-color:#FFB74A;">
+                <option>简体中文 (zh-CN) - 默认</option>
+                <option selected>English (en-US) - 当前拟切换</option>
+              </select>
+              <div class="control-unapplied-hint">
+                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                已变动：待点击应用执行 retranslateUi()
+              </div>
+            </div>
+          </div>
+
+          <!-- Timezone -->
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>时间戳时区与解析 (Timestamp Display Timezone)</span>
+                <span class="lifecycle-tag tag-newsession">仅影响新会话 / 重绘数据流</span>
+              </div>
+              <div class="field-help">IEC 61850 BCD/UTC 纳秒时标转换显示方式。</div>
+            </div>
+            <div class="field-control">
+              <select>
+                <option selected>UTC+08:00 (北京时间 / 变电站本地时间)</option>
+                <option>UTC+00:00 (格林尼治标准时间 / SCL原生时标)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group C: 后端接入与安全隔离 -->
+        <div class="settings-group">
+          <div class="group-title">
+            <span>后端状态与只读限制 (Backend & Safety Guard)</span>
+            <span class="desc">工程原则：真实设备永久强制只读，DEMO与真实后端严格隔离</span>
+          </div>
+
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>变电站通信后端协议栈 (IEC 61850 Stack)</span>
+                <span class="lifecycle-tag tag-disabled">后台未接入 (Disabled)</span>
+              </div>
+              <div class="field-help">当前系统处于独立离线仿真与 SCL 静态分析模式。真实 MMS/GOOSE 协议栈驱动尚未挂载，全部数据读取均为本地合成 DEMO。</div>
+            </div>
+            <div class="field-control">
+              <input type="text" value="[未接入] libiec61850_backend.so (离线模式)" disabled style="background:#1A2530; color:#6E8091; border-color:#26333F;">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field-meta">
+              <div class="field-label">
+                <span>真实设备写操作硬闭锁 (Hardware Write Blocker)</span>
+                <span class="lifecycle-tag tag-immediate">强制只读锁定</span>
+              </div>
+              <div class="field-help">系统永久禁止向真实现场 IED 发送控制命令。仅允许在 DEMO 仿真工作台中调试本地虚拟实例。</div>
+            </div>
+            <div class="field-control">
+              <div style="display:flex; align-items:center; gap:8px; color:#3FD9A4; font-size:12px; font-weight:600;">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
+                硬件级只读网关已激活 (无法在此解除)
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky Apply Footer -->
+      <div class="form-footer">
+        <div class="footer-status">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span>检测到 2 项已修改未应用配置（字号缩放、语言切换）。</span>
+        </div>
+        <div class="btn-bar">
+          <button class="btn btn-ghost" title="撤销当前分组所有未提交修改">放弃本次更改</button>
+          <button class="btn" title="重置本类别至初始推荐值">恢复本组默认值 (Reset)</button>
+          <button class="btn btn-primary" title="提交并执行配置更新">应用更改 (Apply & Retranslate)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 360px Explanation Panel -->
+    <div class="explanation-panel">
+      <div class="panel-header">
+        <span>配置影响说明 (EXPLANATION)</span>
+        <span class="mono" style="color:#6E8091;">INSPECTOR</span>
+      </div>
+      <div class="exp-content">
+
+        <div class="exp-card">
+          <div class="exp-card-title">语言切换保留规则 (D10 / Retranslation)</div>
+          <p>在 Qt Widgets 框架下执行动态重译（Retranslation）时，系统严格执行以下保全契约：</p>
+          <ul style="padding-left:14px; color:#9FB0BF; font-size:11px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong style="color:#E6EDF2;">保全当前文档状态：</strong>正在打开的 <span class="mono">SCD_DEMO_2025.scd</span> 内存快照不被重置。</li>
+            <li><strong style="color:#E6EDF2;">保全草稿与修订：</strong>B06 单元修订提案中的未提交表单保持内存脏状态。</li>
+            <li><strong style="color:#E6EDF2;">保全多会话上下文：</strong>数据监控/观测台中的监视变量绑定关系与波形缓存不中断。</li>
+            <li><strong style="color:#E6EDF2;">锁定机器字段：</strong><span class="mono">TotW.mag.f</span>、<span class="mono">LLN0$ST$Beh</span> 等原生路径永不执行机翻。</li>
+          </ul>
+        </div>
+
+        <div class="exp-card">
+          <div class="exp-card-title">配置生命周期分类规范</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div>
+              <span class="lifecycle-tag tag-immediate">立即生效</span>
+              <span style="color:#9FB0BF; font-size:11px; margin-left:4px;">即刻重绘当前所有可视 Widget。</span>
+            </div>
+            <div>
+              <span class="lifecycle-tag tag-pending">待应用</span>
+              <span style="color:#9FB0BF; font-size:11px; margin-left:4px;">需点击底部「应用更改」按钮确认写入本地配置。</span>
+            </div>
+            <div>
+              <span class="lifecycle-tag tag-newsession">仅影响新会话</span>
+              <span style="color:#9FB0BF; font-size:11px; margin-left:4px;">已建立的监控连接维持原有格式，新建页面生效。</span>
+            </div>
+            <div>
+              <span class="lifecycle-tag tag-disabled">后台未接入</span>
+              <span style="color:#9FB0BF; font-size:11px; margin-left:4px;">真实硬件接口占位，当前系统处于只读仿真环境。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-box">
+          <strong>变更生效校验规则：</strong><br>
+          若应用过程中写入配置文件失败（如磁盘写保护），系统将保留待应用高亮标记，并在左侧类别旁展示错误警告图标，禁止静默失败。
+        </div>
+
+        <div class="error-box">
+          <strong>配置应用失败回滚保障：</strong><br>
+          系统在重载样式表与重译前自动在内存创建影子副本。若重译抛出异常，自动回滚至上次稳定配置并弹出诊断记录。
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 24px Status Bar -->
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div class="status-item"><span class="dot dot-green"></span> 离线分析模式: 就绪 (SCD只读)</div>
+      <div class="status-item"><span class="dot dot-amber"></span> 待应用更改: 2 项</div>
+      <div class="status-item"><span class="dot dot-gray"></span> 现场硬件写闭锁: 永久生效</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;" class="mono">
+      <span>CONFIG: LOCAL_JSON</span>
+      <span>ADS_STATE: DESKTOP_DOCK</span>
+      <span>UTF-8</span>
+      <span style="color:#35C2E8;">就绪 / READY</span>
+    </div>
+  </div>
+
+</body>
+</html>
+

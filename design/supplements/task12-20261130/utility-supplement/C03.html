@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<title>C03 任务中心 · 状态展板 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #080F16; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.5; user-select: none;
+    display: flex; flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* Window / Doc Bar */
+  .doc-bar {
+    height: 32px; background: #080F16; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px;
+  }
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+
+  /* Main Workspace: Left Task Categories & Stats (300) + Right Task Board (Fluid) */
+  .workspace { display: flex; flex: 1; height: calc(1000px - 32px - 40px - 24px); overflow: hidden; }
+
+  .side-summary {
+    width: 300px; background: #131C26; border-right: 1px solid #26333F; display: flex; flex-direction: column;
+  }
+  .panel-header {
+    height: 32px; background: #1A2530; border-bottom: 1px solid #26333F; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 12px; font-weight: 600; font-size: 11px; color: #9FB0BF; text-transform: uppercase;
+  }
+  .summary-scroll { padding: 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  .stat-card {
+    background: #0E1620; border: 1px solid #26333F; border-radius: 4px; padding: 12px;
+  }
+  .stat-card-title { font-size: 11px; color: #6E8091; font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-number { font-size: 20px; font-weight: 600; color: #35C2E8; }
+
+  .rule-note {
+    background: #1A2530; border-left: 2px solid #35C2E8; padding: 10px; font-size: 11px; color: #9FB0BF; line-height: 1.6;
+  }
+
+  /* Task Center Main Canvas */
+  .tasks-container {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .tasks-toolbar {
+    height: 36px; background: #0E1620; border-bottom: 1px solid #26333F; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 16px; font-size: 11px;
+  }
+  .tasks-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Task Item Card */
+  .task-card {
+    background: #131C26; border: 1px solid #26333F; border-radius: 4px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .task-card.running { border-left: 3px solid #35C2E8; }
+  .task-card.failed { border-left: 3px solid #FF6B6B; }
+  .task-card.cancelling { border-left: 3px solid #FFB74A; }
+  .task-card.completed { border-left: 3px solid #3FD9A4; }
+
+  .task-header { display: flex; align-items: center; justify-content: space-between; }
+  .task-title-area { display: flex; align-items: center; gap: 10px; }
+  .task-name { font-size: 13px; font-weight: 600; color: #E6EDF2; }
+
+  /* Provenance Badges */
+  .badge-real { background: rgba(53, 194, 232, 0.15); color: #35C2E8; border: 1px solid #1C657A; padding: 1px 6px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .badge-demo { background: rgba(255, 183, 74, 0.15); color: #FFB74A; border: 1px solid #99691F; padding: 1px 6px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+
+  .task-meta { display: flex; align-items: center; gap: 14px; font-size: 11px; color: #9FB0BF; }
+
+  /* Progress Bar Systems */
+  .progress-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .progress-bar-bg { height: 6px; background: #0E1620; border-radius: 3px; overflow: hidden; position: relative; border: 1px solid #26333F; }
+  .progress-bar-fill { height: 100%; border-radius: 2px; }
+  .fill-cyan { background: #35C2E8; }
+  .fill-amber { background: #FFB74A; }
+  .fill-red { background: #FF6B6B; }
+  .fill-green { background: #3FD9A4; }
+
+  /* Indeterminate Progress Pattern (Strictly no fake percent) */
+  .progress-indeterminate {
+    height: 100%; width: 35%; background: repeating-linear-gradient(45deg, #35C2E8, #35C2E8 10px, #208CA8 10px, #208CA8 20px);
+    animation: indet-move 1.8s linear infinite;
+  }
+  @keyframes indet-move { 0% { margin-left: 0; } 50% { margin-left: 65%; } 100% { margin-left: 0; } }
+
+  .progress-labels { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+
+  .task-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-sm {
+    height: 24px; padding: 0 10px; border-radius: 3px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    border: 1px solid #35485A; background: #1A2530; color: #E6EDF2;
+  }
+  .btn-sm:hover { background: #26333F; }
+  .btn-sm.cancel { border-color: #54222B; color: #FF6B6B; }
+  .btn-sm.cancel:hover { background: #33151A; }
+  .btn-sm.retry { border-color: #1C657A; color: #35C2E8; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #080F16; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+</style>
+<style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+  <div class="doc-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-weight:600; color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</span>
+      <span>/</span>
+      <span class="mono">TASK_CENTER_INSPECTOR.ui</span>
+      <span style="background:#131C26; border:1px solid #35485A; color:#35C2E8; padding:1px 6px; border-radius:2px;">真实/DEMO溯源分离</span>
+    </div>
+    <div style="color:#6E8091;">核心原则：无实测吞吐百分比时严格显示不确定进度条 (Indeterminate)，严禁伪造百分比</div>
+  </div>
+
+  <div class="context-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="color:#6E8091;">系统与后台运维</span>
+      <span>&gt;</span>
+      <span style="color:#E6EDF2; font-weight:600;">C03 任务中心状态展板 (Task Execution Center)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; font-size:11px;">
+      <span style="background:rgba(53,194,232,0.12); color:#35C2E8; border:1px solid #35C2E8; padding:2px 8px; border-radius:3px;">
+        活跃后台线程: 3 · 排队等待: 1 · 异常记录: 1
+      </span>
+    </div>
+  </div>
+
+  <div class="workspace">
+
+    <!-- Left 300px Summary & Rules -->
+    <div class="side-summary">
+      <div class="panel-header">
+        <span>任务统计与运行溯源</span>
+        <span class="mono" style="color:#6E8091;">STATS</span>
+      </div>
+      <div class="summary-scroll">
+        <div class="stat-card">
+          <div class="stat-card-title">真实本地处理 (Real Local Parsing)</div>
+          <div class="stat-number">1 <span style="font-size:12px; font-weight:normal; color:#9FB0BF;">运行中 (SCL XML解析)</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-title">本地 DEMO 仿真任务 (Synthetic Local Engine)</div>
+          <div class="stat-number" style="color:#FFB74A;">2 <span style="font-size:12px; font-weight:normal; color:#9FB0BF;">运行中 (模型发现与回放)</span></div>
+        </div>
+
+        <div class="rule-note">
+          <strong style="color:#E6EDF2;">真实与 DEMO 溯源隔离原则：</strong><br>
+          • <strong>REAL FILE:</strong> SCD/CID 文件本地解析与关系构建属于真实处理；完整 XSD 校验未执行。<br>
+          • <strong>DEMO SYNTHETIC:</strong> 模型发现、数据监控轮询与 IED 遥测注入均为纯本地模拟逻辑，严禁冒充在线通信。
+        </div>
+
+        <div class="rule-note" style="border-left-color:#FFB74A;">
+          <strong style="color:#FFB74A;">严格禁止伪造进度百分比：</strong><br>
+          当解析引擎因流式 XML 或未计量节点数量而无法准确计算剩余总量时，强制使用条纹往复动画（Indeterminate），仅提供已耗时与已处理节点计数。
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Fluid Task List -->
+    <div class="tasks-container">
+      <div class="tasks-toolbar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-weight:600; color:#E6EDF2;">异步任务队列 (后台任务)</span>
+          <span class="mono" style="color:#6E8091;">POOL: 4 / 8 THREADS</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn-sm">清理已完成任务</button>
+          <button class="btn-sm">导出诊断日志</button>
+        </div>
+      </div>
+
+      <div class="tasks-scroll">
+
+        <!-- Task 1: 真实本地 SCL 解析 (确定百分比) -->
+        <div class="task-card running">
+          <div class="task-header">
+            <div class="task-title-area">
+              <span class="badge-real">REAL · 本地引擎</span>
+              <span class="task-name">SCL 结构拓扑预解析与数据字典构建</span>
+              <span class="mono" style="color:#35C2E8; font-size:11px;">#TASK-1029</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn-sm cancel">请求取消 (Cancel)</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels"><span>正在处理当前阶段 · 总工作量未知</span><span>不确定进度 / Indeterminate</span></div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-cyan" style="width: 32%; opacity: 0.5;" aria-label="不确定进度示意，不代表32%"></div>
+            </div>
+          </div>
+          <div class="task-meta">
+            <span>目标: <span class="mono">DEMO_Project.scd</span> (未测)</span>
+            <span>已耗时: <span class="mono">00:01.42</span></span>
+            <span>任务标识: <span class="mono">DEMO-TASK-01</span></span>
+            <span style="color:#3FD9A4;">状态: 处理中（状态示例）</span>
+          </div>
+        </div>
+
+        <!-- Task 2: 正在取消状态 (Cancelling - 优雅资源回收) -->
+        <div class="task-card cancelling">
+          <div class="task-header">
+            <div class="task-title-area">
+              <span class="badge-demo">DEMO · 虚拟仿真</span>
+              <span class="task-name">DEMO 客户端模型读取扫描 (Discovery Walk)</span>
+              <span class="mono" style="color:#FFB74A; font-size:11px;">#TASK-1028</span>
+            </div>
+            <div class="task-actions">
+              <span style="font-size:11px; color:#FFB74A; display:flex; align-items:center; gap:4px;">
+                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                正在安全取消中 (Cancelling)...
+              </span>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels"><span>正在处理当前阶段 · 总工作量未知</span><span>不确定进度 / Indeterminate</span></div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-amber" style="width: 32%; opacity: 0.5;" aria-label="不确定进度示意，不代表32%"></div>
+            </div>
+          </div>
+          <div class="task-meta">
+            <span>虚拟目标: <span class="mono">10.128.4.12:102 (DEMO_IED_A)</span></span>
+            <span>已耗时: <span class="mono">00:04.18</span></span>
+            <span>演示已收录: <span class="mono">34/80 DO项</span></span>
+            <span style="color:#FFB74A;">安全保障: 阻断脏内存写入，不破坏当前工程上下文</span>
+          </div>
+        </div>
+
+        <!-- Task 3: 不确定进度任务 (Indeterminate - 严禁伪造百分比) -->
+        <div class="task-card running">
+          <div class="task-header">
+            <div class="task-title-area">
+              <span class="badge-real">REAL · 语法校验</span>
+              <span class="task-name">离线引用全文交叉遍历校核 (Cross-Reference Validation)</span>
+              <span class="mono" style="color:#35C2E8; font-size:11px;">#TASK-1031</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn-sm cancel">取消</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels"><span>正在处理当前阶段 · 总工作量未知</span><span>不确定进度 / Indeterminate</span></div>
+            <div class="progress-bar-bg">
+              <div class="progress-indeterminate"></div>
+            </div>
+          </div>
+          <div class="task-meta">
+            <span>当前扫描深度: <span class="mono">Depth 5 (Leaf BDA)</span></span>
+            <span>已耗时: <span class="mono">00:00.86</span></span>
+            <span>内存消耗: <span class="mono">未测</span></span>
+          </div>
+        </div>
+
+        <!-- Task 4: 失败与可重试任务 (Failed + Retry + 明确错误区分) -->
+        <div class="task-card failed">
+          <div class="task-header">
+            <div class="task-title-area">
+              <span class="badge-demo">DEMO · 协议仿真</span>
+              <span class="task-name">DEMO 虚拟数据集订阅注入 (GOOSE Stream Binding)</span>
+              <span class="mono" style="color:#FF6B6B; font-size:11px;">#TASK-1025</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn-sm retry">重新尝试 (Retry)</button>
+              <button class="btn-sm">查看错误日志</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels"><span>正在处理当前阶段 · 总工作量未知</span><span>不确定进度 / Indeterminate</span></div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-red" style="width: 32%; opacity: 0.5;" aria-label="不确定进度示意，不代表32%"></div>
+            </div>
+          </div>
+          <div class="task-meta">
+            <span>说明: <strong style="color:#E6EDF2;">该错误为本地 DEMO 模拟器逻辑报错，非真实变电站硬件故障</strong></span>
+            <span>退出码: <span class="mono">ERR_DEMO_PORT_BUSY</span></span>
+            <span>发生时间: <span class="mono">14:26:01</span></span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span>● 任务监控中心: 活跃运行</span>
+      <span>● 调度策略: 后台执行（示意）</span>
+      <span>● 取消保护: 已请求取消，等待任务结束</span>
+    </div>
+    <div class="mono" style="display:flex; align-items:center; gap:12px;">
+      <span>CPU: DEMO_SANDBOX</span>
+      <span>IO: ASYNC_LOCAL</span>
+      <span style="color:#35C2E8;">就绪 / READY</span>
+    </div>
+  </div>
+
+
+
+
+</body></html>

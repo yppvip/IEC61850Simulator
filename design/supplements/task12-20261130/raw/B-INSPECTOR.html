@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>B-INSPECTOR · 检查器状态展板 (Four Inspector States · 1600×1000)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background: #0B1219; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.4;
+    user-select: none;
+  }
+  .mono { font-family: "Consolas", monospace; }
+
+  /* App Header / Board Banner */
+  .board-header {
+    height: 38px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; px-4; padding: 0 16px;
+  }
+  .board-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: #35C2E8; }
+  .badge { padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 500; }
+  .badge-tag { background: #1A2530; color: #9FB0BF; border: 1px solid #26333F; }
+  .badge-accent { background: rgba(53,194,232,0.15); color: #35C2E8; border: 1px solid #35C2E8; }
+
+  /* 4 Columns Container */
+  .board-body {
+    display: flex; width: 1600px; height: 962px;
+    background: #080F16; padding: 12px 14px; gap: 14px;
+  }
+
+  /* Each Column is strictly 360px wide (14px + 360*4 + 14*3 + 14 = 1580px, centered with 24px outer margins) */
+  .inspector-col {
+    width: 378px; height: 100%; background: #131C26;
+    border: 1px solid #26333F; border-radius: 4px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  .col-head {
+    height: 34px; background: #1A2530; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+  }
+  .tab-group { display: flex; gap: 2px; height: 100%; align-items: flex-end; }
+  .tab-item {
+    padding: 6px 10px; font-size: 12px; color: #9FB0BF; cursor: pointer;
+    border-top-left-radius: 3px; border-top-right-radius: 3px;
+  }
+  .tab-item.active {
+    background: #131C26; color: #35C2E8; font-weight: 600;
+    border: 1px solid #26333F; border-bottom: 1px solid #131C26;
+  }
+  .dock-actions { display: flex; gap: 6px; color: #6E8091; font-size: 11px; }
+
+  .col-content {
+    flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* Component Panels inside Inspector */
+  .sect-card {
+    background: #0E1620; border: 1px solid #26333F; border-radius: 3px;
+    padding: 8px 10px;
+  }
+  .sect-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; color: #9FB0BF;
+    letter-spacing: 0.5px; margin-bottom: 6px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 1px solid #1A2530; padding-bottom: 4px;
+  }
+  .prop-row {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 4px 0; border-bottom: 1px dashed rgba(38,51,63,0.5); font-size: 11.5px;
+  }
+  .prop-row:last-child { border-bottom: none; }
+  .prop-label { color: #6E8091; width: 105px; flex-shrink: 0; }
+  .prop-val { color: #E6EDF2; word-break: break-all; flex: 1; text-align: left; }
+  .val-highlight { color: #35C2E8; }
+
+  /* Tree & Chain */
+  .chain-step {
+    padding: 4px 6px; background: #131C26; border: 1px solid #26333F;
+    border-radius: 2px; margin-bottom: 4px; font-size: 11px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Candidate item */
+  .candidate-card {
+    background: #151E28; border: 1px solid #26333F; border-radius: 3px;
+    padding: 6px 8px; margin-bottom: 6px;
+  }
+  .candidate-card.border-warn { border-color: #F2C744; }
+
+  /* XML Viewer */
+  .xml-container {
+    background: #080F16; border: 1px solid #26333F; border-radius: 3px;
+    font-family: "Consolas", monospace; font-size: 11px; line-height: 18px;
+    display: flex; overflow: hidden;
+  }
+  .gutter {
+    width: 38px; background: #0E1620; border-right: 1px solid #26333F;
+    color: #6E8091; text-align: right; padding: 6px 6px 6px 0; user-select: none;
+  }
+  .code-body { padding: 6px 8px; color: #E6EDF2; overflow-x: auto; flex: 1; white-space: pre; }
+  .tag { color: #35C2E8; }
+  .attr { color: #9FB0BF; }
+  .str { color: #3FD9A4; }
+  .hl-line { background: rgba(53,194,232,0.12); border-left: 2px solid #35C2E8; margin-left: -8px; padding-left: 6px; }
+
+  /* Compact examples footer in col */
+  .compact-box {
+    margin-top: auto; background: #151C23; border: 1px dashed #35485A;
+    border-radius: 3px; padding: 6px 8px; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<div class="board-header">
+  <div class="board-title">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+    <span>B-INSPECTOR · 检查器状态展板 (Four Inspector States · Synthetic SCL Context)</span>
+    <span class="badge badge-tag">ADS Dock Widget 360px</span>
+  </div>
+  <div style="display:flex; gap:12px; font-size:11px; color:#9FB0BF;">
+    <span>目标引用: <strong class="mono" style="color:#35C2E8;">DEMO_IED_A/LD0/MMXU1.TotW.mag.f</strong></span>
+    <span>快照状态: <strong style="color:#3FD9A4;">SCD_DEMO_2025.scd (静态离线声明)</strong></span>
+    <span class="badge badge-accent">1600 × 1000 规格展板</span>
+  </div>
+</div>
+
+<div class="board-body">
+
+  <!-- ================= COLUMN 1: 属性 TAB ================= -->
+  <div class="inspector-col">
+    <div class="col-head">
+      <div class="tab-group">
+        <div class="tab-item active">属性 (Properties)</div>
+        <div class="tab-item">依据</div>
+        <div class="tab-item">原文</div>
+        <div class="tab-item">单位</div>
+      </div>
+      <div class="dock-actions">
+        <span>固定 📌</span>
+        <span>✕</span>
+      </div>
+    </div>
+    <div class="col-content">
+      <div class="sect-card">
+        <div class="sect-title">
+          <span>选定对象标识 / Object ID</span>
+          <span class="badge" style="background:#1A2530; color:#35C2E8; border:1px solid #35C2E8;">FILE · 声明存在</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">完整引用路径</span>
+          <span class="prop-val mono val-highlight" style="font-size:11px; font-weight:600;">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">来源分类</span>
+          <span class="prop-val"><span class="badge" style="background:rgba(53,194,232,0.12); color:#35C2E8; border:1px solid #35C2E8;">FILE</span> 静态模型显式声明</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">中文语义描述</span>
+          <span class="prop-val">母线三相总有功功率瞬时测量值 (包含浮点有效值幅度)。</span>
+        </div>
+      </div>
+
+      <div class="sect-card">
+        <div class="sect-title">IEC 61850 数据模型定位</div>
+        <div class="prop-row"><span class="prop-label">IED 设备名</span><span class="prop-val mono">DEMO_IED_A (虚拟保护测控)</span></div>
+        <div class="prop-row"><span class="prop-label">逻辑设备 (LD)</span><span class="prop-val mono">LD0 (测量与系统主控)</span></div>
+        <div class="prop-row"><span class="prop-label">逻辑节点 (LN)</span><span class="prop-val mono">MMXU1 (三相计量节点, Class: MMXU)</span></div>
+        <div class="prop-row"><span class="prop-label">数据对象 (DO)</span><span class="prop-val mono">TotW (Total Active Power)</span></div>
+        <div class="prop-row"><span class="prop-label">数据属性 (DA)</span><span class="prop-val mono">mag.f (AnalogueValue Magnitude)</span></div>
+        <div class="prop-row"><span class="prop-label">功能约束 (FC)</span><span class="prop-val mono val-highlight">MX (Measurands 模拟量)</span></div>
+        <div class="prop-row"><span class="prop-label">公用数据类 (CDC)</span><span class="prop-val mono">MV (Measured Value)</span></div>
+        <div class="prop-row"><span class="prop-label">基础数据类型</span><span class="prop-val mono">FLOAT32 (单精度浮点)</span></div>
+      </div>
+
+      <div class="sect-card">
+        <div class="sect-title">层级解析链条 (Type Resolution)</div>
+        <div class="chain-step">
+          <span>1. LNodeType: <strong class="mono" style="color:#35C2E8;">DEMO_MMXU</strong></span>
+          <span class="mono" style="color:#6E8091;">lnClass="MMXU"</span>
+        </div>
+        <div class="chain-step">
+          <span>2. DO: <strong class="mono">TotW</strong> &rarr; DOType: <strong class="mono" style="color:#35C2E8;">DEMO_MV</strong></span>
+          <span class="mono" style="color:#6E8091;">cdc="MV"</span>
+        </div>
+        <div class="chain-step">
+          <span>3. DA: <strong class="mono">mag</strong> &rarr; DAType: <strong class="mono" style="color:#35C2E8;">DEMO_ANALOG</strong></span>
+          <span class="mono" style="color:#6E8091;">bType="Struct" fc="MX"</span>
+        </div>
+        <div class="chain-step" style="border-color:#35C2E8; background:rgba(53,194,232,0.08);">
+          <span>4. BDA: <strong class="mono" style="color:#35C2E8;">f</strong> (FLOAT32)</span>
+          <span class="mono" style="color:#3FD9A4;">叶子终节点</span>
+        </div>
+      </div>
+
+      <!-- Compact no selection example -->
+      <div class="compact-box">
+        <div style="font-weight:600; color:#9FB0BF; margin-bottom:2px;">[状态变体] 未选定任何对象时:</div>
+        <div style="color:#6E8091; font-style:italic;">"请在左侧信号导航树或中央数据网格中选定一项具体数据节点以查阅完整静态规范属性。"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COLUMN 2: 依据 TAB ================= -->
+  <div class="inspector-col">
+    <div class="col-head">
+      <div class="tab-group">
+        <div class="tab-item">属性</div>
+        <div class="tab-item active">依据 (Evidence)</div>
+        <div class="tab-item">原文</div>
+        <div class="tab-item">单位</div>
+      </div>
+      <div class="dock-actions"><span>固定 📌</span><span>✕</span></div>
+    </div>
+    <div class="col-content">
+      <div class="sect-card">
+        <div class="sect-title">
+          <span>引用匹配与唯一性验证</span>
+          <span class="badge" style="background:rgba(63,217,164,0.15); color:#3FD9A4; border:1px solid #3FD9A4;">唯一解析通过 (Unique Target)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">快照匹配条目</span>
+          <span class="prop-val mono" style="color:#3FD9A4; font-weight:600;">精确匹配: 1 项 (100% 确定)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">观察范围上限</span>
+          <span class="prop-val mono">&gt;=200 节点已检索 / 无冲突重名</span>
+        </div>
+      </div>
+
+      <div class="sect-card" style="border-color:#F2C744;">
+        <div class="sect-title" style="color:#F2C744;">
+          <span>关联歧义候选项示例 (Two Candidates Rule)</span>
+          <span class="badge" style="background:rgba(242,199,68,0.15); color:#F2C744; border:1px solid #F2C744;">保持歧义 · 禁止猜测</span>
+        </div>
+        <div style="font-size:11px; color:#9FB0BF; margin-bottom:6px;">
+          若查询仅输入非限定词 <code class="mono" style="color:#E6EDF2;">TotW.mag</code>，系统检出2个同权候选，桌面端严格并列展示供工程师决断：
+        </div>
+        <div class="candidate-card border-warn">
+          <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+            <strong class="mono" style="color:#E6EDF2;">[候选 1] DEMO_IED_A/LD0/MMXU1.TotW.mag.f</strong>
+            <span class="badge badge-tag">MX · 瞬时浮点</span>
+          </div>
+          <div style="color:#6E8091; font-size:10.5px;">来源: DataTypeTemplates &rarr; DOType DEMO_MV (行: 1420)</div>
+        </div>
+        <div class="candidate-card border-warn">
+          <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+            <strong class="mono" style="color:#E6EDF2;">[候选 2] DEMO_IED_A/LD0/MMXU1.TotW.mag.i</strong>
+            <span class="badge badge-tag">MX · 整型标度</span>
+          </div>
+          <div style="color:#6E8091; font-size:10.5px;">来源: DataTypeTemplates &rarr; DOType DEMO_MV (行: 1421)</div>
+        </div>
+        <div style="font-size:10.5px; color:#F2C744; background:rgba(242,199,68,0.08); padding:4px; border-radius:2px;">
+          ⚠️ 规范守则：候选数 &ge; 2 时，UI严禁依据默认值直接自动跳转，必须保持待决状态。
+        </div>
+      </div>
+
+      <div class="sect-card">
+        <div class="sect-title">下游引用者与数据集覆盖 (Users)</div>
+        <div class="prop-row">
+          <span class="prop-label">所属 DataSet</span>
+          <span class="prop-val mono" style="color:#35C2E8;">dsMeasBay_01 (测量数据集)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">控制块绑定</span>
+          <span class="prop-val mono">ReportControl: brcbMeas_01 (缓冲上送)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">GOOSE/SV 映射</span>
+          <span class="prop-val mono" style="color:#6E8091;">无 (非快速跳闸通道)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">工程安全约束</span>
+          <span class="prop-val">模拟量遥测仅限只读，禁止写入控制</span>
+        </div>
+      </div>
+
+      <!-- Compact Not Applicable -->
+      <div class="compact-box">
+        <div style="font-weight:600; color:#9FB0BF; margin-bottom:2px;">[状态变体] 仅衍生推断 (DERIVED) 无显式声明时:</div>
+        <div style="color:#6E8091; font-size:10.5px;">依据面板标记为 <span class="badge" style="background:#1A2530; color:#F2C744;">DERIVED · 推断引用</span>，明确说明此属性由父级复合模板推演，SCL 原文中无独立 DOI 声明。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COLUMN 3: 原文 TAB ================= -->
+  <div class="inspector-col">
+    <div class="col-head">
+      <div class="tab-group">
+        <div class="tab-item">属性</div>
+        <div class="tab-item">依据</div>
+        <div class="tab-item active">原文 (Source XML)</div>
+        <div class="tab-item">单位</div>
+      </div>
+      <div class="dock-actions"><span>固定 📌</span><span>✕</span></div>
+    </div>
+    <div class="col-content">
+      <div class="sect-card" style="padding:6px 8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="font-size:11px; color:#9FB0BF;">文件快照锚点: <strong class="mono" style="color:#E6EDF2;">SCD_DEMO_2025.scd</strong></span>
+          <span class="badge badge-accent">标签级精准高亮</span>
+        </div>
+        <div style="font-size:10.5px; color:#6E8091;">精确行号标尺与标签起始高亮，不使用任何猜测行。</div>
+      </div>
+
+      <div class="xml-container" style="flex:1;">
+        <div class="gutter">
+1418
+1419
+1420
+1421
+1422
+1423
+1424
+1425
+1426
+1427
+1428
+1429
+1430
+1431
+        </div>
+        <div class="code-body">
+<span class="tag">&lt;DOType</span> <span class="attr">id=</span><span class="str">"DEMO_MV"</span> <span class="attr">cdc=</span><span class="str">"MV"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;DA</span> <span class="attr">name=</span><span class="str">"mag"</span> <span class="attr">bType=</span><span class="str">"Struct"</span> <span class="attr">type=</span><span class="str">"DEMO_ANALOG"</span> <span class="attr">fc=</span><span class="str">"MX"</span><span class="tag">&gt;</span>
+<div class="hl-line">    <span class="tag">&lt;BDA</span> <span class="attr">name=</span><span class="str">"f"</span> <span class="attr">bType=</span><span class="str">"FLOAT32"</span><span class="tag">/&gt;</span>  <span style="color:#35C2E8;">&lt;!-- 选定节点 --&gt;</span></div>    <span class="tag">&lt;BDA</span> <span class="attr">name=</span><span class="str">"i"</span> <span class="attr">bType=</span><span class="str">"INT32"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;/DA&gt;</span>
+  <span class="tag">&lt;DA</span> <span class="attr">name=</span><span class="str">"q"</span> <span class="attr">bType=</span><span class="str">"Quality"</span> <span class="attr">fc=</span><span class="str">"MX"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;DA</span> <span class="attr">name=</span><span class="str">"t"</span> <span class="attr">bType=</span><span class="str">"Timestamp"</span> <span class="attr">fc=</span><span class="str">"MX"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;DA</span> <span class="attr">name=</span><span class="str">"units"</span> <span class="attr">bType=</span><span class="str">"Struct"</span> <span class="attr">type=</span><span class="str">"DEMO_Unit"</span> <span class="attr">fc=</span><span class="str">"CF"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;BDA</span> <span class="attr">name=</span><span class="str">"SIUnit"</span> <span class="attr">bType=</span><span class="str">"Enum"</span> <span class="attr">type=</span><span class="str">"SIUnitKind"</span> <span class="attr">val=</span><span class="str">"W"</span><span class="tag">/&gt;</span>
+    <span class="tag">&lt;BDA</span> <span class="attr">name=</span><span class="str">"multiplier"</span> <span class="attr">bType=</span><span class="str">"Enum"</span> <span class="attr">type=</span><span class="str">"MultiplierKind"</span> <span class="attr">val=</span><span class="str">"k"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;/DA&gt;</span>
+<span class="tag">&lt;/DOType&gt;</span>
+        </div>
+      </div>
+
+      <div class="sect-card">
+        <div class="sect-title">快照防篡改检验</div>
+        <div class="prop-row"><span class="prop-label">快照校验散列</span><span class="prop-val mono" style="font-size:10.5px;">CRC32: 9A4F01A8 (一致)</span></div>
+        <div class="prop-row"><span class="prop-label">状态</span><span class="prop-val" style="color:#3FD9A4;">只读快照 (Read-Only Archive)</span></div>
+      </div>
+
+      <div class="compact-box">
+        <div style="font-weight:600; color:#9FB0BF; margin-bottom:2px;">[状态变体] 仅在模型推断存在、原文无对应节时:</div>
+        <div style="color:#6E8091; font-size:10.5px;">原文区显示父级 DO 声明标签，并注明「DA 项为 IEC 61850-7-3 标准内联结构展开，文件未单独重写」。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COLUMN 4: 单位 TAB ================= -->
+  <div class="inspector-col">
+    <div class="col-head">
+      <div class="tab-group">
+        <div class="tab-item">属性</div>
+        <div class="tab-item">依据</div>
+        <div class="tab-item">原文</div>
+        <div class="tab-item active">单位 (Unit Spec)</div>
+      </div>
+      <div class="dock-actions"><span>固定 📌</span><span>✕</span></div>
+    </div>
+    <div class="col-content">
+      <div class="sect-card">
+        <div class="sect-title">
+          <span>原始定义参数 (Raw SCL Units)</span>
+          <span class="badge badge-accent">units.SIUnit</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">原始国际单位</span>
+          <span class="prop-val mono" style="font-size:12px; font-weight:600; color:#35C2E8;">SIUnit = "W" (瓦特 / Watt)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">词头乘幂</span>
+          <span class="prop-val mono" style="color:#35C2E8;">multiplier = "k" (10^3 · 千)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">工程复合解释</span>
+          <span class="prop-val" style="font-size:12px; font-weight:600; color:#3FD9A4;">kW (千瓦)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">声明来源</span>
+          <span class="prop-val mono">DEMO_MV.units (SCL 显式配置)</span>
+        </div>
+      </div>
+
+      <!-- Critical requirement: angle unit unknown does NOT inherit magnitude V -->
+      <div class="sect-card" style="border-color:#35485A;">
+        <div class="sect-title" style="color:#E6EDF2;">
+          <span>继承与隔离规则验证 (Angle Isolation Rule)</span>
+        </div>
+        <div style="background:#080F16; border:1px solid #26333F; padding:6px; border-radius:3px; margin-bottom:6px;">
+          <div style="font-weight:600; color:#35C2E8; margin-bottom:2px;">相角单位严禁继承幅值单位原则</div>
+          <div style="color:#9FB0BF; font-size:10.5px; line-height:15px;">
+            在复数复合对象（如 <code class="mono" style="color:#E6EDF2;">WYE.phsA</code>）中，若相电压幅值 <code class="mono" style="color:#35C2E8;">cVal.mag</code> 声明为 <strong style="color:#3FD9A4;">V (伏特)</strong>，其对应相角 <code class="mono" style="color:#FFB74A;">cVal.ang</code> 若未单独声明单位：
+          </div>
+          <div style="margin-top:4px; padding:4px 6px; background:rgba(255,107,107,0.1); border-left:2px solid #FF6B6B; color:#E6EDF2; font-size:10.5px;">
+            🚫 <strong>严禁自动继承为 V</strong><br/>
+            ✅ <strong>严格解析为: [单位未定义 / Unknown (deg)]</strong>，绝不允许物理量纲混淆。
+          </div>
+        </div>
+      </div>
+
+      <div class="sect-card">
+        <div class="sect-title">适用数据字段范围 (Applicable Scope)</div>
+        <div class="prop-row">
+          <span class="prop-label">直接作用字段</span>
+          <span class="prop-val mono">TotW.mag.f, TotW.mag.i</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">排除字段</span>
+          <span class="prop-val mono" style="color:#6E8091;">TotW.q (品质字), TotW.t (时标)</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">显示换算推荐</span>
+          <span class="prop-val">标准工程单位显示为 kW；遥控预置时基准量纲为 W</span>
+        </div>
+      </div>
+
+      <div class="compact-box">
+        <div style="font-weight:600; color:#9FB0BF; margin-bottom:2px;">[状态变体] 状态量/控制块无单位字段时:</div>
+        <div style="color:#6E8091; font-size:10.5px;">单位检查器显示「不适用 (N/A) · 本对象为无量纲开关状态 (SPS/DPS) 或逻辑控制，无需物理单位」。</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
+

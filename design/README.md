@@ -1,5 +1,7 @@
 # design/ — IEC61850Simulator UI 重构方案
 
+2026-11-30 Stitch 补充执行见 [独立补充包](supplements/task12-20261130/README.md) / [离线预览](supplements/task12-20261130/index.html)。包含 21 张 B–D 设计稿与 A 图标机械导出；原稿保留，正式 Qt 接入与验收尚未实施。
+
 本目录是 UI / 交互 / 图标 / 配色的设计交付物，不参与编译。
 
 ## 打开方式
@@ -9,16 +11,16 @@
 
 ## 目录
 
-| 路径 | 内容 |
-| --- | --- |
-| `index.html` | 完整方案：问题澄清、设计原则、外壳、六个模块线框与层级、配色、图标墙、交互规范、落地映射、Stitch 概念稿索引 |
-| `DESIGN.md` | 设计系统交接说明（token、字体、组件、图标、Qt 落地要点），可直接给实现方或 Stitch |
-| `icons/` | 9 枚 64×64 透明 PNG（深色主题） |
-| `icons/light/` | 同 9 枚图标的浅色主题版本 |
-| `icons/svg/` | 矢量版（Qt 任意 DPI） |
-| `icons/app.ico` | Windows 应用图标（16/24/32/48/64/128/256） |
-| `icons/GenerateIcons.js` | 图标唯一图形源；改图形后 `node GenerateIcons.js` 重新生成全部 PNG + SVG + ICO |
-| `stitch/` | Stitch 概念屏说明与提示词（`prompts.md`，可复现） |
+| 路径                     | 内容                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `index.html`             | 完整方案：问题澄清、设计原则、外壳、六个模块线框与层级、配色、图标墙、交互规范、落地映射、Stitch 概念稿索引 |
+| `DESIGN.md`              | 设计系统交接说明（token、字体、组件、图标、Qt 落地要点），可直接给实现方或 Stitch                           |
+| `icons/`                 | 9 枚 64×64 透明 PNG（深色主题）                                                                             |
+| `icons/light/`           | 同 9 枚图标的浅色主题版本                                                                                   |
+| `icons/svg/`             | 矢量版（Qt 任意 DPI）                                                                                       |
+| `icons/app.ico`          | Windows 应用图标（16/24/32/48/64/128/256）                                                                  |
+| `icons/GenerateIcons.js` | 图标唯一图形源；改图形后 `node GenerateIcons.js` 重新生成全部 PNG + SVG + ICO                               |
+| `stitch/`                | Stitch 概念屏说明与提示词（`prompts.md`，可复现）                                                           |
 
 ## 图标清单
 

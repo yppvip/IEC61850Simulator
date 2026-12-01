@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<title>D03 监控状态板 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #0B1219; color: #E6EDF2;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 12px; line-height: 1.4;
+    user-select: none; border: 1px solid #26333F;
+  }
+  .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+
+  /* App Bar */
+  .app-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .app-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; color: #E6EDF2; }
+  .badge-demo { background: rgba(255, 183, 74, 0.15); border: 1px solid #FFB74A; color: #FFB74A; padding: 1px 6px; border-radius: 2px; font-size: 11px; font-weight: bold; }
+  .badge-warn { background: rgba(242, 199, 68, 0.15); border: 1px solid #F2C744; color: #F2C744; padding: 1px 6px; border-radius: 2px; font-size: 11px; }
+
+  /* Main Workspace */
+  .main-container { display: flex; height: calc(1000px - 32px - 24px); }
+
+  /* Rail */
+  .rail {
+    width: 48px; background: #080E14; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 0;
+  }
+  .rail-group { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #9FB0BF; font-size: 10px; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; font-weight: 600;
+  }
+
+  /* Content area */
+  .content-wrap { flex: 1; display: flex; flex-direction: column; background: #0B1219; overflow: hidden; }
+
+  /* Context Bar */
+  .context-bar {
+    height: 40px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+  .context-left { display: flex; align-items: center; gap: 12px; }
+  .sub-title { font-size: 13px; font-weight: 600; color: #E6EDF2; }
+
+  /* 4-Panel Grid Layout */
+  .board-grid {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 8px; padding: 10px; overflow: hidden;
+  }
+
+  .state-card {
+    background: #131C26; border: 1px solid #26333F; border-radius: 4px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card-header {
+    height: 30px; background: #1A2530; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+  }
+  .card-title { font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .card-body { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+
+  /* Mini table */
+  .table-box {
+    flex: 1; border: 1px solid #26333F; background: #0E1620; border-radius: 2px; overflow-y: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th { background: #18232F; color: #9FB0BF; text-align: left; padding: 4px 6px; font-weight: 500; border-bottom: 1px solid #26333F; position: sticky; top: 0; }
+  td { padding: 4px 6px; border-bottom: 1px solid #1A2530; vertical-align: top; }
+  tr.selected { background: rgba(53, 194, 232, 0.12); border-left: 2px solid #35C2E8; }
+  tr:hover:not(.selected) { background: #16222E; }
+
+  /* Tags & labels */
+  .tag { display: inline-block; padding: 1px 4px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .tag-demo-sim { background: rgba(255, 183, 74, 0.2); color: #FFB74A; border: 1px solid #FFB74A; }
+  .tag-stale { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; border: 1px solid #FF6B6B; }
+  .tag-freeze { background: rgba(122, 162, 255, 0.2); color: #7AA2FF; border: 1px solid #7AA2FF; }
+  .tag-good { background: rgba(63, 217, 164, 0.15); color: #3FD9A4; border: 1px solid #3FD9A4; }
+  .tag-bad { background: rgba(255, 107, 107, 0.15); color: #FF6B6B; border: 1px solid #FF6B6B; }
+
+  /* Flow popup simulation */
+  .context-menu-mock {
+    position: relative; background: #1A2530; border: 1px solid #35C2E8; border-radius: 3px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5); padding: 4px 0; width: 230px; font-size: 11px;
+  }
+  .menu-item { padding: 4px 12px; display: flex; justify-content: space-between; color: #E6EDF2; cursor: pointer; }
+  .menu-item:hover, .menu-item.active { background: rgba(53, 194, 232, 0.2); color: #35C2E8; }
+  .menu-sep { height: 1px; background: #26333F; margin: 3px 0; }
+
+  /* Rules Box */
+  .rule-item {
+    font-size: 11px; color: #9FB0BF; background: #0E1620; border-left: 2px solid #35C2E8;
+    padding: 4px 8px; margin-top: 4px; line-height: 1.35;
+  }
+  .rule-item strong { color: #E6EDF2; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+</style>
+<style>
+/* finesse · register=product · palette=Grid Cyan Industrial · type=system+mono · layout=rail+three-pane · engine=static · material=industrial · SOUL=4 SPECTACLE=1 DENSITY=9 */
+*{box-sizing:border-box;border:0 solid #26333F}html,body{margin:0;padding:0;width:1600px;height:1000px;overflow:hidden}body{font:13px/1.45 'Microsoft YaHei UI','Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}h1,h2,h3,h4,p,pre{margin:0}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #35C2E8;outline-offset:-2px}table{border-collapse:collapse}svg{display:block}td,th{overflow-wrap:anywhere;word-break:normal}pre{font-family:Consolas,monospace;white-space:pre-wrap} .material-symbols-outlined{font-family:'Segoe UI Symbol','Microsoft YaHei UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1em;line-height:1;flex-shrink:0}::-webkit-scrollbar{display:block;width:8px;height:8px}::-webkit-scrollbar-thumb{background:#35485A}::-webkit-scrollbar-track{background:#131C26}a{text-decoration:none;color:inherit}input{min-width:0}
+
+body{background:#0B1219;color:#E6EDF2}body>main,main{min-width:0}main{height:1000px}main.relative{padding-top:32px;padding-bottom:24px}header.fixed{height:32px}main.relative>div{height:100%;min-height:0}main.relative>div>div:last-child{flex:1;min-height:0;height:auto} .grid>*,.flex>*{min-width:0} .text-text-muted{color:#9FB0BF} .truncate{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important} .min-h-screen{min-height:100%} [class*="space-y-"]>*+*{margin-top:var(--stack-gap,4px)} .inspector-col{width:360px!important} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+  <!-- App Bar (32px) -->
+  <div class="app-bar">
+    <div class="app-title">
+      <span>IEC 61850 仿真平台 (Qt ADS)</span>
+      <span style="color:#6E8091">/</span>
+      <span>D03 监控状态展板：DEMO 流解耦、冻结显示、陈旧标记与观测台转入流</span>
+      <span class="badge-demo">DEMO · 监控模式</span>
+    </div>
+    <div style="display:flex; gap:16px; font-size:11px; color:#9FB0BF;">
+      <span>会话: <span class="mono" style="color:#35C2E8">DEMO_MON_A (10.128.4.12:102)</span></span>
+      <span>硬写网关: <span style="color:#FF6B6B; font-weight:600;">应用规则：真实设备始终只读</span></span>
+      <span>视口: 1600×1000</span>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="main-container">
+    <!-- Rail (48px) -->
+    <div class="rail" style="width: 48px; min-width: 48px;">
+      <div class="rail-group">
+        <div class="rail-btn">SCL</div>
+        <div class="rail-btn">读取</div>
+        <div class="rail-btn">仿真</div>
+        <div class="rail-btn active">监控</div>
+        <div class="rail-btn">观测</div>
+        <div class="rail-btn">设置</div>
+      </div>
+      <div class="rail-group">
+        <div class="rail-btn">日志</div>
+        <div class="rail-btn">手册</div>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-wrap">
+      <!-- Context Bar (40px) -->
+      <div class="context-bar">
+        <div class="context-left">
+          <span class="sub-title">D03 数据监控四态演进板 (Live Monitoring State Board)</span>
+          <span style="color:#6E8091; font-size:11px;">*严正原则：协议品质(Quality)与本地刷新陈旧(Freshness/Stale)严格双轨分离；现场真实设备写操作不可用</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <span class="badge-warn">采集维持: 50ms 离散步进</span>
+          <span style="background:#1A2530; border:1px solid #35485A; padding:2px 8px; border-radius:2px; font-size:11px;">加入观测台：DEMO 交接示例</span>
+        </div>
+      </div>
+
+      <!-- 4 Panels Grid -->
+      <div class="board-grid">
+
+        <!-- Panel 1: 正常 DEMO 流与表格冻结对比 -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title">
+              <span style="color:#3FD9A4">●</span> 状态 1：正常 DEMO 数据流 vs 仅冻结画面显示 (Frozen Display)
+            </span>
+            <span class="tag tag-freeze">显示冻结：激活（后台采集继续）</span>
+          </div>
+          <div class="card-body">
+            <div class="table-box">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:28%">对象引用 (Object Reference)</th>
+                    <th style="width:16%">当前显示值</th>
+                    <th style="width:16%">后台底层值</th>
+                    <th style="width:16%">规约品质</th>
+                    <th style="width:24%">时标与状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">DEMO_IED_A/MMXU1.TotW.mag.f</td>
+                    <td class="mono" style="color:#7AA2FF">142.500 MW</td>
+                    <td class="mono" style="color:#3FD9A4">143.120 MW</td>
+                    <td><span class="tag tag-good">GOOD</span></td>
+                    <td><span class="tag tag-freeze">FROZEN</span> 14:26:01</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">DEMO_IED_A/MMXU1.TotVAr.mag.f</td>
+                    <td class="mono" style="color:#7AA2FF">31.200 MVar</td>
+                    <td class="mono" style="color:#3FD9A4">31.850 MVar</td>
+                    <td><span class="tag tag-good">GOOD</span></td>
+                    <td><span class="tag tag-freeze">FROZEN</span> 14:26:01</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">DEMO_IED_A/CSWI1.Pos.stVal</td>
+                    <td class="mono" style="color:#7AA2FF">TRUE (合闸)</td>
+                    <td class="mono" style="color:#3FD9A4">TRUE (合闸)</td>
+                    <td><span class="tag tag-good">GOOD</span></td>
+                    <td><span class="tag tag-freeze">FROZEN</span> 14:26:01</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rule-item">
+              <strong>设计规约：</strong>点击「冻结表格」仅冻结表格显示，后台 DEMO 采集与有界缓存<strong>绝不暂停</strong>。解除冻结时直接以最新内存快照渲染，绝不堆积重绘事件。
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: 断开连接、旧值 STALE 与重连重试 -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title">
+              <span style="color:#FF6B6B">■</span> 状态 2：连接断开与旧值标陈 (Disconnected &amp; STALE Overlay)
+            </span>
+            <span class="tag tag-stale">连接中断 · DEMO 重连失败（第2次）· 可重试</span>
+          </div>
+          <div class="card-body">
+            <div class="table-box">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:30%">对象引用 (Object Reference)</th>
+                    <th style="width:20%">保持数值</th>
+                    <th style="width:16%">规约品质</th>
+                    <th style="width:16%">陈旧判定</th>
+                    <th style="width:18%">离线保持策略</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="opacity: 0.85; background: rgba(255, 107, 107, 0.05);">
+                    <td class="mono">DEMO_IED_A/MMXU1.TotW.mag.f</td>
+                    <td class="mono" style="color:#9FB0BF">143.120 MW</td>
+                    <td><span class="tag tag-good">GOOD</span></td>
+                    <td><span class="tag tag-stale">STALE 8.4s</span></td>
+                    <td style="color:#FFB74A">保留旧值禁伪造</td>
+                  </tr>
+                  <tr style="opacity: 0.85; background: rgba(255, 107, 107, 0.05);">
+                    <td class="mono">DEMO_IED_A/LLN0.Mod.stVal</td>
+                    <td class="mono" style="color:#9FB0BF">1 (on)</td>
+                    <td><span class="tag tag-good">GOOD</span></td>
+                    <td><span class="tag tag-stale">STALE 8.4s</span></td>
+                    <td style="color:#FFB74A">保留旧值禁伪造</td>
+                  </tr>
+                  <tr style="opacity: 0.85; background: rgba(255, 107, 107, 0.05);">
+                    <td class="mono">DEMO_IED_A/PIOC1.Op.general</td>
+                    <td class="mono" style="color:#9FB0BF">FALSE</td>
+                    <td><span class="tag tag-bad">INVALID</span></td>
+                    <td><span class="tag tag-stale">STALE 8.4s</span></td>
+                    <td style="color:#FFB74A">品质与陈旧叠加</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rule-item">
+              <strong>双轨正交原则：</strong>「规约品质」由 IEC 61850 报文 Quality 位域决定（如 INVALID/QUESTIONABLE）；「STALE」由本地网络心跳超时触发。严禁因网络中断将规约位域篡改为 BAD。
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: 右键流转「加入观测台」完整交互链 -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title">
+              <span style="color:#35C2E8">▶</span> 状态 3：右键加入观测台 (Send to Observation Desk Flow)
+            </span>
+            <span class="tag" style="background:rgba(53,194,232,0.15); border:1px solid #35C2E8; color:#35C2E8">上下文菜单处于第 2 级</span>
+          </div>
+          <div class="card-body" style="flex-direction:row; gap:12px;">
+            <div class="table-box" style="flex:1.2;">
+              <table>
+                <thead>
+                  <tr><th>选择行</th><th>引用标识</th><th>类型</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="selected">
+                    <td>[已选]</td>
+                    <td class="mono" style="color:#35C2E8">DEMO_IED_A/MMXU1.TotW.mag.f</td>
+                    <td>FLOAT32</td>
+                  </tr>
+                  <tr>
+                    <td>[ ]</td>
+                    <td class="mono">DEMO_IED_A/CSWI1.Pos.stVal</td>
+                    <td>DPS</td>
+                  </tr>
+                  <tr>
+                    <td>[ ]</td>
+                    <td class="mono">DEMO_IED_A/PIOC1.Op.general</td>
+                    <td>ACT</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="padding:6px; font-size:10px; color:#9FB0BF;">
+                保持当前过滤条件不变：<span class="mono" style="color:#E6EDF2">MMXU1</span> (匹配到 4 条)
+              </div>
+            </div>
+
+            <!-- Context menu simulation -->
+            <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+              <div class="context-menu-mock">
+                <div class="menu-item">复制全引用 (Copy Path) <span class="mono">Ctrl+C</span></div>
+                <div class="menu-item">在 SCL 树中定位 (Locate SCL)</div>
+                <div class="menu-sep"></div>
+                <div class="menu-item active">加入观测台 (Send to Canvas) ▶</div>
+                <div style="margin-left: 12px; margin-top: 2px; border-left: 2px solid #35C2E8; padding-left: 6px; background:#131C26;">
+                  <div class="menu-item" style="color:#3FD9A4">① 目标画布: [画布 1·变电站联动测试]</div>
+                  <div class="menu-item" style="color:#E6EDF2">② 创建为: [趋势折线卡 (Trend Chart)]</div>
+                  <div class="menu-item" style="color:#35C2E8; font-weight:600">✔ 确认派发 (Enter)</div>
+                </div>
+                <div class="menu-sep"></div>
+                <div class="menu-item" style="color:#6E8091; cursor:not-allowed;">遥控写值 (真实设备只读，不可写)</div>
+              </div>
+              <div style="font-size:10px; color:#3FD9A4; background:rgba(63,217,164,0.1); border:1px solid #3FD9A4; padding:4px; border-radius:2px;">
+                ✔ 派发成功：保持当前监控筛选，底层派发 <span class="mono">CmdAddToCanvas(画布1, 卡片_趋势, MMXU1.TotW)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: 缓存淘汰、聚合压力与硬写阻断 -->
+        <div class="state-card">
+          <div class="card-header">
+            <span class="card-title">
+              <span style="color:#F2C744">▲</span> 状态 4：环形缓冲溢出淘汰与真实设备写操作阻断
+            </span>
+            <span class="tag tag-demo-sim">DEMO · 仿真只读锁</span>
+          </div>
+          <div class="card-body">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; flex:1;">
+              <!-- 缓冲区机制 -->
+              <div style="background:#0E1620; border:1px solid #26333F; padding:8px; border-radius:2px;">
+                <div style="font-weight:600; color:#35C2E8; margin-bottom:4px;">有限环形内存队列 (Ring Buffer)</div>
+                <div style="font-size:11px; color:#9FB0BF; line-height:1.4;">
+                  • 限制上限：单变量仅保留最新 <strong>1,200 个显示点</strong><br>
+                  • 溢出策略：自动淘汰最旧时标条目（FIFO 覆写），全部趋势缓存初始预算 64MiB，非内存实测承诺<br>
+                  • 降采样聚合：触及显示点或缓存预算时按时间窗聚合，保留 min/max 包络并提示。
+                </div>
+              </div>
+              <!-- 写阻断保障 -->
+              <div style="background:#1B1518; border:1px solid #5A2A30; padding:8px; border-radius:2px;">
+                <div style="font-weight:600; color:#FF6B6B; margin-bottom:4px;">真实设备只读规则</div>
+                <div style="font-size:11px; color:#9FB0BF; line-height:1.4;">
+                  • 阻断原因：当前处于只读分析/离线工程环境<br>
+                  • 真实网关状态：<span style="color:#FF6B6B; font-weight:600">断开 / 禁用写指令调用</span><br>
+                  • 允许范围：仅在「IED 仿真工作台」中由用户注入测试假数据，严禁透传出物理端口。
+                </div>
+              </div>
+            </div>
+            <div class="rule-item">
+              <strong>工程验收标准：</strong>若发生突发千万级报文重放，UI 主线程必须严格保持 60fps 响应，禁止在监控视图内提供无授权的「一键下发指令」入口。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar (24px) -->
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="status-dot" style="background:#3FD9A4"></div>
+      <span>监控引擎：本地 DEMO 采样驱动</span>
+      <span style="color:#6E8091">|</span>
+      <span>会话池：1 活跃 / 0 挂起</span>
+      <span style="color:#6E8091">|</span>
+      <span>当前模式：严格离线 / 禁止远程写入</span>
+    </div>
+    <div class="status-item">
+      <span>UTF-8</span>
+      <span style="color:#6E8091">|</span>
+      <span>趋势预算：1,200 点/变量 · 总 64MiB（设计初值）</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#35C2E8">1600×1000 规格通过</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#3FD9A4">就绪 / READY</span>
+    </div>
+  </div>
+
+
+
+</body></html>

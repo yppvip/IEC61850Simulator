@@ -1,0 +1,233 @@
+[
+  {
+    "name": "projects/10048283270440008970/screens/b26c4f44d5394c24b8cc4429ebe52ccf",
+    "id": "b26c4f44d5394c24b8cc4429ebe52ccf",
+    "title": "B01 SCL 信号查阅 · 深色中文 · 1600×1000",
+    "file": "B01",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "2560",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/22866a5692744bf8a6298eb07fabeba4",
+    "id": "22866a5692744bf8a6298eb07fabeba4",
+    "title": "B02 SCL 信号查阅 · 深色中文 · 1280×800",
+    "file": "B02",
+    "group": "scl-detail-supplement",
+    "width": 1280,
+    "height": 800,
+    "rawWidth": "2560",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/6f8211797f3c4fb6bb57f0800eebec26",
+    "id": "6f8211797f3c4fb6bb57f0800eebec26",
+    "title": "B03 SCL Signal Lookup · Light English · 1600×1000",
+    "file": "B03",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "2560",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/7afec5af7d494c98afb51bf45544f4e3",
+    "id": "7afec5af7d494c98afb51bf45544f4e3",
+    "title": "B-INSPECTOR · 检查器状态展板",
+    "file": "B-INSPECTOR",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/f010398e79a54a678724f67347afac2d",
+    "id": "f010398e79a54a678724f67347afac2d",
+    "title": "B04 引用组成 · 1600×1000",
+    "file": "B04",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/23f2818ebe3c4e23a13762cb828605aa",
+    "id": "23f2818ebe3c4e23a13762cb828605aa",
+    "title": "B05 离线引用校核 · 1600×1000",
+    "file": "B05",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/b2f28bc6723442fbb2cbef100a263d63",
+    "id": "b2f28bc6723442fbb2cbef100a263d63",
+    "title": "B06 单位修订提案 · 1600×1000",
+    "file": "B06",
+    "group": "scl-detail-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/8d2d3868b3434481ab88235c9508968a",
+    "id": "8d2d3868b3434481ab88235c9508968a",
+    "title": "C01 系统与工作区设置 · 1600×1000",
+    "file": "C01",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/b21fbc5def5a449aa344fbb1f275116d",
+    "id": "b21fbc5def5a449aa344fbb1f275116d",
+    "title": "C02 命令面板 · 状态展板 · 1600×1000",
+    "file": "C02",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/5c6118a897b2401fa12f6062b565e643",
+    "id": "5c6118a897b2401fa12f6062b565e643",
+    "title": "C03 任务中心 · 状态展板 · 1600×1000",
+    "file": "C03",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/96ab7525eac2464abdeda8e9b41937b4",
+    "id": "96ab7525eac2464abdeda8e9b41937b4",
+    "title": "C05 帮助与工程规约中心 · 1600×1000",
+    "file": "C05",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/932f95bbebe146b5a5238b60aca37e8d",
+    "id": "932f95bbebe146b5a5238b60aca37e8d",
+    "title": "C04 日志与诊断 · 1600×1000",
+    "file": "C04",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/18213a8c80934d60a8f73efbc5f87f46",
+    "id": "18213a8c80934d60a8f73efbc5f87f46",
+    "title": "C06 设置/命令窄窗对比 · 1280×800",
+    "file": "C06",
+    "group": "utility-supplement",
+    "width": 1280,
+    "height": 800,
+    "rawWidth": "2560",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/1cb846094cd34d688ac58934a64eecd3",
+    "id": "1cb846094cd34d688ac58934a64eecd3",
+    "title": "C07 实用微交互控件集 · Light English · 1600×1000",
+    "file": "C07",
+    "group": "utility-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/b4f33e26b9e140c1a824a908544d780b",
+    "id": "b4f33e26b9e140c1a824a908544d780b",
+    "title": "D01 模型读取状态板 · 1600×1000",
+    "file": "D01",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/ebe2f3f746b9495e94d878887140dde1",
+    "id": "ebe2f3f746b9495e94d878887140dde1",
+    "title": "D02 仿真类型编辑状态板 · 1600×1000",
+    "file": "D02",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/51d1bd9fa7d64c158d78c3e6179ce222",
+    "id": "51d1bd9fa7d64c158d78c3e6179ce222",
+    "title": "D03 监控状态板 · 1600×1000",
+    "file": "D03",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/ea183003078d467e9024c38756db0e02",
+    "id": "ea183003078d467e9024c38756db0e02",
+    "title": "D04 观测台全功能工作台 · 1600×1000",
+    "file": "D04",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/0b1463bf0952477cb1b85af2331d3602",
+    "id": "0b1463bf0952477cb1b85af2331d3602",
+    "title": "D05 观测台异常与容错状态板 · 1600×1000",
+    "file": "D05",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/737fc5555e214b6da534b0a8dcad0e75",
+    "id": "737fc5555e214b6da534b0a8dcad0e75",
+    "title": "D06 跨模块状态词汇与信源规约对照表 · 1600×1000",
+    "file": "D06",
+    "group": "runtime-state-supplement",
+    "width": 1600,
+    "height": 1000,
+    "rawWidth": "3200",
+    "rawHeight": "2048"
+  },
+  {
+    "name": "projects/10048283270440008970/screens/40826ed50c424afbae62e6a42b80e5c5",
+    "id": "40826ed50c424afbae62e6a42b80e5c5",
+    "title": "D07 观测台 1280×800 窄窗与抽屉检视器适配态",
+    "file": "D07",
+    "group": "runtime-state-supplement",
+    "width": 1280,
+    "height": 800,
+    "rawWidth": "2560",
+    "rawHeight": "2048"
+  }
+]

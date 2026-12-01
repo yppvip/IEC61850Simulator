@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>C07 Utility Components · Light English · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #F2F5F7; color: #15202A;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px; line-height: 1.5; user-select: none;
+    display: flex; flex-direction: column;
+  }
+  .mono { font-family: Consolas, monospace; }
+
+  /* Window Bar 32px */
+  .doc-bar {
+    height: 32px; background: #E9EEF2; border-bottom: 1px solid #D9E1E7;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px;
+  }
+  .doc-tag { background: #FFFFFF; border: 1px solid #B9C6D0; color: #0E85A8; padding: 1px 6px; border-radius: 2px; }
+
+  /* Context Bar 40px */
+  .context-bar {
+    height: 40px; background: #FFFFFF; border-bottom: 1px solid #D9E1E7;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  }
+
+  /* Grid Layout: 3 Columns x 2 Rows of Component Inspection Cards */
+  .grid-container {
+    flex: 1; height: calc(1000px - 32px - 40px - 24px); padding: 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 16px; overflow: hidden;
+    background: #E9EEF2;
+  }
+
+  .component-card {
+    background: #FFFFFF; border: 1px solid #D9E1E7; border-radius: 4px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-header {
+    height: 32px; background: #F8FAFC; border-bottom: 1px solid #D9E1E7; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 11px; color: #4C5C69;
+  }
+  .card-body {
+    flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  }
+
+  /* Spec 1: Natural Wrapping vs No Ellipsis */
+  .table-demo {
+    width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #D9E1E7;
+  }
+  .table-demo th {
+    background: #F2F5F7; border-bottom: 1px solid #D9E1E7; padding: 6px 8px; text-align: left; color: #4C5C69; font-weight: 600;
+  }
+  .table-demo td {
+    padding: 6px 8px; border-bottom: 1px solid #E9EEF2; vertical-align: top;
+  }
+  .table-demo tr:last-child td { border-bottom: none; }
+  .table-demo tr.highlight { background: rgba(14, 133, 168, 0.08); }
+
+  /* Spec 2: Focus Ring vs Selection */
+  .focus-box-demo {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .item-state {
+    padding: 8px 12px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; font-size: 11px;
+  }
+  .state-selected-only {
+    background: rgba(14, 133, 168, 0.12); border: 1px solid #0E85A8; color: #0E85A8; font-weight: 600;
+  }
+  .state-focus-only {
+    background: #FFFFFF; border: 1px solid #D9E1E7; outline: 2px solid #0E85A8; outline-offset: 1px; color: #15202A;
+  }
+  .state-both {
+    background: rgba(14, 133, 168, 0.12); border: 1px solid #0E85A8; outline: 2px solid #FF9800; outline-offset: 1px; color: #0E85A8; font-weight: 600;
+  }
+
+  /* Spec 3: Disabled Tooltip Demo */
+  .disabled-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
+    background: #F8FAFC; border: 1px solid #E9EEF2; border-radius: 4px;
+  }
+  .btn-light-disabled {
+    height: 26px; padding: 0 10px; background: #E9EEF2; border: 1px solid #D9E1E7; color: #8A9AA8; border-radius: 3px; font-size: 11px; cursor: not-allowed;
+  }
+  .tooltip-bubble {
+    background: #15202A; color: #FFFFFF; font-size: 10px; padding: 6px 10px; border-radius: 3px; max-width: 240px; line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  /* Spec 4: Scrollable Menu */
+  .menu-demo-box {
+    width: 220px; background: #FFFFFF; border: 1px solid #B9C6D0; border-radius: 4px; max-height: 140px; overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: flex; flex-direction: column;
+  }
+  .menu-item-light {
+    padding: 6px 10px; font-size: 11px; color: #15202A; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  }
+  .menu-item-light:hover { background: #F2F5F7; }
+  .menu-item-light.active { background: rgba(14, 133, 168, 0.1); color: #0E85A8; font-weight: 600; }
+
+  /* Spec 5: Unapplied Settings Indicator & Cancel Feedback */
+  .unapplied-card {
+    background: #FFF9E6; border: 1px solid #FFE082; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .cancel-banner {
+    background: #FEEBEA; border: 1px solid #F5C2C0; border-radius: 4px; padding: 10px; display: flex; align-items: flex-start; gap: 8px; font-size: 11px; color: #C62828;
+  }
+
+  /* Status Bar 24px */
+  .status-bar {
+    height: 24px; background: #E9EEF2; border-top: 1px solid #D9E1E7;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #4C5C69;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Window Bar -->
+  <div class="doc-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-weight:600; color:#15202A;">IEC 61850 Simulator (Qt ADS Light English)</span>
+      <span>/</span>
+      <span class="mono">C07_UTILITY_COMPONENTS.ui</span>
+      <span class="doc-tag">Component State Board</span>
+    </div>
+    <div style="color:#4C5C69;">Light Theme: Base #F2F5F7 | Accent #0E85A8 | Text #15202A / #4C5C69 | Border #D9E1E7</div>
+  </div>
+
+  <!-- Context Bar -->
+  <div class="context-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="color:#8A9AA8;">Design Verification</span>
+      <span>&gt;</span>
+      <span style="color:#15202A; font-weight:600;">C07 Utility Components & Micro-Interactions (Light English 1600×1000)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; font-size:11px;">
+      <span class="mono" style="background:#E9EEF2; border:1px solid #D9E1E7; padding:2px 8px; border-radius:3px;">
+        Typography: Segoe UI / Consolas · No Web CDN
+      </span>
+    </div>
+  </div>
+
+  <!-- 3x2 Grid Cards -->
+  <div class="grid-container">
+
+    <!-- Card 1: Long Reference Wrapping (No Ellipsis) -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>1. LONG REFERENCE NATURAL WRAPPING (Row 26px Base)</span>
+        <span class="mono" style="color:#0E85A8;">TABLE_WRAP</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:11px; color:#4C5C69;">
+          Rule: Row height 26px is minimum single-line. Long ObjectReferences break naturally by slash/dot words. No truncation ellipsis (...).
+        </div>
+        <table class="table-demo">
+          <thead>
+            <tr>
+              <th style="width:50%;">ObjectReference (Wrap Allowed)</th>
+              <th style="width:25%;">CDC/FC</th>
+              <th style="width:25%;">Provenance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td class="mono" style="color:#0E85A8; font-weight:600;">
+                DEMO_IED_A/MEAS_BAY_LD0/MMXU1.PhV.phsA.cVal.mag.f
+              </td>
+              <td class="mono">WYE / MX</td>
+              <td><span style="background:#E0F2FE; color:#0369A1; padding:1px 4px; border-radius:2px; font-size:10px;">FILE</span></td>
+            </tr>
+            <tr>
+              <td class="mono">DEMO_IED_A/LD0/LLN0.Mod.stVal</td>
+              <td class="mono">INC / ST</td>
+              <td><span style="background:#FEF3C7; color:#B45309; padding:1px 4px; border-radius:2px; font-size:10px;">DERIVED</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size:10px; color:#8A9AA8;">Measured multi-line expansion preserves visual context across narrow columns.</div>
+      </div>
+    </div>
+
+    <!-- Card 2: Focus Ring vs Selection Distinction -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>2. FOCUS RING VS SELECTION SPECIFICATION</span>
+        <span class="mono" style="color:#0E85A8;">FOCUS_RULES</span>
+      </div>
+      <div class="card-body">
+        <div class="focus-box-demo">
+          <div class="item-state state-selected-only">
+            <span>[State A] Selected Item (No Keyboard Focus)</span>
+            <span class="mono" style="font-size:10px;">12% Fill + 1px Border</span>
+          </div>
+
+          <div class="item-state state-focus-only">
+            <span>[State B] Keyboard Focused (Unselected Row)</span>
+            <span class="mono" style="font-size:10px;">2px Outline Ring</span>
+          </div>
+
+          <div class="item-state state-both">
+            <span>[State C] Selected AND Keyboard Focused</span>
+            <span class="mono" style="font-size:10px;">Fill + Distinct Focus Ring</span>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#4C5C69; line-height:1.4;">
+          Prevents keyboard navigation blindness. The focus outline indicator is clearly distinguishable from background row selection state.
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Disabled Tooltip with Rationale -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>3. DISABLED STATE & RATIONALE TOOLTIPS</span>
+        <span class="mono" style="color:#0E85A8;">SAFETY_TOOLTIP</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:11px; color:#4C5C69;">
+          Rule: Never disable controls silently. Always provide explanatory tooltips with engineering rationale.
+        </div>
+        <div class="disabled-row">
+          <span>Remote Write Execution:</span>
+          <button class="btn-light-disabled" title="Disabled: Protocol backend offline in SCD static analysis mode.">
+            Send Trip Command
+          </button>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <div class="tooltip-bubble">
+            <strong style="color:#38BDF8;">Action Blocked:</strong><br>
+            Hardware write gateway is permanently active in offline analysis workspace. Real substation write commands are strictly blocked.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: Bounded Scrollable Menus -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>4. BOUNDED SCROLLABLE POPUP MENUS</span>
+        <span class="mono" style="color:#0E85A8;">QMENU_POPUP</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:11px; color:#4C5C69;">
+          Popup menus with ≥6 items constrain height to 160px with local QScrollBar, avoiding screen spill.
+        </div>
+        <div style="display:flex; gap:16px; align-items:flex-start;">
+          <div class="menu-demo-box">
+            <div class="menu-item-light active"><span>Copy Object Reference</span><span class="mono">Ctrl+C</span></div>
+            <div class="menu-item-light"><span>Locate in SCL Structure</span><span class="mono">Enter</span></div>
+            <div class="menu-item-light"><span>Trace Derived Reference</span></div>
+            <div class="menu-item-light"><span>Propose Unit Revision</span></div>
+            <div class="menu-item-light"><span>Inspect Source XML</span></div>
+            <div class="menu-item-light"><span>Export Selected Subtree</span></div>
+            <div class="menu-item-light"><span>Bind to Observation Desk</span></div>
+          </div>
+          <div style="flex:1; font-size:11px; color:#8A9AA8; line-height:1.5;">
+            • Sticky item hover feedback<br>
+            • Keyboard Arrow/Enter support<br>
+            • Esc restores trigger button focus
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Unapplied Settings Warning Indicator -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>5. UNAPPLIED SETTINGS DIRTY INDICATOR</span>
+        <span class="mono" style="color:#0E85A8;">DIRTY_STATE</span>
+      </div>
+      <div class="card-body">
+        <div class="unapplied-card">
+          <div style="display:flex; align-items:center; gap:6px; font-weight:600; color:#B45309; font-size:11px;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>Unapplied Configuration Changes Pending</span>
+          </div>
+          <div style="font-size:11px; color:#92400E; line-height:1.4;">
+            Font size change from 12px to 13px has been modified in memory but not committed. Click Apply in footer to invoke retranslateUi().
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:auto;">
+          <button style="height:24px; padding:0 8px; background:#FFFFFF; border:1px solid #D9E1E7; border-radius:3px; font-size:11px; color:#4C5C69; cursor:pointer;">Discard</button>
+          <button style="height:24px; padding:0 10px; background:#0E85A8; border:1px solid #0E85A8; border-radius:3px; font-size:11px; color:#FFFFFF; font-weight:600; cursor:pointer;">Apply Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 6: Task Cancellation Feedback & Recovery -->
+    <div class="component-card">
+      <div class="card-header">
+        <span>6. TASK CANCELLATION & SAFE ROLLBACK FEEDBACK</span>
+        <span class="mono" style="color:#0E85A8;">CANCEL_ROLLBACK</span>
+      </div>
+      <div class="card-body">
+        <div class="cancel-banner">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6m0-6l6 6"/></svg>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <span style="font-weight:600;">Operation Cancellation in Progress</span>
+            <span style="line-height:1.4; color:#7F1D1D;">
+              Waiting for background worker (QThread_0x7b4a) to release local file handle. Working memory state has been safely reverted.
+            </span>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#4C5C69; line-height:1.5;">
+          Graceful interruption via <span class="mono">QThread::requestInterruption()</span> ensures zero corruption of active SCD Document tree.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span>● Mode: Offline Component Verification</span>
+      <span>● Design System: Grid Cyan Industrial (Light English Edition)</span>
+      <span>● Font Stack: Segoe UI / Consolas (System Native)</span>
+    </div>
+    <div class="mono" style="display:flex; align-items:center; gap:12px;">
+      <span>THEME: LIGHT</span>
+      <span>RESOLUTION: 1600x1000</span>
+      <span style="color:#0E85A8; font-weight:600;">READY</span>
+    </div>
+  </div>
+
+</body>
+</html>
+

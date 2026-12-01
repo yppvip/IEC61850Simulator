@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface-base":"#0B1219","on-secondary-fixed":"#131c26","on-secondary-fixed-variant":"#3f4853","primary-fixed":"#b5ebff","primary-container":"#35c2e8","surface-panel":"#131C26","on-surface-variant":"#bcc8ce","surface-bright":"#333a42","surface-raised":"#1A2530","primary-fixed-dim":"#51d6fc","surface-container":"#192028","data-info":"#7AA2FF","data-offline":"#6E8091","on-secondary-container":"#b0b9c7","surface-container-high":"#242b32","on-tertiary-container":"#005039","outline-variant":"#3d494d","inverse-surface":"#dce3ed","secondary":"#bec7d5","on-error":"#690005","tertiary":"#52e8b1","secondary-fixed":"#dae3f1","error-container":"#93000a","data-live":"#3FD9A4","secondary-fixed-dim":"#bec7d5","surface-container-lowest":"#080f16","surface-sunken":"#0E1620","on-primary-container":"#004c5e","outline":"#869398","surface-dim":"#0d141b","tertiary-container":"#29cb97","on-error-container":"#ffdad6","border-strong":"#35485A","on-background":"#dce3ed","text-muted":"#6E8091","secondary-container":"#414a55","on-primary-fixed":"#001f28","on-tertiary-fixed-variant":"#00513a","text-primary":"#E6EDF2","on-secondary":"#28313c","on-tertiary":"#003827","tertiary-fixed-dim":"#46dea9","surface":"#0d141b","inverse-primary":"#00677e","error":"#ffb4ab","primary":"#71dcff","text-secondary":"#9FB0BF","background":"#0d141b","on-surface":"#dce3ed","surface-container-highest":"#2e353d","inverse-on-surface":"#2a3139","on-primary-fixed-variant":"#004e60","on-tertiary-fixed":"#002115","on-primary":"#003543","accent-primary":"#35C2E8","data-alarm":"#FF6B6B","surface-variant":"#2e353d","surface-container-low":"#151c23","border-subtle":"#26333F","surface-tint":"#51d6fc","data-warning":"#F2C744","data-sim":"#FFB74A","tertiary-fixed":"#69fcc4"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"margin":"0.5rem","space-lg":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","space-md":"0.75rem","gutter":"0.25rem","space-xl":"1.5rem"},"fontFamily":{"code-md":["JetBrains Mono"],"headline-sm":["Inter"],"body-sm":["Inter"],"code-sm":["JetBrains Mono"],"title-sm":["Inter"],"label-md":["Inter"],"body-md":["Inter"],"code-badge":["JetBrains Mono"],"label-xs-caps":["Inter"],"headline-md":["Inter"]},"fontSize":{"code-md":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-sm":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"code-sm":["11px",{"lineHeight":"14px","fontWeight":"400"}],"title-sm":["13px",{"lineHeight":"18px","fontWeight":"600"}],"label-md":["11px",{"lineHeight":"14px","fontWeight":"500"}],"body-md":["13px",{"lineHeight":"18px","fontWeight":"400"}],"code-badge":["10px",{"lineHeight":"12px","letterSpacing":"0.04em","fontWeight":"600"}],"label-xs-caps":["10px",{"lineHeight":"12px","letterSpacing":"0.06em","fontWeight":"600"}],"headline-md":["16px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}]}}}};</script></head><body class="bg-surface-base text-text-primary antialiased font-body-sm text-body-sm select-none"><aside class="fixed left-0 top-0 bottom-0 w-12 bg-surface-panel border-r border-border-subtle z-50 flex flex-col justify-between items-center py-space-xs"><div class="flex flex-col items-center gap-space-xs w-full"><div class="w-8 h-8 flex items-center justify-center rounded bg-surface-sunken border border-border-subtle mb-space-xs text-accent-primary"><span class="material-symbols-outlined text-[20px]">hub</span></div><nav class="flex flex-col items-center gap-gutter w-full" data-active-classes="bg-accent-primary/15 text-accent-primary border-l-2 border-accent-primary"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="scl-analysis" href="#" title="SCL Analysis"><span class="material-symbols-outlined text-[20px]">schema</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="model-read" href="#" title="Model Read"><span class="material-symbols-outlined text-[20px]">account_tree</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="ied-simulator" href="#" title="IED Simulator"><span class="material-symbols-outlined text-[20px]">memory</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#" title="Live Monitoring"><span class="material-symbols-outlined text-[20px]">monitoring</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="observation-desk" href="#" title="Observation Desk"><span class="material-symbols-outlined text-[20px]">grid_view</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="system-settings" href="#" title="Settings"><span class="material-symbols-outlined text-[20px]">settings</span></a></nav></div><div class="flex flex-col items-center gap-gutter w-full pb-gutter"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="diagnostics" href="#" title="Diagnostics"><span class="material-symbols-outlined text-[20px]">troubleshoot</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-raised hover:text-text-primary transition-colors border-l-2 border-transparent" data-path="help" href="#" title="Help &amp; Documentation"><span class="material-symbols-outlined text-[20px]">help</span></a></div></aside><div class="pl-12"><header class="fixed top-0 left-12 right-0 h-10 bg-surface-panel border-b border-border-subtle z-40 flex items-center justify-between px-space-sm"><div class="flex items-center gap-space-sm"><div class="flex items-center gap-gutter text-text-secondary"><button class="w-6 h-6 flex items-center justify-center rounded hover:bg-surface-raised hover:text-text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">arrow_back</span></button><button class="w-6 h-6 flex items-center justify-center rounded hover:bg-surface-raised hover:text-text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">arrow_forward</span></button></div><div class="h-3.5 w-px bg-border-subtle"></div><div class="flex items-center gap-space-xs font-code-sm text-code-sm text-text-secondary"><span class="material-symbols-outlined text-[14px] text-accent-primary">folder_open</span><span class="text-text-primary">SCD 实验室20190101.scd</span><span class="text-text-muted">/</span><span class="text-text-secondary">IED1</span><span class="text-text-muted">/</span><span class="text-accent-primary">LLN0</span></div><div class="h-3.5 w-px bg-border-subtle"></div><div class="flex items-center gap-gutter"><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">工程</span><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">IED1</span><span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-label-xs-caps text-label-xs-caps text-text-secondary">AP1</span><span class="px-1.5 py-0.5 rounded bg-surface-raised border border-border-strong font-label-xs-caps text-label-xs-caps text-accent-primary">Server</span></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-sunken border border-border-subtle"><span class="w-1.5 h-1.5 rounded-full bg-data-live"></span><span class="font-label-xs-caps text-label-xs-caps text-text-secondary">SNAPSHOT OK</span></div><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2 text-text-muted text-[14px]">search</span><input class="h-7 w-60 pl-6 pr-12 rounded bg-surface-sunken border border-border-subtle font-code-sm text-code-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary" placeholder="Filter signals..." type="text"/><div class="absolute right-1.5 px-1 py-0.5 rounded bg-surface-raised border border-border-subtle font-code-badge text-code-badge text-text-muted">Ctrl+K</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-10 pb-6 min-h-screen bg-surface-base w-full"><div class="flex flex-col w-full">
+<div class="relative flex w-full h-[calc(100vh-64px)] overflow-hidden bg-surface-base">
+<!-- Left Navigator Dock (280px) -->
+<aside class="w-[280px] shrink-0 h-full bg-surface-panel border-r border-border-subtle flex flex-col select-none">
+<!-- Dock Header -->
+<div class="h-7 px-space-sm bg-surface-panel border-b border-border-subtle flex items-center justify-between shrink-0">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-text-muted">drag_indicator</span>
+<span class="font-label-xs-caps text-label-xs-caps text-text-secondary uppercase tracking-wider">SCL 工程导航</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="px-1.5 py-0.5 rounded bg-surface-sunken border border-border-subtle font-code-badge text-code-badge text-data-warning">未执行完整XSD</span>
+</div>
+</div>
+<!-- Global Search ("整个工程") -->
+<div class="p-space-sm border-b border-border-subtle bg-surface-panel shrink-0">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-2 text-text-muted text-[14px]">search</span>
+<input class="w-full h-7 pl-7 pr-14 rounded bg-surface-sunken border border-border-subtle font-code-sm text-code-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-primary" placeholder="整个工程" type="text" value=""/>
+<span class="absolute right-1.5 px-1 py-0.5 rounded bg-surface-raised border border-border-subtle font-code-badge text-code-badge text-text-muted">整个工程</span>
+</div>
+</div>
+<!-- 6 Navigation Groups -->
+<div class="flex-1 overflow-y-auto p-space-xs space-y-1">
+<!-- Group 1: 工程概览 -->
+<div class="rounded bg-surface-sunken/50 border border-border-subtle">
+<button class="w-full h-7 px-2 flex items-center justify-between text-text-secondary hover:bg-surface-raised hover:text-text-primary" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-text-muted">chevron_right</span>
+<span class="material-symbols-outlined text-[15px] text-data-info">folder</span>
+<span class="font-label-md text-label-md">工程概览</span>
+</div>
+<span class="font-code-badge text-code-badge text-text-muted">1 SCD</span>
+</button>
+</div>
+<!-- Group 2: 信号查阅 (Active / Expanded) -->
+<div class="rounded bg-surface-sunken border border-border-strong">
+<button class="w-full h-7 px-2 flex items-center justify-between bg-surface-raised text-text-primary border-b border-border-subtle" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-accent-primary">expand_more</span>
+<span class="material-symbols-outlined text-[15px] text-accent-primary">account_tree</span>
+<span class="font-label-md text-label-md">信号查阅</span>
+</div>
+<span class="font-code-badge text-code-badge text-accent-primary">142</span>
+</button>
+<div class="p-1 space-y-0.5 font-code-sm text-code-sm">
+<div class="flex items-center gap-1.5 px-2 py-1 text-text-secondary">
+<span class="material-symbols-outlined text-[14px] text-text-muted">expand_more</span>
+<span class="material-symbols-outlined text-[14px] text-data-info">dns</span>
+<span class="truncate">DEMO_IED_A</span>
+</div>
+<div class="flex items-center gap-1.5 pl-5 pr-2 py-1 text-text-secondary">
+<span class="material-symbols-outlined text-[14px] text-text-muted">expand_more</span>
+<span class="material-symbols-outlined text-[14px] text-text-muted">inventory_2</span>
+<span class="truncate">LD0</span>
+</div>
+<div class="flex items-center gap-1.5 pl-8 pr-2 py-1 rounded bg-accent-primary/15 border border-accent-primary text-text-primary">
+<span class="material-symbols-outlined text-[14px] text-accent-primary">memory</span>
+<span class="truncate font-semibold">MMXU1</span>
+<span class="ml-auto font-code-badge text-code-badge text-accent-primary">MX</span>
+</div>
+<div class="flex items-center gap-1.5 pl-8 pr-2 py-1 text-text-secondary hover:bg-surface-raised rounded cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-text-muted">memory</span>
+<span class="truncate">LLN0</span>
+<span class="ml-auto font-code-badge text-code-badge text-text-muted">ST</span>
+</div>
+</div>
+</div>
+<!-- Group 3: 报告与数据集 -->
+<div class="rounded bg-surface-sunken/50 border border-border-subtle">
+<button class="w-full h-7 px-2 flex items-center justify-between text-text-secondary hover:bg-surface-raised hover:text-text-primary" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-text-muted">chevron_right</span>
+<span class="material-symbols-outlined text-[15px] text-text-muted">dataset</span>
+<span class="font-label-md text-label-md">报告与数据集</span>
+</div>
+<span class="font-code-badge text-code-badge text-text-muted">12</span>
+</button>
+</div>
+<!-- Group 4: GOOSE·SV -->
+<div class="rounded bg-surface-sunken/50 border border-border-subtle">
+<button class="w-full h-7 px-2 flex items-center justify-between text-text-secondary hover:bg-surface-raised hover:text-text-primary" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-text-muted">chevron_right</span>
+<span class="material-symbols-outlined text-[15px] text-text-muted">hub</span>
+<span class="font-label-md text-label-md">GOOSE·SV</span>
+</div>
+<span class="font-code-badge text-code-badge text-text-muted">8</span>
+</button>
+</div>
+<!-- Group 5: MMS 查阅 -->
+<div class="rounded bg-surface-sunken/50 border border-border-subtle">
+<button class="w-full h-7 px-2 flex items-center justify-between text-text-secondary hover:bg-surface-raised hover:text-text-primary" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-text-muted">chevron_right</span>
+<span class="material-symbols-outlined text-[15px] text-text-muted">terminal</span>
+<span class="font-label-md text-label-md">MMS 查阅</span>
+</div>
+<span class="font-code-badge text-code-badge text-text-muted">64</span>
+</button>
+</div>
+<!-- Group 6: 校核与问题 -->
+<div class="rounded bg-surface-sunken/50 border border-border-subtle">
+<button class="w-full h-7 px-2 flex items-center justify-between text-text-secondary hover:bg-surface-raised hover:text-text-primary" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-text-muted">chevron_right</span>
+<span class="material-symbols-outlined text-[15px] text-data-warning">warning</span>
+<span class="font-label-md text-label-md">校核与问题</span>
+</div>
+<span class="font-code-badge text-code-badge text-data-warning">3</span>
+</button>
+</div>
+</div>
+<!-- Navigator Footer Info -->
+<div class="h-7 px-space-sm border-t border-border-subtle bg-surface-sunken flex items-center justify-between font-code-sm text-code-sm text-text-muted shrink-0">
+<span>离线模型: 只读</span>
+<span class="text-text-secondary">UTF-8</span>
+</div>
+</aside>
+<!-- Fluid Center Workspace -->
+<section class="flex-1 min-w-0 h-full flex flex-col bg-surface-base">
+<!-- Center Toolbar -->
+<div class="h-8 px-space-sm bg-surface-panel border-b border-border-subtle flex items-center justify-between shrink-0">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="font-label-xs-caps text-label-xs-caps text-text-secondary uppercase">信号列表</span>
+<span class="text-border-strong">|</span>
+<span class="font-code-sm text-code-sm text-text-primary truncate">DEMO_IED_A / LD0 / MMXU1</span>
+<span class="px-1.5 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+<span class="px-1.5 py-0.5 rounded bg-text-muted/20 font-code-badge text-code-badge text-text-secondary">DERIVED</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="h-6 px-2 rounded bg-surface-raised border border-border-strong font-label-md text-label-md text-accent-primary hover:bg-surface-panel hidden items-center gap-1" id="reopen-drawer-btn" type="button">
+<span class="material-symbols-outlined text-[14px]">dock_to_left</span>
+<span>检查器</span>
+</button>
+<span class="font-code-sm text-code-sm text-text-muted">共 6 项</span>
+</div>
+</div>
+<!-- Center Data Table with Horizontal Scrollbar -->
+<div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto bg-surface-sunken">
+<table class="w-full min-w-[920px] border-collapse text-left table-fixed">
+<thead class="sticky top-0 z-10 bg-surface-panel border-b border-border-subtle">
+<tr class="h-6 font-label-xs-caps text-label-xs-caps text-text-muted">
+<th class="w-[340px] px-space-sm border-r border-border-subtle">Reference (参引)</th>
+<th class="w-[300px] px-space-sm border-r border-border-subtle">Description (中文说明)</th>
+<th class="w-[72px] px-space-sm border-r border-border-subtle">CDC</th>
+<th class="w-[64px] px-space-sm border-r border-border-subtle">FC</th>
+<th class="w-[72px] px-space-sm border-r border-border-subtle">Unit</th>
+<th class="w-[120px] px-space-sm">Source</th>
+</tr>
+</thead>
+<tbody class="font-code-sm text-code-sm divide-y divide-border-subtle">
+<!-- Selected Row (B01 Identity) -->
+<tr class="signal-row h-[26px] bg-accent-primary/15 outline outline-1 -outline-offset-1 outline-accent-primary text-text-primary cursor-pointer" data-row="totw">
+<td class="px-space-sm border-r border-border-subtle truncate font-semibold text-accent-primary">DEMO_IED_A/LD0/MMXU1.TotW.mag.f</td>
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">用于演示长文本换行的三相总有功功率测量说明，来源为自建脱敏模型，文件声明不代表设备在线采集结果。</td>
+<td class="px-space-sm border-r border-border-subtle text-text-primary">MV</td>
+<td class="px-space-sm border-r border-border-subtle text-text-primary">MX</td>
+<td class="px-space-sm border-r border-border-subtle text-text-secondary">W</td>
+<td class="px-space-sm">
+<div class="flex items-center gap-1">
+<span class="px-1 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+<span class="px-1 py-0.5 rounded bg-text-muted/20 font-code-badge text-code-badge text-text-secondary">DERIVED</span>
+</div>
+</td>
+</tr>
+<tr class="signal-row h-[26px] hover:bg-surface-raised text-text-secondary cursor-pointer" data-row="totvar">
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">DEMO_IED_A/LD0/MMXU1.TotVAr.mag.f</td>
+<td class="px-space-sm border-r border-border-subtle truncate">三相总无功功率测量值</td>
+<td class="px-space-sm border-r border-border-subtle">MV</td>
+<td class="px-space-sm border-r border-border-subtle">MX</td>
+<td class="px-space-sm border-r border-border-subtle">var</td>
+<td class="px-space-sm">
+<span class="px-1 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+</td>
+</tr>
+<tr class="signal-row h-[26px] hover:bg-surface-raised text-text-secondary cursor-pointer" data-row="hz">
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">DEMO_IED_A/LD0/MMXU1.Hz.mag.f</td>
+<td class="px-space-sm border-r border-border-subtle truncate">系统频率测量值</td>
+<td class="px-space-sm border-r border-border-subtle">MV</td>
+<td class="px-space-sm border-r border-border-subtle">MX</td>
+<td class="px-space-sm border-r border-border-subtle">Hz</td>
+<td class="px-space-sm">
+<span class="px-1 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+</td>
+</tr>
+<tr class="signal-row h-[26px] hover:bg-surface-raised text-text-secondary cursor-pointer" data-row="phva">
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">DEMO_IED_A/LD0/MMXU1.PhV.phsA.cVal.mag.f</td>
+<td class="px-space-sm border-r border-border-subtle truncate">A相相电压幅值</td>
+<td class="px-space-sm border-r border-border-subtle">WYE</td>
+<td class="px-space-sm border-r border-border-subtle">MX</td>
+<td class="px-space-sm border-r border-border-subtle">V</td>
+<td class="px-space-sm">
+<span class="px-1 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+</td>
+</tr>
+<tr class="signal-row h-[26px] hover:bg-surface-raised text-text-secondary cursor-pointer" data-row="aa">
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">DEMO_IED_A/LD0/MMXU1.A.phsA.cVal.mag.f</td>
+<td class="px-space-sm border-r border-border-subtle truncate">A相电流幅值</td>
+<td class="px-space-sm border-r border-border-subtle">WYE</td>
+<td class="px-space-sm border-r border-border-subtle">MX</td>
+<td class="px-space-sm border-r border-border-subtle">A</td>
+<td class="px-space-sm">
+<span class="px-1 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+</td>
+</tr>
+<tr class="signal-row h-[26px] hover:bg-surface-raised text-text-secondary cursor-pointer" data-row="mod">
+<td class="px-space-sm border-r border-border-subtle truncate text-text-primary">DEMO_IED_A/LD0/MMXU1.Mod.stVal</td>
+<td class="px-space-sm border-r border-border-subtle truncate">逻辑节点运行模式</td>
+<td class="px-space-sm border-r border-border-subtle">ENC</td>
+<td class="px-space-sm border-r border-border-subtle">ST</td>
+<td class="px-space-sm border-r border-border-subtle">-</td>
+<td class="px-space-sm">
+<span class="px-1 py-0.5 rounded bg-text-muted/20 font-code-badge text-code-badge text-text-secondary">DERIVED</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Right Inspector Drawer (360px, overlaying right side of workspace, NOT covering 48px rail) -->
+<aside class="absolute top-0 right-0 bottom-0 w-[360px] z-30 bg-surface-panel border-l border-border-strong flex flex-col" id="inspector-drawer">
+<!-- Drawer Header -->
+<div class="h-7 px-space-sm bg-surface-raised border-b border-border-subtle flex items-center justify-between shrink-0">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-accent-primary">info</span>
+<span class="font-label-xs-caps text-label-xs-caps text-text-primary uppercase">对象检查器 / INSPECTOR</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="px-1 py-0.5 rounded bg-surface-sunken border border-border-subtle font-code-badge text-code-badge text-text-muted" title="按 Esc 关闭并返回表格焦点">Esc 返回</span>
+<button class="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-surface-panel hover:text-text-primary" id="close-drawer-btn" title="关闭检查器 (Esc)" type="button">
+<span class="material-symbols-outlined text-[15px]">close</span>
+</button>
+</div>
+</div>
+<!-- Selected Identity Banner -->
+<div class="p-space-sm bg-surface-sunken border-b border-border-subtle shrink-0 space-y-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-code-sm text-code-sm text-accent-primary font-semibold truncate">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</span>
+</div>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-1.5 py-0.5 rounded bg-data-info/15 font-code-badge text-code-badge text-data-info">FILE</span>
+<span class="px-1.5 py-0.5 rounded bg-text-muted/20 font-code-badge text-code-badge text-text-secondary">DERIVED</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-raised border border-border-subtle font-code-badge text-code-badge text-text-secondary">FC: MX</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-raised border border-border-subtle font-code-badge text-code-badge text-text-secondary">CDC: MV</span>
+</div>
+</div>
+<!-- Four Fixed Tabs: 属性 (selected) / 依据 / 原文 / 单位 -->
+<div class="h-7 px-space-sm bg-surface-panel border-b border-border-subtle flex items-center gap-1 shrink-0" role="tablist">
+<button class="inspector-tab h-full px-2.5 border-b-2 border-accent-primary font-label-md text-label-md text-accent-primary" data-tab="attr" type="button">属性</button>
+<button class="inspector-tab h-full px-2.5 border-b-2 border-transparent font-label-md text-label-md text-text-secondary hover:text-text-primary" data-tab="basis" type="button">依据</button>
+<button class="inspector-tab h-full px-2.5 border-b-2 border-transparent font-label-md text-label-md text-text-secondary hover:text-text-primary" data-tab="raw" type="button">原文</button>
+<button class="inspector-tab h-full px-2.5 border-b-2 border-transparent font-label-md text-label-md text-text-secondary hover:text-text-primary" data-tab="unit" type="button">单位</button>
+</div>
+<!-- Tab Content Area -->
+<div class="flex-1 overflow-y-auto p-space-sm space-y-space-sm">
+<!-- Tab 1: 属性 -->
+<div class="tab-pane space-y-space-sm" id="tab-attr">
+<div class="rounded bg-surface-sunken border border-border-subtle p-space-sm space-y-1.5">
+<div class="font-label-xs-caps text-label-xs-caps text-text-muted">中文说明 (DESCRIPTION)</div>
+<p class="font-body-sm text-body-sm text-text-primary leading-relaxed break-words">
+              用于演示长文本换行的三相总有功功率测量说明，来源为自建脱敏模型，文件声明不代表设备在线采集结果。
+            </p>
+</div>
+<div class="rounded bg-surface-sunken border border-border-subtle divide-y divide-border-subtle font-code-sm text-code-sm">
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">IED</span>
+<span class="text-text-primary">DEMO_IED_A</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">LDevice</span>
+<span class="text-text-primary">LD0</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">LN</span>
+<span class="text-text-primary">MMXU1 (MMXU)</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">DO / DA</span>
+<span class="text-text-primary">TotW.mag.f</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">FC / CDC</span>
+<span class="text-text-primary">MX / MV</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">bType</span>
+<span class="text-text-primary">FLOAT32</span>
+</div>
+</div>
+</div>
+<!-- Tab 2: 依据 -->
+<div class="tab-pane hidden space-y-space-sm font-code-sm text-code-sm" id="tab-basis">
+<div class="rounded bg-surface-sunken border border-border-subtle p-space-sm space-y-1">
+<div class="font-label-xs-caps text-label-xs-caps text-text-muted">模型来源依据</div>
+<div class="text-text-primary">DataTypeTemplates / LNodeType[@id="MMXU_1"]</div>
+<div class="text-text-secondary">DO[@name="TotW"] -&gt; MV_1 -&gt; mag.f (FLOAT32)</div>
+</div>
+<div class="rounded bg-surface-sunken border border-border-subtle p-space-sm space-y-1">
+<div class="font-label-xs-caps text-label-xs-caps text-text-muted">校核状态</div>
+<div class="text-data-warning">未执行完整XSD (仅基础结构解析)</div>
+</div>
+</div>
+<!-- Tab 3: 原文 -->
+<div class="tab-pane hidden" id="tab-raw">
+<pre class="p-space-sm rounded bg-surface-sunken border border-border-subtle font-code-sm text-code-sm text-text-secondary overflow-x-auto leading-relaxed">&lt;LN lnClass="MMXU" inst="1" lnType="MMXU_1"&gt;
+  &lt;DOI name="TotW" desc="用于演示长文本换行的三相总有功功率测量说明，来源为自建脱敏模型，文件声明不代表设备在线采集结果。"&gt;
+    &lt;SDI name="mag"&gt;
+      &lt;DAI name="f" /&gt;
+    &lt;/SDI&gt;
+  &lt;/DOI&gt;
+&lt;/LN&gt;</pre>
+</div>
+<!-- Tab 4: 单位 -->
+<div class="tab-pane hidden space-y-space-sm font-code-sm text-code-sm" id="tab-unit">
+<div class="rounded bg-surface-sunken border border-border-subtle divide-y divide-border-subtle">
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">SIUnit</span>
+<span class="text-text-primary">W (Watt)</span>
+</div>
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="text-text-muted">multiplier</span>
+<span class="text-text-primary">0 (10^0)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Focus-return indicator footer -->
+<div class="h-7 px-space-sm bg-surface-sunken border-t border-border-subtle flex items-center justify-between font-code-sm text-code-sm text-text-muted shrink-0">
+<span class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-accent-primary"></span>
+<span>焦点返回: 信号列表</span>
+</span>
+<span>只读模式</span>
+</div>
+</aside>
+</div>
+</div>
+<script>
+  (function () {
+    const drawer = document.getElementById('inspector-drawer');
+    const closeBtn = document.getElementById('close-drawer-btn');
+    const reopenBtn = document.getElementById('reopen-drawer-btn');
+    const tabs = document.querySelectorAll('.inspector-tab');
+    const panes = document.querySelectorAll('.tab-pane');
+    const rows = document.querySelectorAll('.signal-row');
+
+    function closeDrawer() {
+      drawer.classList.add('hidden');
+      reopenBtn.classList.remove('hidden');
+      reopenBtn.classList.add('flex');
+    }
+
+    function openDrawer() {
+      drawer.classList.remove('hidden');
+      reopenBtn.classList.add('hidden');
+      reopenBtn.classList.remove('flex');
+    }
+
+    closeBtn.addEventListener('click', closeDrawer);
+    reopenBtn.addEventListener('click', openDrawer);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !drawer.classList.contains('hidden')) {
+        closeDrawer();
+      }
+    });
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        const target = tab.getAttribute('data-tab');
+        tabs.forEach(function (t) {
+          t.classList.remove('border-accent-primary', 'text-accent-primary');
+          t.classList.add('border-transparent', 'text-text-secondary');
+        });
+        tab.classList.add('border-accent-primary', 'text-accent-primary');
+        tab.classList.remove('border-transparent', 'text-text-secondary');
+
+        panes.forEach(function (p) {
+          p.classList.add('hidden');
+        });
+        document.getElementById('tab-' + target).classList.remove('hidden');
+      });
+    });
+
+    rows.forEach(function (row) {
+      row.addEventListener('click', function () {
+        rows.forEach(function (r) {
+          r.classList.remove('bg-accent-primary/15', 'outline', 'outline-1', '-outline-offset-1', 'outline-accent-primary', 'text-text-primary');
+          r.classList.add('text-text-secondary');
+        });
+        row.classList.add('bg-accent-primary/15', 'outline', 'outline-1', '-outline-offset-1', 'outline-accent-primary', 'text-text-primary');
+        row.classList.remove('text-text-secondary');
+        openDrawer();
+      });
+    });
+  })();
+</script></main><footer class="fixed bottom-0 left-12 right-0 h-6 bg-surface-panel border-t border-border-subtle z-40 flex items-center justify-between px-space-sm font-code-sm text-code-sm"><div class="flex items-center gap-space-md text-text-secondary"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-data-live animate-pulse"></span><span class="text-text-primary">Redis PING 12 ms</span></div><span class="text-border-strong">|</span><span class="text-text-secondary">SCL 快照 #3</span><span class="text-border-strong">|</span><span class="text-text-secondary flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-data-live">check_circle</span>SCD 校验无致命语法警告</span></div><div class="flex items-center gap-space-md text-text-secondary"><span class="text-text-muted">UTF-8</span><span class="text-border-strong">|</span><span class="text-text-secondary">RAM: 142 MB</span><span class="text-border-strong">|</span><div class="flex items-center gap-1.5 text-accent-primary"><span class="w-2 h-2 rounded-full border border-accent-primary border-t-transparent animate-spin"></span><span class="font-label-xs-caps text-label-xs-caps tracking-wider">就绪 / READY</span></div></div></footer></div></body></html>

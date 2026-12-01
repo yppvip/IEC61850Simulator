@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>D04 观测台全功能工作台 · 1600×1000</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background-color: #0B1219; color: #E6EDF2;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 12px; line-height: 1.4;
+    user-select: none; border: 1px solid #26333F;
+  }
+  .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+
+  /* App Bar */
+  .app-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .app-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; color: #E6EDF2; }
+  .badge-demo { background: rgba(255, 183, 74, 0.15); border: 1px solid #FFB74A; color: #FFB74A; padding: 1px 6px; border-radius: 2px; font-size: 11px; font-weight: bold; }
+  
+  /* Layout Root */
+  .main-container { display: flex; height: calc(1000px - 32px - 24px); }
+
+  /* Rail (48px) */
+  .rail {
+    width: 48px; background: #080E14; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 0;
+  }
+  .rail-group { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #9FB0BF; font-size: 10px; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn.active {
+    background: rgba(53, 194, 232, 0.12); border: 1px solid #35C2E8; color: #35C2E8; font-weight: 600;
+  }
+
+  /* Left Navigator / Variable Library (280px) */
+  .nav-panel {
+    width: 280px; background: #131C26; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .panel-header {
+    height: 32px; background: #18232F; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-weight: 600; font-size: 11px;
+  }
+  .search-box {
+    padding: 6px 8px; border-bottom: 1px solid #26333F; background: #0E1620;
+  }
+  .search-input {
+    width: 100%; height: 24px; background: #131C26; border: 1px solid #26333F;
+    color: #E6EDF2; font-size: 11px; padding: 0 6px; border-radius: 2px;
+  }
+  .var-tree { flex: 1; overflow-y: auto; padding: 6px 0; font-size: 11px; }
+  .var-group-title { padding: 4px 10px; color: #9FB0BF; font-weight: 600; display: flex; justify-content: space-between; cursor: pointer; }
+  .var-item {
+    padding: 4px 10px 4px 22px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; border-left: 2px solid transparent;
+  }
+  .var-item:hover { background: #1A2530; }
+  .var-item.selected { background: rgba(53, 194, 232, 0.12); border-left: 2px solid #35C2E8; color: #35C2E8; }
+
+  /* Center MDI Observation Desk Area */
+  .center-area { flex: 1; display: flex; flex-direction: column; background: #0B1219; overflow: hidden; position: relative; }
+  
+  /* Context & Tab Bar */
+  .context-bar {
+    height: 36px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .canvas-tabs { display: flex; gap: 4px; height: 100%; align-items: flex-end; }
+  .canvas-tab {
+    padding: 6px 12px; background: #0E1620; border: 1px solid #26333F; border-bottom: none;
+    border-radius: 4px 4px 0 0; color: #9FB0BF; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .canvas-tab.active { background: #18232F; border-color: #35C2E8; color: #35C2E8; font-weight: 600; }
+  .canvas-controls { display: flex; gap: 6px; align-items: center; }
+  .btn-sm {
+    height: 24px; padding: 0 8px; background: #1A2530; border: 1px solid #35485A; color: #E6EDF2;
+    border-radius: 2px; font-size: 11px; display: flex; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .btn-sm:hover { border-color: #35C2E8; color: #35C2E8; }
+
+  /* MDI Viewport (QMdiArea Canvas) */
+  .mdi-canvas {
+    flex: 1; position: relative; background: #080E14; overflow: hidden;
+    background-image: radial-gradient(#1A2530 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  /* MDI SubWindow (Child Window) */
+  .mdi-window {
+    position: absolute; background: #131C26; border: 1px solid #35485A; border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.6); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .mdi-window.focused { border-color: #35C2E8; }
+  
+  .mdi-titlebar {
+    height: 26px; background: #18232F; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 6px;
+    cursor: move; font-size: 11px; font-weight: 600;
+  }
+  .mdi-title-left { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+  .mdi-actions { display: flex; align-items: center; gap: 4px; }
+  .win-btn {
+    width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+    background: #0E1620; border: 1px solid #26333F; border-radius: 2px; font-size: 9px; cursor: pointer; color: #9FB0BF;
+  }
+  .win-btn:hover { color: #E6EDF2; border-color: #35C2E8; }
+
+  .mdi-content { flex: 1; padding: 8px; display: flex; flex-direction: column; overflow: hidden; background: #0E1620; }
+
+  /* Tags */
+  .tag { display: inline-block; padding: 1px 4px; border-radius: 2px; font-size: 10px; font-weight: 600; }
+  .tag-sim { background: rgba(255, 183, 74, 0.2); color: #FFB74A; border: 1px solid #FFB74A; }
+  .tag-live { background: rgba(63, 217, 164, 0.15); color: #3FD9A4; border: 1px solid #3FD9A4; }
+  .tag-mixed { background: rgba(122, 162, 255, 0.15); color: #7AA2FF; border: 1px solid #7AA2FF; }
+  .tag-locked { background: rgba(255, 107, 107, 0.15); color: #FF6B6B; border: 1px solid #FF6B6B; }
+
+  /* Right Inspector (360px) */
+  .inspector-panel {
+    width: 360px; background: #131C26; border-left: 1px solid #26333F;
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .tab-strip {
+    display: flex; height: 30px; background: #18232F; border-bottom: 1px solid #26333F;
+  }
+  .tab-item {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #9FB0BF; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .tab-item.active { color: #35C2E8; border-bottom: 2px solid #35C2E8; font-weight: 600; background: #131C26; }
+
+  .inspector-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; font-size: 11px; }
+  .prop-section { background: #0E1620; border: 1px solid #26333F; border-radius: 2px; padding: 8px; }
+  .prop-title { font-weight: 600; color: #35C2E8; margin-bottom: 6px; font-size: 11px; display: flex; justify-content: space-between; }
+  .prop-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #16202A; }
+  .prop-label { color: #9FB0BF; }
+  .prop-val { color: #E6EDF2; font-family: "Consolas", monospace; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: #9FB0BF;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+  <!-- App Bar (32px) -->
+  <div class="app-bar">
+    <div class="app-title">
+      <span>IEC 61850 仿真平台 (Qt ADS)</span>
+      <span style="color:#6E8091">/</span>
+      <span>D04 数据观测台 (Observation Desk) · QMdiArea 自由子窗口工作台</span>
+      <span class="badge-demo">DEMO · 仿真画布模式</span>
+    </div>
+    <div style="display:flex; gap:16px; font-size:11px; color:#9FB0BF;">
+      <span>场景文件: <span class="mono" style="color:#35C2E8">workspace_scene_01.json</span></span>
+      <span>SCL 只读锁: <span style="color:#3FD9A4; font-weight:600;">锁定不回写</span></span>
+      <span>视口: 1600×1000</span>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="main-container">
+    <!-- Rail (48px) -->
+    <div class="rail">
+      <div class="rail-group">
+        <div class="rail-btn">SCL</div>
+        <div class="rail-btn">读取</div>
+        <div class="rail-btn">仿真</div>
+        <div class="rail-btn">监控</div>
+        <div class="rail-btn active">观测</div>
+        <div class="rail-btn">设置</div>
+      </div>
+      <div class="rail-group">
+        <div class="rail-btn">日志</div>
+        <div class="rail-btn">手册</div>
+      </div>
+    </div>
+
+    <!-- Navigator: 变量库 (280px) -->
+    <div class="nav-panel">
+      <div class="panel-header">
+        <span>变量库 (VARIABLE BINDINGS)</span>
+        <span class="mono" style="color:#35C2E8">4 已绑定</span>
+      </div>
+      <div class="search-box">
+        <input type="text" class="search-input" placeholder="过滤变量引用 / CDC...">
+      </div>
+      <div class="var-tree">
+        <div class="var-group-title">
+          <span>▼ DEMO_SIM_01 (仿真实例)</span>
+          <span class="tag tag-sim">可写仿真</span>
+        </div>
+        <div class="var-item selected">
+          <span class="mono">MMXU1.TotW.mag.f</span>
+          <span style="color:#35C2E8">卡片1</span>
+        </div>
+        <div class="var-item">
+          <span class="mono">CSWI1.Pos.stVal</span>
+          <span style="color:#9FB0BF">卡片3</span>
+        </div>
+        <div class="var-item">
+          <span class="mono">PIOC1.Op.general</span>
+          <span style="color:#9FB0BF">卡片4</span>
+        </div>
+
+        <div class="var-group-title" style="margin-top:8px;">
+          <span>▼ DEMO_MON_A (监控流镜像)</span>
+          <span class="tag tag-live">只读镜像</span>
+        </div>
+        <div class="var-item">
+          <span class="mono">MMXU1.Hz.mag.f</span>
+          <span style="color:#9FB0BF">卡片2</span>
+        </div>
+        <div class="var-item">
+          <span class="mono">MMXU1.PhV.phsA.cVal</span>
+          <span style="color:#6E8091">未绑</span>
+        </div>
+
+        <div style="margin:12px 10px; padding:8px; background:#0E1620; border:1px solid #26333F; border-radius:2px; font-size:10px; color:#9FB0BF;">
+          <strong>操作规约：</strong>支持从监控表格/SCL树直接拖入变量创建卡片；双击定位画布子窗口。
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: MDI Observation Desk Canvas -->
+    <div class="center-area">
+      <!-- Context & Canvas Tab Bar (36px) -->
+      <div class="context-bar">
+        <div class="canvas-tabs">
+          <div class="canvas-tab active">
+            <span>画布 1 · 变电站联动观测</span>
+            <span style="font-size:10px; color:#35C2E8">●</span>
+          </div>
+          <div class="canvas-tab">
+            <span>画布 2 · 备自投逻辑时序</span>
+          </div>
+          <div class="canvas-tab" style="padding:4px 8px; color:#6E8091;">+ 新建画布</div>
+        </div>
+        <div class="canvas-controls">
+          <div class="btn-sm" style="color:#3FD9A4; border-color:#3FD9A4;">▶ 连续播放 (50ms)</div>
+          <div class="btn-sm">⏸ 暂停采样</div>
+          <div class="btn-sm">⊞ 自由平铺 (Tile)</div>
+          <div class="btn-sm">❐ 阶梯层叠 (Cascade)</div>
+          <div class="btn-sm" style="color:#35C2E8">💾 保存场景 JSON</div>
+        </div>
+      </div>
+
+      <!-- MDI Canvas (QMdiArea) -->
+      <div class="mdi-canvas">
+
+        <!-- Child Window 1: 数值卡 (Top-Left) -->
+        <div class="mdi-window focused" style="top: 20px; left: 24px; width: 340px; height: 210px; z-index: 5;">
+          <div class="mdi-titlebar">
+            <div class="mdi-title-left">
+              <span class="tag tag-sim">DEMO · 仿真源</span>
+              <span style="color:#E6EDF2">数值卡片 1：总有功功率</span>
+              <span class="tag" style="background:rgba(63,217,164,0.15); color:#3FD9A4;">可写</span>
+            </div>
+            <div class="mdi-actions">
+              <div class="win-btn" title="最小化到任务底栏">_</div>
+              <div class="win-btn" title="画布内最大化">□</div>
+              <div class="win-btn" title="关闭卡片">×</div>
+            </div>
+          </div>
+          <div class="mdi-content">
+            <div style="font-size:11px; color:#9FB0BF; display:flex; justify-content:space-between;">
+              <span class="mono">DEMO_SIM_01/MMXU1.TotW.mag.f</span>
+              <span style="color:#3FD9A4;">GOOD</span>
+            </div>
+            <div style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column;">
+              <div class="mono" style="font-size: 32px; font-weight: 700; color:#35C2E8;">142.500 <span style="font-size:14px; color:#9FB0BF;">MW</span></div>
+              <div style="font-size:10px; color:#F2C744; margin-top:2px;">软阈值预警：当前已超过 120.00 MW</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:4px; border-top:1px solid #1A2530; font-size:10px; color:#9FB0BF;">
+              <span>刷新周期: 50ms</span>
+              <span class="mono" style="color:#35C2E8">修改写值 (Enter) ▶</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Child Window 2: 趋势图卡 (Top-Right) -->
+        <div class="mdi-window" style="top: 20px; left: 384px; width: 480px; height: 250px; z-index: 3;">
+          <div class="mdi-titlebar">
+            <div class="mdi-title-left">
+              <span class="tag tag-mixed">双源混合</span>
+              <span style="color:#E6EDF2">趋势图卡片 2：母线频率与功率联动</span>
+              <span class="tag tag-locked">只读/可写混合</span>
+            </div>
+            <div class="mdi-actions">
+              <div class="win-btn">_</div>
+              <div class="win-btn">□</div>
+              <div class="win-btn">×</div>
+            </div>
+          </div>
+          <div class="mdi-content">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:#9FB0BF; margin-bottom:4px;">
+              <span>■ 曲线 A: MMXU1.Hz (监控DEMO·只读)</span>
+              <span style="color:#FFB74A">■ 曲线 B: TotW.mag (仿真DEMO·可写)</span>
+              <span>跨度: 10s (Min-Max)</span>
+            </div>
+            <!-- Trend SVG simulation -->
+            <div style="flex:1; background:#080E14; border:1px solid #26333F; position:relative; overflow:hidden;">
+              <svg width="100%" height="100%" viewBox="0 0 460 160" preserveAspectRatio="none">
+                <!-- Grid lines -->
+                <line x1="0" y1="40" x2="460" y2="40" stroke="#16222E" stroke-dasharray="2,2"/>
+                <line x1="0" y1="80" x2="460" y2="80" stroke="#16222E" stroke-dasharray="2,2"/>
+                <line x1="0" y1="120" x2="460" y2="120" stroke="#16222E" stroke-dasharray="2,2"/>
+                <!-- Curve A: Hz -->
+                <path d="M 0 80 Q 115 70, 230 85 T 460 78" fill="none" stroke="#35C2E8" stroke-width="2"/>
+                <!-- Curve B: TotW -->
+                <path d="M 0 130 Q 100 110, 200 90 T 350 45 L 460 50" fill="none" stroke="#FFB74A" stroke-width="1.8" stroke-dasharray="4,2"/>
+                <!-- Cursor line -->
+                <line x1="310" y1="0" x2="310" y2="160" stroke="#E6EDF2" stroke-width="1" stroke-dasharray="2,2"/>
+              </svg>
+              <div style="position:absolute; top:8px; right:8px; background:rgba(14,22,32,0.85); border:1px solid #26333F; padding:2px 6px; font-size:10px;" class="mono">
+                游标时标: 14:26:01.890 | Hz: 50.02 | MW: 142.50
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Child Window 3: 状态组卡 (Bottom-Left) -->
+        <div class="mdi-window" style="top: 250px; left: 24px; width: 340px; height: 260px; z-index: 2;">
+          <div class="mdi-titlebar">
+            <div class="mdi-title-left">
+              <span class="tag tag-sim">DEMO · 仿真</span>
+              <span style="color:#E6EDF2">状态组卡片 3：开关合分位置</span>
+              <span class="tag" style="background:rgba(63,217,164,0.15); color:#3FD9A4;">允许改写</span>
+            </div>
+            <div class="mdi-actions">
+              <div class="win-btn">_</div>
+              <div class="win-btn">□</div>
+              <div class="win-btn">×</div>
+            </div>
+          </div>
+          <div class="mdi-content">
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="background:#131C26; border:1px solid #26333F; padding:8px; border-radius:2px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span class="mono">CSWI1.Pos (断路器)</span>
+                  <span class="tag" style="background:rgba(63,217,164,0.2); color:#3FD9A4;">合闸 (TRUE)</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button style="flex:1; height:24px; background:#1A2530; border:1px solid #35C2E8; color:#35C2E8; border-radius:2px; font-weight:600;">合闸 (ON)</button>
+                  <button style="flex:1; height:24px; background:#0E1620; border:1px solid #26333F; color:#9FB0BF; border-radius:2px;">分闸 (OFF)</button>
+                </div>
+              </div>
+
+              <div style="background:#131C26; border:1px solid #26333F; padding:8px; border-radius:2px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span class="mono">XSWI1.Pos (隔离刀闸)</span>
+                  <span class="tag" style="background:rgba(122,162,255,0.2); color:#7AA2FF;">分闸 (FALSE)</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button style="flex:1; height:24px; background:#0E1620; border:1px solid #26333F; color:#9FB0BF; border-radius:2px;">合闸 (ON)</button>
+                  <button style="flex:1; height:24px; background:#1A2530; border:1px solid #35C2E8; color:#35C2E8; border-radius:2px; font-weight:600;">分闸 (OFF)</button>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:auto; font-size:10px; color:#9FB0BF; background:#131C26; padding:4px;">
+              *本卡绑定本仿真引擎，改写将实时驱动逻辑拓扑重算。
+            </div>
+          </div>
+        </div>
+
+        <!-- Child Window 4: 表格组卡 (Bottom-Right) -->
+        <div class="mdi-window" style="top: 290px; left: 384px; width: 480px; height: 240px; z-index: 4;">
+          <div class="mdi-titlebar">
+            <div class="mdi-title-left">
+              <span class="tag tag-live">DEMO · 监控源</span>
+              <span style="color:#E6EDF2">表格组卡片 4：保护定值与动作列表</span>
+              <span class="tag tag-locked">只读闭锁</span>
+            </div>
+            <div class="mdi-actions">
+              <div class="win-btn">_</div>
+              <div class="win-btn">□</div>
+              <div class="win-btn">×</div>
+            </div>
+          </div>
+          <div class="mdi-content" style="padding:0;">
+            <table style="width:100%; border-collapse:collapse; font-size:11px;">
+              <thead style="background:#18232F;">
+                <tr>
+                  <th style="padding:4px 6px; border-bottom:1px solid #26333F;">功能引脚 (Signal)</th>
+                  <th style="padding:4px 6px; border-bottom:1px solid #26333F;">定值/状态</th>
+                  <th style="padding:4px 6px; border-bottom:1px solid #26333F;">时标</th>
+                  <th style="padding:4px 6px; border-bottom:1px solid #26333F;">安全权限</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono" style="padding:4px 6px;">PIOC1.Op.general</td>
+                  <td class="mono" style="padding:4px 6px; color:#3FD9A4;">FALSE</td>
+                  <td class="mono" style="padding:4px 6px; color:#9FB0BF;">14:26:01.890</td>
+                  <td style="padding:4px 6px; color:#FF6B6B;">只读 (不可改写)</td>
+                </tr>
+                <tr>
+                  <td class="mono" style="padding:4px 6px;">PTOC1.Str.general</td>
+                  <td class="mono" style="padding:4px 6px; color:#3FD9A4;">FALSE</td>
+                  <td class="mono" style="padding:4px 6px; color:#9FB0BF;">14:26:01.890</td>
+                  <td style="padding:4px 6px; color:#FF6B6B;">只读 (不可改写)</td>
+                </tr>
+                <tr>
+                  <td class="mono" style="padding:4px 6px;">PDIS1.Op.general</td>
+                  <td class="mono" style="padding:4px 6px; color:#FF6B6B;">TRUE (跳闸)</td>
+                  <td class="mono" style="padding:4px 6px; color:#9FB0BF;">14:25:58.120</td>
+                  <td style="padding:4px 6px; color:#FF6B6B;">只读 (不可改写)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Inspector: 检视器 (360px) -->
+    <div class="inspector-panel">
+      <div class="panel-header">
+        <span>观测卡片属性 (CARD INSPECTOR)</span>
+        <span class="mono" style="color:#35C2E8">卡片 1 激活</span>
+      </div>
+      <div class="tab-strip">
+        <div class="tab-item active">卡片属性</div>
+        <div class="tab-item">数据源绑定</div>
+        <div class="tab-item">预警阈值</div>
+        <div class="tab-item">场景导出</div>
+      </div>
+      <div class="inspector-body">
+        
+        <div class="prop-section">
+          <div class="prop-title">
+            <span>基础布局参数</span>
+            <span class="tag tag-sim">自由4px吸附</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">子窗口尺寸 (W × H)</span>
+            <span class="prop-val">340 × 210 px</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">画布坐标 (X, Y)</span>
+            <span class="prop-val">24, 20</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">最大化边界控制</span>
+            <span class="prop-val" style="color:#3FD9A4;">限画布内 (禁遮挡栏)</span>
+          </div>
+        </div>
+
+        <div class="prop-section">
+          <div class="prop-title">
+            <span>绑定源与改写权限</span>
+            <span style="color:#3FD9A4;">自主仿真实例</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">绑定对象</span>
+            <span class="prop-val" style="color:#35C2E8;">DEMO_SIM_01/MMXU1.TotW</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">信源性质</span>
+            <span class="prop-val" style="color:#FFB74A;">DEMO · SIM (非真实设备)</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">改写资格 (Write Eligibility)</span>
+            <span class="prop-val" style="color:#3FD9A4;">允许改写 (自身仿真)</span>
+          </div>
+        </div>
+
+        <div class="prop-section">
+          <div class="prop-title">
+            <span>显示与告警规约</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">数值工程单位</span>
+            <span class="prop-val">MW (SI: W, 10^6)</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">软预警阈值上限</span>
+            <span class="prop-val" style="color:#F2C744;">120.00 MW</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">硬超限阻断上限</span>
+            <span class="prop-val" style="color:#FF6B6B;">500.00 MW (溢出拒写)</span>
+          </div>
+        </div>
+
+        <div class="prop-section">
+          <div class="prop-title">
+            <span>ADS 停靠状态</span>
+          </div>
+          <div style="font-size:11px; color:#9FB0BF; line-height:1.4;">
+            • QMdiArea 作为独立 ADS Central Dock 承载。<br>
+            • 子窗口拖拽限制在 QMdiArea 视口内，绝不悬浮覆盖左侧 280px 变量树或右侧 360px 检视器。
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar (24px) -->
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="status-dot" style="background:#3FD9A4"></div>
+      <span>观测台引擎：就绪</span>
+      <span style="color:#6E8091">|</span>
+      <span>画布：画布 1 (活跃) / 4 个 MDI 窗口</span>
+      <span style="color:#6E8091">|</span>
+      <span>布局对齐：自由 4px 吸附</span>
+    </div>
+    <div class="status-item">
+      <span>UTF-8</span>
+      <span style="color:#6E8091">|</span>
+      <span>内存占用: 48 MB</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#35C2E8">1600×1000 规格通过</span>
+      <span style="color:#6E8091">|</span>
+      <span style="color:#3FD9A4">就绪 / READY</span>
+    </div>
+  </div>
+
+</body>
+</html>

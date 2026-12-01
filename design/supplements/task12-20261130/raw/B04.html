@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>B04 引用组成 (SCL Reference Composition · 1600×1000)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1000px; overflow: hidden;
+    background: #0B1219; color: #E6EDF2;
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-size: 12px; line-height: 1.4; user-select: none;
+  }
+  .mono { font-family: "Consolas", monospace; }
+
+  /* App Client Frame */
+  .doc-bar {
+    height: 32px; background: #0E1620; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .doc-info { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #9FB0BF; }
+  .doc-tag { background: #1A2530; padding: 2px 6px; border-radius: 2px; border: 1px solid #26333F; }
+
+  .main-client { display: flex; height: 944px; width: 1600px; }
+
+  /* Rail 48px */
+  .icon-rail {
+    width: 48px; background: #0B1219; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column; align-items: center; padding: 8px 0; justify-content: space-between;
+  }
+  .rail-top, .rail-bottom { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+  .rail-btn {
+    width: 36px; height: 36px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    color: #9FB0BF; cursor: pointer; border: 1px solid transparent;
+  }
+  .rail-btn:hover { background: #131C26; color: #E6EDF2; }
+  .rail-btn.active {
+    background: rgba(53,194,232,0.12); color: #35C2E8; border: 1px solid #35C2E8;
+    border-left: 2px solid #35C2E8;
+  }
+
+  /* Center Workspace */
+  .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #080F16; }
+
+  /* Context Bar >= 40px */
+  .context-bar {
+    height: 42px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  }
+  .crumb { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .scope-chip {
+    padding: 3px 8px; border-radius: 2px; background: #1A2530; border: 1px solid #26333F;
+    color: #9FB0BF; font-size: 11px;
+  }
+  .scope-chip.highlight { border-color: #35C2E8; color: #35C2E8; }
+
+  /* Work area with 3 columns: Nav(280px), Sheet(Fluid), Inspector(360px) */
+  .work-columns { display: flex; flex: 1; height: 902px; }
+
+  .nav-pane {
+    width: 280px; background: #0E1620; border-right: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .pane-header {
+    height: 30px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    font-size: 11px; font-weight: 600; color: #9FB0BF; text-transform: uppercase;
+  }
+  .nav-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .nav-row {
+    padding: 6px 12px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; color: #9FB0BF; font-size: 11.5px;
+  }
+  .nav-row:hover { background: #131C26; color: #E6EDF2; }
+  .nav-row.selected {
+    background: rgba(53,194,232,0.12); color: #35C2E8; font-weight: 600;
+    border-left: 2px solid #35C2E8; border-right: 1px solid #35C2E8;
+  }
+
+  /* Central Sheet (B04 引用组成核心替换区) */
+  .sheet-pane {
+    flex: 1; background: #0B1219; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sheet-toolbar {
+    height: 36px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .view-lens-group { display: flex; background: #0E1620; border: 1px solid #26333F; border-radius: 3px; overflow: hidden; }
+  .lens-btn {
+    padding: 4px 10px; font-size: 11px; color: #9FB0BF; cursor: pointer; border: none; background: transparent;
+  }
+  .lens-btn.active { background: #1A2530; color: #35C2E8; font-weight: 600; }
+
+  .sheet-body { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Composition Root Card */
+  .root-card {
+    background: #131C26; border: 1px solid #35C2E8; border-radius: 4px; padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .root-path { font-size: 14px; font-weight: 600; color: #35C2E8; }
+  
+  /* Tree/Graph View Canvas */
+  .graph-container {
+    flex: 1; min-height: 480px; background: #080F16; border: 1px solid #26333F; border-radius: 4px;
+    padding: 16px; position: relative; overflow: auto;
+  }
+  .diagram-wrapper { display: flex; gap: 24px; position: relative; }
+
+  .diagram-node {
+    width: 260px; background: #131C26; border: 1px solid #26333F; border-radius: 3px;
+    padding: 8px 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .diagram-node.selected { border-color: #35C2E8; background: rgba(53,194,232,0.06); }
+  .node-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    border-bottom: 1px solid #1A2530; padding-bottom: 3px;
+  }
+  .node-type { font-size: 10.5px; color: #9FB0BF; text-transform: uppercase; }
+
+  /* Distinguish FILE vs DERIVED separate nodes */
+  .tag-file { background: rgba(53,194,232,0.15); color: #35C2E8; border: 1px solid #35C2E8; padding: 1px 4px; border-radius: 2px; font-size: 10px; }
+  .tag-derived { background: rgba(242,199,68,0.15); color: #F2C744; border: 1px solid #F2C744; padding: 1px 4px; border-radius: 2px; font-size: 10px; }
+
+  /* Inspector 360px */
+  .inspector-pane {
+    width: 360px; background: #0E1620; border-left: 1px solid #26333F;
+    display: flex; flex-direction: column;
+  }
+  .inspector-tabs {
+    height: 30px; background: #131C26; border-bottom: 1px solid #26333F;
+    display: flex; align-items: center; padding: 0 8px; gap: 4px;
+  }
+  .ins-tab {
+    padding: 4px 8px; font-size: 11px; color: #9FB0BF; cursor: pointer; border-radius: 2px;
+  }
+  .ins-tab.active { background: #1A2530; color: #35C2E8; font-weight: 600; }
+  .inspector-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Status Bar >= 24px */
+  .status-bar {
+    height: 24px; background: #0E1620; border-top: 1px solid #26333F;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    font-size: 11px; color: #6E8091;
+  }
+  .status-left, .status-right { display: flex; align-items: center; gap: 12px; }
+  .dot-green { width: 6px; height: 6px; border-radius: 50%; background: #3FD9A4; display: inline-block; }
+</style>
+</head>
+<body>
+
+<!-- Doc Bar 32px -->
+<div class="doc-bar">
+  <div class="doc-info">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="#35C2E8"><path d="M2 2h12v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <strong style="color:#E6EDF2;">IEC 61850 仿真平台 (Qt ADS Workspace)</strong>
+    <span>/</span>
+    <span class="mono">SCD_DEMO_2025.scd</span>
+    <span class="doc-tag">快照版本 #3</span>
+    <span class="doc-tag" style="color:#3FD9A4;">只读模型 (READ ONLY)</span>
+  </div>
+  <div style="display:flex; gap:10px; font-size:11px;">
+    <span>当前模块快捷键: <strong class="mono" style="color:#35C2E8;">Ctrl+Alt+1</strong></span>
+    <span>全局检索: <strong class="mono" style="color:#9FB0BF;">Ctrl+K</strong></span>
+  </div>
+</div>
+
+<div class="main-client">
+  <!-- Rail 48px -->
+  <div class="icon-rail">
+    <div class="rail-top">
+      <div class="rail-btn active" title="SCL 信号查阅与组成 (Ctrl+Alt+1)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+      </div>
+      <div class="rail-btn" title="模型读取 (Ctrl+Alt+2)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a6 6 0 100 12A6 6 0 008 2zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+      </div>
+      <div class="rail-btn" title="IED 仿真工作台 (Ctrl+Alt+3)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M3 3h10v10H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </div>
+      <div class="rail-btn" title="实时数据监控 (Ctrl+Alt+4)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13h12v1H2zm2-2l3-5 3 3 4-6"/></svg>
+      </div>
+      <div class="rail-btn" title="数据观测台 (Ctrl+Alt+5)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2zm7 0h5v5H9zm-7 7h5v5H2zm7 0h5v5H9z"/></svg>
+      </div>
+      <div class="rail-btn" title="系统设置 (Ctrl+Alt+6)">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 5a3 3 0 100 6 3 3 0 000-6z"/></svg>
+      </div>
+    </div>
+    <div class="rail-bottom">
+      <div class="rail-btn" title="帮助 (F1)">?</div>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Context Bar 42px -->
+    <div class="context-bar">
+      <div class="crumb">
+        <span class="scope-chip">SCL 静态分析</span>
+        <span>&rsaquo;</span>
+        <span class="scope-chip highlight">引用组成拓扑 (Reference Composition)</span>
+        <span>&rsaquo;</span>
+        <span class="mono" style="color:#E6EDF2; font-weight:600;">DEMO_IED_A / LD0 / MMXU1 / TotW.mag.f</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button style="background:#1A2530; border:1px solid #26333F; color:#9FB0BF; padding:4px 8px; border-radius:2px; font-size:11px; cursor:pointer;">
+          &larr; 返回上一个源引用 (Sheet Back)
+        </button>
+        <span class="scope-chip">快照本地唯一性网关: <strong style="color:#3FD9A4;">PASS</strong></span>
+      </div>
+    </div>
+
+    <!-- Work Columns -->
+    <div class="work-columns">
+      <!-- Left Navigator 280px -->
+      <div class="nav-pane">
+        <div class="pane-header">
+          <span>SCL 结构导航 (280px)</span>
+          <span class="mono" style="color:#35C2E8;">SCD</span>
+        </div>
+        <div class="nav-list">
+          <div class="nav-row"><span>📁 工程概览 (Substation)</span><span class="mono">1</span></div>
+          <div class="nav-row selected"><span>📂 信号查阅与组成</span><span class="mono" style="color:#35C2E8;">428</span></div>
+          <div style="padding-left:16px;">
+            <div class="nav-row" style="color:#9FB0BF;"><span>↳ DEMO_IED_A (保护测控)</span></div>
+            <div class="nav-row selected" style="padding-left:24px;"><span>↳ MMXU1 (测量节点)</span><span class="mono" style="color:#35C2E8;">MX</span></div>
+            <div class="nav-row" style="padding-left:24px;"><span>↳ CSWI1 (开关控制)</span><span class="mono">CO</span></div>
+          </div>
+          <div class="nav-row"><span>📄 报告与数据集 (Datasets)</span><span class="mono">14</span></div>
+          <div class="nav-row"><span>⚡ GOOSE / SV 配置</span><span class="mono">8</span></div>
+          <div class="nav-row"><span>⚙️ MMS 映射字典</span><span class="mono">64</span></div>
+        </div>
+      </div>
+
+      <!-- Central Sheet Pane (Fluid) -->
+      <div class="sheet-pane">
+        <div class="sheet-toolbar">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-weight:600; font-size:12px; color:#E6EDF2;">组成透视视图:</span>
+            <div class="view-lens-group">
+              <button class="lens-btn active">树状层级 (Tree)</button>
+              <button class="lens-btn">关系拓扑 (Graph)</button>
+              <button class="lens-btn">依赖追溯 (Trace)</button>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <span class="badge" style="background:#131C26; border:1px solid #26333F; color:#9FB0BF; padding:3px 6px;">同值不同源独立节点: 开启</span>
+            <button style="background:#1A2530; border:1px solid #35C2E8; color:#35C2E8; font-size:11px; padding:3px 8px; border-radius:2px; cursor:pointer;">
+              重新对齐视图
+            </button>
+          </div>
+        </div>
+
+        <div class="sheet-body">
+          <!-- Root Summary Card -->
+          <div class="root-card">
+            <div>
+              <div style="font-size:10.5px; color:#9FB0BF; text-transform:uppercase;">Root Reference Object (当前分析根对象)</div>
+              <div class="root-path mono">DEMO_IED_A/LD0/MMXU1.TotW.mag.f</div>
+              <div style="color:#9FB0BF; font-size:11px; margin-top:2px;">母线总有功功率 (浮点瞬时值) · 国际单位制 W · 词头 k (kW)</div>
+            </div>
+            <div style="display:flex; gap:12px; text-align:right;">
+              <div>
+                <div style="font-size:10px; color:#6E8091;">来源类型</div>
+                <div class="tag-file" style="margin-top:2px; display:inline-block;">FILE 静态显式声明</div>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#6E8091;">所属模型分支</div>
+                <div class="mono" style="color:#E6EDF2;">AccessPoint / Server</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composition Diagram (Tree/Graph layout) -->
+          <div class="graph-container">
+            <div style="font-size:11px; color:#6E8091; margin-bottom:12px; display:flex; justify-content:space-between;">
+              <span>拓扑节点展开 (严格区分 FILE 与 DERIVED 节点，并列渲染不融合):</span>
+              <span class="mono">100% 视图缩放</span>
+            </div>
+
+            <div class="diagram-wrapper">
+              
+              <!-- Column 1: Logical Device & Node -->
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="diagram-node">
+                  <div class="node-header">
+                    <span class="node-type">Logical Device (LD)</span>
+                    <span class="tag-file">FILE</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#E6EDF2;">LD0</div>
+                  <div style="color:#6E8091; font-size:10.5px;">系统测量与核心计算设备</div>
+                </div>
+
+                <div style="text-align:center; color:#35C2E8;">&darr; 包含 LN</div>
+
+                <div class="diagram-node selected">
+                  <div class="node-header">
+                    <span class="node-type">Logical Node (LN)</span>
+                    <span class="tag-file">FILE</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#35C2E8;">MMXU1</div>
+                  <div style="color:#9FB0BF; font-size:10.5px;">三相功率与计量功能节点 (DEMO_MMXU)</div>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; color:#35C2E8; font-size:18px;">&rarr;</div>
+
+              <!-- Column 2: Data Objects (DO) -->
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <!-- Node A: Explicit File declaration -->
+                <div class="diagram-node selected">
+                  <div class="node-header">
+                    <span class="node-type">Data Object (DO)</span>
+                    <span class="tag-file">FILE 声明</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#35C2E8;">TotW (Total Power)</div>
+                  <div style="color:#9FB0BF; font-size:10.5px;">DOType: <span class="mono" style="color:#E6EDF2;">DEMO_MV</span> (CDC: MV)</div>
+                  <div style="margin-top:4px; font-size:10px; color:#3FD9A4;">SCL 原文显式 DOI 实例绑定</div>
+                </div>
+
+                <!-- Node B: Derived reference example with same name context -->
+                <div class="diagram-node" style="border-style:dashed;">
+                  <div class="node-header">
+                    <span class="node-type">Data Object (DO)</span>
+                    <span class="tag-derived">DERIVED 引用</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#F2C744;">TotW (Derived Trace)</div>
+                  <div style="color:#9FB0BF; font-size:10.5px;">通过模板层级继承展开</div>
+                  <div style="margin-top:4px; font-size:10px; color:#6E8091;">同名推导分支 · 独立节点</div>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; color:#35C2E8; font-size:18px;">&rarr;</div>
+
+              <!-- Column 3: Data Attributes (DA) & Basic Attributes (BDA) -->
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="diagram-node selected" style="border-color:#35C2E8;">
+                  <div class="node-header">
+                    <span class="node-type">Data Attribute (DA)</span>
+                    <span class="tag-file">FILE</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#35C2E8;">mag (AnalogueValue)</div>
+                  <div style="color:#9FB0BF; font-size:10.5px;">FC: <strong style="color:#35C2E8;">MX</strong> · DAType: DEMO_ANALOG</div>
+                  <div style="margin-top:6px; padding-top:4px; border-top:1px solid #1A2530;">
+                    <div style="color:#6E8091; font-size:10px;">叶子属性 (BDA):</div>
+                    <div class="mono" style="color:#3FD9A4; font-weight:600;">&bull; f : FLOAT32 (当前选定终点)</div>
+                    <div class="mono" style="color:#6E8091;">&bull; i : INT32 (整型备选)</div>
+                  </div>
+                </div>
+
+                <div class="diagram-node">
+                  <div class="node-header">
+                    <span class="node-type">Configuration Attribute</span>
+                    <span class="tag-file">FILE</span>
+                  </div>
+                  <div class="mono" style="font-weight:600; color:#E6EDF2;">units (Unit Specification)</div>
+                  <div style="color:#9FB0BF; font-size:10.5px;">FC: <strong style="color:#E6EDF2;">CF</strong> · DEMO_Unit</div>
+                  <div class="mono" style="color:#35C2E8; font-size:10.5px; margin-top:2px;">SIUnit="W" | multiplier="k"</div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Return Source Notice -->
+            <div style="margin-top:28px; background:#131C26; border:1px solid #26333F; padding:8px 12px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="color:#9FB0BF; font-size:11px;">
+                提示: 单击任何拓扑节点将在右侧检查器显示其溯源依据；双击可直接跳转至原始 SCL 片段。
+              </span>
+              <button style="background:#1A2530; border:1px solid #35C2E8; color:#35C2E8; font-size:11px; padding:3px 8px; border-radius:2px; cursor:pointer;">
+                查看对应原文标签 (Line 1420)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Inspector 360px -->
+      <div class="inspector-pane">
+        <div class="inspector-tabs">
+          <div class="ins-tab active">属性</div>
+          <div class="ins-tab">依据</div>
+          <div class="ins-tab">原文</div>
+          <div class="ins-tab">单位</div>
+        </div>
+        <div class="inspector-body">
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#9FB0BF; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              拓扑节点详情 / Node Details
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:3px 0; font-size:11px;">
+              <span style="color:#6E8091;">节点名称</span>
+              <span class="mono" style="color:#35C2E8; font-weight:600;">TotW.mag.f</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:3px 0; font-size:11px;">
+              <span style="color:#6E8091;">拓扑深度</span>
+              <span class="mono">Depth 4 (Leaf)</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:3px 0; font-size:11px;">
+              <span style="color:#6E8091;">节点性质</span>
+              <span class="tag-file">FILE 静态声明</span>
+            </div>
+          </div>
+
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#9FB0BF; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              快照唯一性校验依据
+            </div>
+            <div style="font-size:11px; color:#E6EDF2; line-height:16px;">
+              经当前 SCL 快照检验，路径 <code class="mono" style="color:#35C2E8;">DEMO_IED_A/LD0/MMXU1.TotW.mag.f</code> 全局无歧义，匹配且仅匹配一个物理数据属性定义。
+            </div>
+            <div style="margin-top:6px; font-size:10.5px; color:#3FD9A4;">
+              ✔ 通过快照本地唯一性网关
+            </div>
+          </div>
+
+          <div style="background:#131C26; border:1px solid #26333F; border-radius:3px; padding:8px 10px;">
+            <div style="font-size:11px; color:#9FB0BF; font-weight:600; margin-bottom:6px; border-bottom:1px solid #1A2530; padding-bottom:3px;">
+              关联引用操作
+            </div>
+            <button style="width:100%; background:#1A2530; border:1px solid #26333F; color:#E6EDF2; padding:6px; border-radius:2px; font-size:11px; cursor:pointer; margin-bottom:6px;">
+              在数据网格中定位该行 (Enter)
+            </button>
+            <button style="width:100%; background:#1A2530; border:1px solid #26333F; color:#E6EDF2; padding:6px; border-radius:2px; font-size:11px; cursor:pointer;">
+              转入离线引用校核 (B05)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Bar 24px -->
+    <div class="status-bar">
+      <div class="status-left">
+        <span><span class="dot-green"></span> 离线快照模式 (Offline Snapshot)</span>
+        <span>|</span>
+        <span>快照文件: <strong class="mono" style="color:#E6EDF2;">SCD_DEMO_2025.scd</strong></span>
+        <span>|</span>
+        <span>语法警告: <span class="mono" style="color:#3FD9A4;">0 致命错误</span></span>
+      </div>
+      <div class="status-right">
+        <span>编码: <strong class="mono">UTF-8</strong></span>
+        <span>|</span>
+        <span>内存占用: <strong class="mono">142 MB</strong></span>
+        <span>|</span>
+        <span style="color:#35C2E8;">就绪 / READY</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
+
