@@ -316,6 +316,25 @@ void SclMmsView::Open(SclMmsQueryKind kind) {
     if (kind == SclMmsQueryKind::Attributes) m_filter->setFocus();
 }
 
+bool SclMmsView::OpenRelated(SclMmsQueryKind kind) {
+    // A navigation shortcut must use a delivered, currently selected record.
+    // A hidden selection or an old result cannot supply a new business parent.
+    const auto* row = SelectedRow();
+    if (!row || !m_table->isEnabled() || !m_table->currentIndex().isValid()) return false;
+    const auto record = row->key.kind;
+    const bool report = record == SclMmsRecordKind::Report || record == SclMmsRecordKind::Instance;
+    if (kind == SclMmsQueryKind::DataSetRelations) {
+        if (record != SclMmsRecordKind::Address) return false;
+        OpenDataSets(false); return true;
+    }
+    const bool valid = ((kind == SclMmsQueryKind::Instances || kind == SclMmsQueryKind::Clients
+        || kind == SclMmsQueryKind::Graph || kind == SclMmsQueryKind::Members) && report)
+        || (kind == SclMmsQueryKind::Addresses && record == SclMmsRecordKind::Signal)
+        || (kind == SclMmsQueryKind::AttributeReports && record == SclMmsRecordKind::Address);
+    if (!valid) return false;
+    Continue(kind); return true;
+}
+
 void SclMmsView::OpenAttributeTarget(Scl::NodeId node, bool inspectorVisible) {
     if (!m_snapshot || !IsSclMmsAttributeTarget(*m_snapshot, node)) return;
     Location location;
@@ -509,8 +528,10 @@ void SclMmsView::ApplyList() {
     if (m_request.kind == SclMmsQueryKind::Graph) RenderGraph();
     int selected = -1;
     for (int i = 0; i < int(result->rows.size()); ++i) if (m_selected && Same(*m_selected, result->rows[i].key)) selected = i;
-    if (!m_selected && !result->rows.empty() && (!attributes && !attributeReports
-        || (attributes && m_request.target != Scl::NoNode && result->total == 1 && !result->limited))) selected = 0;
+    // A uniquely targeted attribute is an explicit navigation target. General
+    // lists, pagination and lens changes never choose an arbitrary first row.
+    if (!m_selected && attributes && m_request.target != Scl::NoNode
+        && result->rows.size() == 1 && result->total == 1 && !result->limited) selected = 0;
     if (selected >= 0) {
         m_table->setCurrentIndex(m_model->index(selected, m_restore ? std::max(0, m_restore->column) : 0));
         Select(selected, false);
@@ -531,7 +552,7 @@ void SclMmsView::ApplyList() {
 }
 void SclMmsView::Select(int row, bool navigate) {
     if (!m_result || row < 0 || row >= int(m_result->rows.size())) return;
-    if (navigate) { ++m_epoch; m_restore.reset(); }
+    if (navigate) { ++m_epoch; m_restore.reset(); emit RecordSelected(); }
     ResetObjectEvidence();
     m_selected = m_result->rows[row].key;
     if (!m_restore || m_restore->selected != m_selected) emit SelectedNode(m_selected->node);

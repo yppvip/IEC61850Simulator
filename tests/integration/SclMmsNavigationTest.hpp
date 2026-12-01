@@ -8,8 +8,11 @@ namespace SclMmsNavigationTest {
 using namespace iec61850sim;
 using namespace SclNavigationProbe;
 inline bool Ready(SclMmsView* view, SclMmsQueryKind kind, bool empty = false) {
-    return Await([&] { return view->Result() && view->Result()->request.kind == kind && view->Table()->isEnabled()
-        && (empty || (view->Selected() && view->Fields()->isEnabled() && view->Fields()->model()->rowCount() > 0)); });
+    if (!Await([&] { return view->Result() && view->Result()->request.kind == kind && view->Table()->isEnabled(); })) return false;
+    // Lists now require an explicit user selection before inspecting or continuing.
+    if (!empty && !view->Selected() && view->Table()->model()->rowCount() > 0)
+        view->Table()->setCurrentIndex(view->Table()->model()->index(0, 0));
+    return empty || Await([&] { return view->Selected() && view->Fields()->isEnabled() && view->Fields()->model()->rowCount() > 0; });
 }
 inline void Size(QWidget& window) {
     const auto w = qEnvironmentVariableIntValue("IEC61850_MMS_WIDTH"), h = qEnvironmentVariableIntValue("IEC61850_MMS_HEIGHT");

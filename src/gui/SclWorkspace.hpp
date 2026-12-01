@@ -97,6 +97,7 @@ private:
         Scl::NodeId top = Scl::NoNode;
         bool allTemplates = false, selectionVisible = true;
         std::shared_ptr<SclCheckLocation> check;
+        QString navigation, guide;
     };
     void Select(Scl::NodeId id, bool route = false, int finding = -1, bool openSource = false, bool keepScope = false,
         std::optional<Relationship> relationship = {});
@@ -139,6 +140,12 @@ private:
     void ApplyTableFilter(QTableView* table, std::optional<std::vector<int>> rows);
     void SaveIssues();
     void ShowTaskView(bool show, bool remember = false);
+    void CreateNavigation(QWidget*, QVBoxLayout*);
+    void CompleteNavigation();
+    void OpenNavigationRoute(const QString& key);
+    void ShowNavigationGuide(const QString& key);
+    void UpdateNavigationContext();
+    void SwitchLens(bool business);
     void BalanceMmsPanels();
     void BalanceAdvancedPanels();
     void PushTaskHistory();
@@ -192,6 +199,16 @@ private:
     QComboBox* m_navigationKind;
     QTreeWidget* m_tasks;
     QTreeWidgetItem* m_mmsAttributeTask;
+    QComboBox* m_category = nullptr;
+    QLabel* m_applicableScope = nullptr;
+    QWidget* m_navigationGuide = nullptr;
+    QLabel* m_guideText = nullptr;
+    QPushButton* m_guideAction = nullptr;
+    QString m_navigationRoute, m_guideRoute;
+    // A paired-lens restore anchor, never a second back/forward history.
+    std::optional<Location> m_lensOrigin;
+    Scl::NodeId m_lensMappedNode = Scl::NoNode;
+    bool m_navigationMousePress = false;
     QTabWidget* m_tables;
     SclDataSetView* m_dataSets;
     SclHierarchyQuerySession* m_overviewQuery;

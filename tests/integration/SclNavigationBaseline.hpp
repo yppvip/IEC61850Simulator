@@ -259,7 +259,7 @@ void MainWindowBaselineTest::SclNavigationBaseline()
     // Exercise the advanced path separately from the MMS timing samples.
     auto* switchView = window.findChild<QPushButton*>("SclTaskSwitch");
     if (!switchView) for (auto* button : window.findChildren<QPushButton*>())
-        if (button->text() == QStringLiteral("高级视图")) switchView = button;
+        if (button->text() == QStringLiteral("结构镜头")) switchView = button;
     QVERIFY(switchView); QTest::mouseClick(switchView, Qt::LeftButton);
     auto* sets = window.findChild<QTreeView*>("SclDataSets"); auto* memberTable = window.findChild<QTableView*>("SclMembers");
     auto* tabs = window.findChild<QTabWidget*>("SclTables"); auto* tree = window.findChild<QTreeView*>("SclTree");

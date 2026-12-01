@@ -60,7 +60,7 @@ void MainWindowBaselineTest::SclTask10AdvancedWorkflow()
     auto detail = queryWorker(r); QTRY_VERIFY(detail.isFinished()); const auto expected = detail.result().objectEvidence;
     QVERIFY(expected && expected->instance.state == SclInstanceLocationState::Exact);
     const auto target = expected->instance.target.node;
-    if (switchView->text() == QStringLiteral("高级视图")) switchView->click();
+    if (switchView->text() == QStringLiteral("结构镜头")) switchView->click();
     scope->setCurrentIndex(scope->findData(ied));
     QVERIFY(QMetaObject::invokeMethod(scope,"activated",Q_ARG(int,scope->currentIndex())));
     tabs->setCurrentWidget(objects);

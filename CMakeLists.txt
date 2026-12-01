@@ -121,7 +121,7 @@ add_executable(${AppTarget}
     src/core/RedisConfiguration.hpp
     src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp
     src/gui/MainWindow.hpp
-    src/gui/SclWorkspace.cpp
+    src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
     src/gui/SclReferenceTraceView.cpp src/gui/SclReferenceTraceView.hpp
     src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp
@@ -317,7 +317,7 @@ if(BUILD_TESTING)
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
-            src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/MainWindow.hpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
+            src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/MainWindow.hpp src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
             src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
             src/gui/SclSearchSession.cpp src/gui/SclSearchSession.hpp src/gui/SclWorkspaceSearch.cpp
             src/gui/SclSourcePreview.cpp src/gui/SclSourcePreview.hpp src/gui/SclWorkspaceTopology.cpp src/gui/SclWorkspaceEvidence.cpp)
@@ -341,7 +341,13 @@ if(BUILD_TESTING)
                 COMMAND_EXPAND_LISTS)
         endif()
         add_test(NAME MainWindowBaselineTest COMMAND MainWindowBaselineTest -o -,txt)
-        set_tests_properties(MainWindowBaselineTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        # Keep all assertions and the original per-test timeout. Cross-process
+        # layout checks have their own serial batch on slower migration hosts.
+        set_tests_properties(MainWindowBaselineTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;IEC61850_UI_LAYOUT_SEPARATE=1" TIMEOUT 30)
+        add_test(NAME SclLayoutWorkflow COMMAND MainWindowBaselineTest LayoutAcrossProcesses SclWorkspaceLayout ResetLayoutAndHelp -o -,txt)
+        set_tests_properties(SclLayoutWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_test(NAME Task12NavigationWorkflow COMMAND MainWindowBaselineTest NavigationRoutes NavigationLenses NavigationIdentity -o -,txt)
+        set_tests_properties(Task12NavigationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)
         set_tests_properties(Task12ShellWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME SclObjectEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10EvidenceWorkflow -o -,txt)

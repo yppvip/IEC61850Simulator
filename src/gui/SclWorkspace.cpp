@@ -870,7 +870,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_taskSwitch->setObjectName("SclTaskViewSwitch");
     navigation->addWidget(m_taskSwitch);
     connect(m_taskSwitch, &QPushButton::clicked, this, [this] {
-        ShowTaskView(m_tableModes->currentIndex() == 0, true);
+        SwitchLens(m_tableModes->currentIndex() == 0);
     });
     connect(m_taskBrowser->View(), &SclTaskPages::ExportIssues, this, &SclWorkspace::SaveIssues);
     connect(m_taskBrowser, &SclTaskBrowser::ScopeChanged, this, [this](NodeId ied) {
@@ -920,47 +920,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     auto* navigationPane = new QWidget(this);
     auto* navigationLayout = new QVBoxLayout(navigationPane);
     navigationLayout->setContentsMargins(0, 0, 0, 0);
-    m_navigationKind = new QComboBox(navigationPane); m_navigationKind->setObjectName("SclNavigationKind");
-    m_navigationKind->addItems({QStringLiteral("任务导航"), QStringLiteral("XML 结构")});
-    navigationLayout->addWidget(m_navigationKind);
-    m_navigationModes = new QStackedWidget(navigationPane);
-    m_tasks = new QTreeWidget(m_navigationModes); m_tasks->setObjectName("SclTaskTree");
-    m_tasks->setHeaderHidden(true); m_tasks->setMinimumSize(0, 0);
-    m_navigationModes->addWidget(m_tasks); m_navigationModes->addWidget(m_tree);
-    navigationLayout->addWidget(m_navigationModes, 1);
-    const auto task = [&](QTreeWidgetItem* parent, const QString& title, int page, int route = -1) {
-        auto* item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_tasks);
-        item->setText(0, title); item->setData(0, Qt::UserRole, page); item->setData(0, Qt::UserRole + 1, route);
-        item->setIcon(0, style()->standardIcon(page == SclTaskPages::Mms ? QStyle::SP_DriveNetIcon : QStyle::SP_FileDialogListView)); return item;
-    };
-    task(nullptr, QStringLiteral("工程概览"), SclTaskPages::Overview);
-    task(nullptr, QStringLiteral("信号查阅"), SclTaskPages::Signals);
-    auto* mmsTask = task(nullptr, QStringLiteral("MMS 查阅"), SclTaskPages::Mms, int(SclMmsQueryKind::Reports));
-    task(mmsTask, QStringLiteral("报告上送"), SclTaskPages::Mms, int(SclMmsQueryKind::Reports));
-    auto* signalAddresses = task(mmsTask, QStringLiteral("信号地址"), SclTaskPages::Mms, int(SclMmsQueryKind::Signals));
-    m_mmsAttributeTask = task(signalAddresses, QStringLiteral("查找属性"), SclTaskPages::Mms, int(SclMmsQueryKind::Attributes));
-    task(mmsTask, QStringLiteral("连接配置"), SclTaskPages::Mms, int(SclMmsQueryKind::Endpoints));
-    task(mmsTask, QStringLiteral("作为客户端的文件声明"), SclTaskPages::Mms, int(SclMmsQueryKind::ReverseClients));
-    task(nullptr, QStringLiteral("GOOSE"), SclTaskPages::Goose);
-    task(nullptr, QStringLiteral("SV"), SclTaskPages::SampledValues);
-    task(nullptr, QStringLiteral("双向收发关系"), SclTaskPages::Connections);
-    task(nullptr, QStringLiteral("文件检查"), SclTaskPages::Mms, int(SclMmsQueryKind::Findings));
-    mmsTask->setExpanded(true);
-    signalAddresses->setExpanded(true);
-    connect(m_navigationKind, &QComboBox::currentIndexChanged, m_navigationModes, &QStackedWidget::setCurrentIndex);
-    connect(m_tasks, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* item) {
-        if (!item || m_restoring || !m_snapshot) return;
-        RememberView();
-        LeaveReferenceTrace();
-        {
-            QScopedValueRollback<bool> guard(m_restoring, true);
-            ShowTaskView(true);
-            const auto page = static_cast<SclTaskPages::Page>(item->data(0, Qt::UserRole).toInt());
-            m_taskBrowser->View()->SetPage(page);
-            if (page == SclTaskPages::Mms) m_taskBrowser->View()->MmsView()->Open(static_cast<SclMmsQueryKind>(item->data(0, Qt::UserRole + 1).toInt()));
-        }
-        PushTaskHistory();
-    });
+    CreateNavigation(navigationPane, navigationLayout);
     m_treeDock = dock(QStringLiteral("工程导航"), "SclTreeDock", navigationPane);
     m_treeDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     m_docks->addDockWidget(ads::LeftDockWidgetArea, m_treeDock);
@@ -1580,6 +1540,8 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         RefreshOverviewSummary();
         if (!m_restoring)
             ChangeTable();
+        if (!m_restoring && m_tables->currentWidget() != m_members && m_tables->currentWidget() != m_dataSets
+            && m_tables->currentIndex() != 0) SetMemberScope(NoNode);
         if (m_searchMode->currentIndex() == 1 && !m_restoring)
             ScheduleSearch();
         else
@@ -1639,6 +1601,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             m_centerPages->setCurrentWidget(m_unitEdit); m_unitEdit->Open(snapshot,unit);
             m_inspectorDock->toggleView(false);
         });
+    CompleteNavigation();
     UpdateTabVisibility();
     connect(m_failedSource, &QPushButton::clicked, this, [this] {
         m_showingFailure = true;
@@ -1682,6 +1645,12 @@ void SclWorkspace::hideEvent(QHideEvent* event)
 
 bool SclWorkspace::eventFilter(QObject* object, QEvent* event)
 {
+    if (m_closing) return QWidget::eventFilter(object,event);
+    if (object == m_tasks->viewport()) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)
+            m_navigationMousePress = true;
+        else if (event->type() == QEvent::MouseButtonRelease) m_navigationMousePress = false;
+    }
     if (event->type() == QEvent::Wheel || event->type() == QEvent::MouseButtonPress || event->type() == QEvent::KeyPress)
         CancelAdvancedRestore();
     return QWidget::eventFilter(object,event);
@@ -1774,6 +1743,9 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
     m_relationship = {};
     m_signalEvidence.clear();
     m_historyIndex = -1;
+    m_lensOrigin.reset(); m_navigationRoute.clear(); m_guideRoute.clear();
+    { const QSignalBlocker selection(m_tasks); m_tasks->setCurrentItem(nullptr); }
+    if (m_navigationGuide && m_centerPages->currentWidget() == m_navigationGuide) m_centerPages->setCurrentWidget(m_tableModes);
     m_dataSet = NoNode;
     m_ied = NoNode;
     m_tabNodes.clear();
@@ -1801,6 +1773,7 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
     UpdateTopologyControls();
     m_export->setEnabled(bool(m_snapshot) && !m_exporting);
     m_treeModel->Reset(m_snapshot);
+    UpdateNavigationContext();
     for (auto* model : m_models)
         model->Reset(m_snapshot);
     m_tables->setCurrentIndex(0);
@@ -2060,6 +2033,7 @@ void SclWorkspace::SetIedScope(NodeId ied)
 {
     if (m_ied == ied)
         return;
+    m_lensOrigin.reset();
     CloseUnitEdit();
     ++m_referenceGeneration;
     m_advancedEvidence->Cancel(); m_advancedEvidenceId = 0;
@@ -2117,13 +2091,6 @@ void SclWorkspace::ChangeTable()
         else
             Select(remembered);
     }
-    else if (model->rowCount() > 0)
-    {
-        if (table == m_findings)
-            SelectFinding(model->OriginalRow(0), false);
-        else
-            Select(model->index(0, 0).data(Qt::UserRole).toInt());
-    }
     LocateTableRow();
 }
 
@@ -2174,6 +2141,8 @@ void SclWorkspace::RememberView()
             candidate.isValid() ? candidate.data(Qt::UserRole).toInt() : NoNode,
             IsReferenceTrace() ? m_referenceTrace->Location() : nullptr};
         auto& location = m_history[m_historyIndex];
+        location.navigation = m_navigationRoute;
+        location.guide = m_centerPages->currentWidget() == m_navigationGuide ? m_guideRoute : QString{};
         location.check = m_centerPages->currentWidget() == m_offlineCheck ? m_offlineCheck->Location() : nullptr;
         location.filter.text = m_query->text(); location.filter.ied = m_iedFilter->text();
         location.filter.type = m_typeFilter->text(); location.filter.fc = m_fcFilter->text();
@@ -2194,6 +2163,35 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
 {
     const bool changed = show != (m_tableModes->currentIndex() == 1);
     auto advancedTarget = m_selected;
+    bool sameSignal = false;
+    if (show && remember && changed && m_snapshot && m_taskBrowser->IsSignalPage()) {
+        const auto location = m_taskBrowser->CurrentLocation();
+        const auto reference = m_snapshot->mmsIndex.memberReferences.constFind(m_selected);
+        if (location.row && reference != m_snapshot->mmsIndex.memberReferences.cend()) {
+            const auto& instance = m_snapshot->tasks.catalog.instances[location.row->index];
+            const auto& ref = m_snapshot->analysis.references[*reference];
+            NodeId object = NoNode;
+            for (const auto& step : m_snapshot->analysis.fcdaTraces.value(m_selected).steps)
+                if (step.field == Scl::FcdaField::DoName) object = step.node;
+            sameSignal = ref.state == Scl::LinkState::Resolved && ref.arrayIndex < 0
+                && ref.logicalNode == instance.logicalNode
+                && object == m_snapshot->tasks.catalog.definitions[instance.definition].declaration;
+        }
+    }
+    if (!show && remember && changed && m_snapshot && !m_taskBrowser->IsMmsPage()) {
+        const auto task = m_taskBrowser->CurrentLocation();
+        if (task.row) {
+            const auto& row = *task.row;
+            if (row.kind == SclTaskKind::Signal && row.index >= 0
+                && row.index < int(m_snapshot->tasks.catalog.instances.size())) {
+                const auto& instance = m_snapshot->tasks.catalog.instances[row.index];
+                advancedTarget = m_snapshot->tasks.catalog.definitions[instance.definition].declaration;
+            } else if (row.kind == SclTaskKind::Goose) advancedTarget = m_snapshot->tasks.goose[row.index].control;
+            else if (row.kind == SclTaskKind::Sv) advancedTarget = m_snapshot->tasks.sv[row.index].control;
+            else if (row.kind == SclTaskKind::Input || row.kind == SclTaskKind::GooseInput
+                || row.kind == SclTaskKind::SvInput) advancedTarget = m_snapshot->tasks.inputs[row.index].node;
+        }
+    }
     if (!show && remember && changed && m_taskBrowser->IsMmsPage() && m_snapshot) {
         if (const auto evidence = m_taskBrowser->View()->MmsView()->ObjectEvidence();
             evidence && evidence->document == m_snapshot->analysis.document) {
@@ -2225,8 +2223,10 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
     if (show) { m_advancedEvidence->Cancel(); m_advancedEvidenceId = 0; }
     else QueryAdvancedEvidence();
     m_advancedSearch->setVisible(!show);
-    m_navigationKind->setCurrentIndex(show ? 0 : 1);
-    m_taskSwitch->setText(show ? QStringLiteral("高级视图") : QStringLiteral("任务视图"));
+    if (show) m_taskBrowser->Resume(); else m_taskBrowser->Suspend();
+    { const QSignalBlocker block(m_navigationKind); m_navigationKind->setCurrentIndex(show ? 0 : 1); }
+    m_navigationModes->setVisible(!show);
+    m_taskSwitch->setText(show ? QStringLiteral("结构镜头") : QStringLiteral("业务镜头"));
     RefreshOverviewSummary();
     if (!show && m_snapshot) LocateTableRow();
     if (!show)
@@ -2235,8 +2235,12 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
         || m_snapshot->browse.dataSetMembers.contains(m_selected) || m_snapshot->mmsIndex.memberReferences.contains(m_selected))) {
         auto* mms = m_taskBrowser->View()->MmsView();
         if (!mms->Selected() || mms->Selected()->node != m_selected) mms->OpenNode(m_selected);
+    } else if (show && remember && changed && !sameSignal && m_snapshot && IsSclMmsAttributeTarget(*m_snapshot, m_selected)) {
+        m_taskBrowser->View()->SetPage(SclTaskPages::Mms);
+        m_taskBrowser->View()->MmsView()->OpenAttributeTarget(m_selected, !m_inspectorDock->isClosed());
     }
     }
+    UpdateNavigationContext();
     if (remember) { if (changed) PushTaskHistory(); else RememberView(); }
 }
 
@@ -2334,6 +2338,7 @@ void SclWorkspace::UpdateHistoryButtons()
 
 void SclWorkspace::Navigate(int direction)
 {
+    if (direction != 0) m_lensOrigin.reset();
     const bool returningEdit=m_centerPages->currentWidget()==m_unitEdit;
     if(returningEdit) { CloseUnitEdit(); if(direction<0) direction=0; }
     const int next = m_historyIndex + direction;
@@ -2380,6 +2385,7 @@ void SclWorkspace::Navigate(int direction)
     {
         const QScopedValueRollback<bool> restoring(m_restoring, true);
         m_historyIndex = next;
+        m_navigationRoute = location.navigation; m_guideRoute = location.guide;
         m_signalEvidence = location.signalEvidence;
         m_relationship = location.relationship;
         SetIedScope(location.ied);
@@ -2449,6 +2455,9 @@ void SclWorkspace::Navigate(int direction)
     if (m_tables->currentWidget() != m_dataSets && m_searchMode->currentIndex() == 1 && (previousTable != location.table
         || (m_tables->currentWidget() == m_members && previousScope != m_dataSet)))
         ScheduleSearch();
+    if (!location.guide.isEmpty()) ShowNavigationGuide(location.guide);
+    else if (m_centerPages->currentWidget() == m_navigationGuide) m_centerPages->setCurrentWidget(m_tableModes);
+    UpdateNavigationContext();
     LocateTableRow();
     if (!location.taskView && m_tables->currentWidget() != m_dataSets && m_tables->currentWidget() != m_results) {
         if (location.searchMode == 1 && !location.filter.empty()) {
@@ -2470,6 +2479,7 @@ void SclWorkspace::SetMemberScope(NodeId dataSet)
     }
     m_dataSet = dataSet;
     static_cast<SclTableModel*>(m_members->model())->SetMembers(m_snapshot, dataSet);
+    UpdateNavigationContext();
     m_memberPath->setText(dataSet == NoNode ? QString{} : QStringLiteral("%1 · %2 条成员声明")
         .arg(SclTaskPath(*m_snapshot->analysis.document, dataSet, true))
         .arg(m_snapshot->browse.dataSetMembers.value(dataSet).count));

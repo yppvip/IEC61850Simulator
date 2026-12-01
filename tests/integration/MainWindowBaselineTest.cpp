@@ -339,6 +339,10 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void NavigationRoutes_data();
+    void NavigationRoutes();
+    void NavigationLenses();
+    void NavigationIdentity();
     void ShellNavigation_data();
     void ShellNavigation();
     void ShellIsolation();
@@ -835,6 +839,7 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     pages->SetPage(SclTaskPages::Mms); mms->Open(SclMmsQueryKind::Reports);
     auto* table = mms->Table(); auto* fields = mms->Fields();
     QTRY_COMPARE(table->model()->rowCount(), 4);
+    QVERIFY(!mms->Selected()); table->setCurrentIndex(table->model()->index(0,0));
     QTRY_VERIFY(fields->model()->rowCount() > 5);
     qInfo() << "MMS native geometry/available/DPR:" << window.size() << window.screen()->availableGeometry().size() << window.devicePixelRatioF();
     QVERIFY(fields->viewport()->height() > 20);
@@ -872,6 +877,7 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     back->click(); QTRY_COMPARE(inspector->currentWidget(), mms->Inspector());
     QTRY_VERIFY(mms->Selected() && mms->Selected()->node == report);
     QTRY_VERIFY(open->isEnabled());
+    if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
     open->click();
     QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Members);
     QCOMPARE(table->model()->rowCount(), 3); QCOMPARE(mms->CurrentLocation().request.report, report);
@@ -883,14 +889,17 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     QVERIFY(!table->currentIndex().isValid()); QCOMPARE(mms->Selected()->node, member);
     QVERIFY(fields->model()->rowCount() > 2);
     filter->clear(); QTRY_COMPARE(table->model()->rowCount(), 3); QCOMPARE(mms->Selected()->node, member);
+    if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
     open->click(); QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Signals);
     QCOMPARE(table->model()->rowCount(), 1);
+    if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
     open->click(); QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Addresses);
     QCOMPARE(table->model()->rowCount(), 2); QVERIFY(table->model()->index(0, 2).data().toString().contains("$ST$Ind1$stVal"));
     capture("Addresses");
     // Unlisted objects are reached through the same production address path.
     mms->Open(SclMmsQueryKind::Signals); filter->setText("Unlisted");
     QTRY_COMPARE(table->model()->rowCount(), 1);
+    if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
     open->click(); QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Addresses);
     QVERIFY(table->model()->index(0, 2).data().toString().contains("$Unlisted$"));
     mms->Open(SclMmsQueryKind::Reports); QTRY_COMPARE(table->model()->rowCount(), 4);
@@ -917,13 +926,15 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     QVERIFY(QMetaObject::invokeMethod(scope, "activated", Q_ARG(int, scopeIndex)));
     mms->Open(SclMmsQueryKind::ReverseClients); QTRY_COMPARE(table->model()->rowCount(), 1);
     QVERIFY(table->model()->index(0, 1).data().toString().contains("SinkZ"));
+    if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
     open->click(); QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Members);
     QCOMPARE(table->model()->rowCount(), 3);
     back->click(); QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::ReverseClients);
     QCOMPARE(scope->currentData().toInt(), sink);
     auto* global = window.findChild<QLineEdit*>("SclMmsGlobalSearch"); global->setText("CustomReport01"); QTest::keyClick(global, Qt::Key_Return);
     QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Search); QCOMPARE(table->model()->rowCount(), 3);
-    QCOMPARE(scope->currentData().toInt(), sink); open->click();
+    QCOMPARE(scope->currentData().toInt(), sink); if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
+    open->click();
     QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Members);
     QVERIFY(scope->currentData().toInt() != sink); back->click();
     QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Search); QCOMPARE(scope->currentData().toInt(), sink);
@@ -958,6 +969,8 @@ void MainWindowBaselineTest::SclMmsLongFields()
     auto* pages = window.findChild<SclTaskPages*>(); auto* view = window.findChild<SclMmsView*>();
     service->Open(path); QTRY_COMPARE(service->state(), SclAnalysisService::State::Ready);
     pages->SetPage(SclTaskPages::Mms); view->Open(SclMmsQueryKind::Reports); auto* fields = view->Fields();
+    QTRY_VERIFY(view->Table()->isEnabled() && view->Table()->model()->rowCount() > 0);
+    view->Table()->setCurrentIndex(view->Table()->model()->index(0,0));
     QTRY_VERIFY(fields->model()->rowCount() > 5);
     int row = -1; for (int i = 0; i < fields->model()->rowCount(); ++i) if (fields->model()->index(i, 0).data().toString() == "@rptID") row = i;
     QVERIFY(row >= 0); const auto index = fields->model()->index(row, 1); fields->setCurrentIndex(index); fields->scrollTo(index);
@@ -1791,6 +1804,8 @@ void MainWindowBaselineTest::SclLocalAcceptance()
 
 void MainWindowBaselineTest::SclWorkspaceLayout()
 {
+    if (qEnvironmentVariableIsSet("IEC61850_UI_LAYOUT_SEPARATE")
+        && !QCoreApplication::arguments().contains("SclWorkspaceLayout")) QSKIP("Dedicated SclLayoutWorkflow");
     QTemporaryDir settings;
     QVERIFY(settings.isValid());
     const auto run = [&](const QString& mode) {
@@ -1883,6 +1898,7 @@ void MainWindowBaselineTest::SclIedBrowsing()
     sets->setCurrentIndex(sets->model()->index(0, 0));
     tabs->setCurrentWidget(members);
     QCOMPARE(members->model()->rowCount(), 1);
+    members->setCurrentIndex(members->model()->index(0,0));
     QCOMPARE(nodes[selected()].name, QStringLiteral("FCDA"));
     tabs->setCurrentWidget(sets->parentWidget());
     sets->setCurrentIndex(sets->model()->index(1, 0));
@@ -2264,6 +2280,7 @@ void MainWindowBaselineTest::SclMemberScopeClearing()
     QVERIFY(tabs->isTabVisible(memberTab));
     tabs->setCurrentWidget(members);
     QVERIFY(members->model()->rowCount() > 0);
+    members->setCurrentIndex(members->model()->index(0,0));
     const auto member = tree->currentIndex().data(Qt::UserRole).toInt();
     QCOMPARE(nodes[member].name, QStringLiteral("FCDA"));
     const auto unrelated = nodes[populated].parent; // LN has no member scope.
@@ -2900,6 +2917,8 @@ void MainWindowBaselineTest::ListsAndDetails()
 
 void MainWindowBaselineTest::LayoutAcrossProcesses()
 {
+    if (qEnvironmentVariableIsSet("IEC61850_UI_LAYOUT_SEPARATE")
+        && !QCoreApplication::arguments().contains("LayoutAcrossProcesses")) QSKIP("Dedicated SclLayoutWorkflow");
     QTemporaryDir settings;
     QVERIFY(settings.isValid());
     const auto run = [&](const QString& mode) {
@@ -2943,6 +2962,8 @@ void MainWindowBaselineTest::LayoutAcrossProcesses()
 
 void MainWindowBaselineTest::ResetLayoutAndHelp()
 {
+    if (qEnvironmentVariableIsSet("IEC61850_UI_LAYOUT_SEPARATE")
+        && !QCoreApplication::arguments().contains("ResetLayoutAndHelp")) QSKIP("Dedicated SclLayoutWorkflow");
     using Service = iec61850sim::SclAnalysisService;
     QTemporaryDir temp;
     QVERIFY(temp.isValid());
@@ -3566,6 +3587,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 
 
 #include "Task12ShellWorkflow.hpp"
+#include "Task12NavigationWorkflow.hpp"
 
 int main(int argc, char** argv)
 {

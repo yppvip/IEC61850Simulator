@@ -35,6 +35,7 @@ public:
     QWidget* Inspector() const { return m_inspector; }
     void SetContext(std::shared_ptr<const SclSnapshot>, Scl::NodeId);
     void Open(SclMmsQueryKind);
+    bool OpenRelated(SclMmsQueryKind);
     void OpenNode(Scl::NodeId);
     void OpenAttributeTarget(Scl::NodeId, bool inspectorVisible);
     void OpenCheckedTarget(const SclMmsRow&);
@@ -55,6 +56,7 @@ signals:
     void BeforeNavigate();
     void Navigated();
     void LocationUpdated();
+    void RecordSelected();
     void SelectedNode(int node);
     void OpenEvidence(int node, const QString& label);
     void ScopeRequested(int ied);

@@ -180,8 +180,11 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
     QVERIFY(typeSource->isEnabled() && instanceSource->isEnabled());
     auto* proceed = window.findChild<QPushButton*>("SclMmsOpen"); QVERIFY(proceed); proceed->click();
     QTRY_VERIFY(view->Result() && view->Result()->request.kind == SclMmsQueryKind::Signals && view->Table()->isEnabled());
+    view->Table()->setCurrentIndex(view->Table()->model()->index(0,0));
+    QTRY_VERIFY(view->Selected() && view->Fields()->isEnabled());
     proceed->click();
     QTRY_VERIFY(view->Result() && view->Result()->request.kind == SclMmsQueryKind::Addresses && view->Table()->isEnabled());
+    view->Table()->setCurrentIndex(view->Table()->model()->index(0,0));
     QTRY_VERIFY(summary->text().contains(QStringLiteral("当前来源数据集")) && !summary->text().contains(QStringLiteral("查询中")));
     // An action retained from a previous selection cannot navigate a replacement document.
     QPointer<QAction> stale = typeSource->menu()->actions().isEmpty() ? nullptr : typeSource->menu()->actions().front();

@@ -325,6 +325,7 @@ void SclTaskBrowser::Resume()
 
 void SclTaskBrowser::RestoreLocation(const Location& location)
 {
+    m_resumeLocation.reset();
     m_filter = location.filter;
     m_inputs = location.inputs;
     m_view->SetFilterText(m_filter);
