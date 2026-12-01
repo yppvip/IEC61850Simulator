@@ -157,11 +157,14 @@ void MainWindowBaselineTest::SclMmsNavigation()
     QTest::mouseClick(open, Qt::LeftButton); QVERIFY(Ready(view, SclMmsQueryKind::Members));
     QTest::mouseClick(up, Qt::LeftButton); QVERIFY(Ready(view, SclMmsQueryKind::Reports)); QVERIFY(details->isClosed()); details->toggleView(true);
     // A user's horizontal arrangement must not be resized by the short-window helper.
+    if(details->isAutoHide()) details->setAutoHide(false); // Explicitly pin the same inspector.
+    docks->findChild<ResponsiveDockController*>()->Normalize();
     auto* splitter = qobject_cast<QSplitter*>(details->dockAreaWidget()->parentWidget()); QVERIFY(splitter);
+    const auto orientation=splitter->orientation();
     splitter->setOrientation(Qt::Horizontal); window.resize(window.width(), 530); QTest::qWait(30);
     const auto customSizes = splitter->sizes();
     QVERIFY(QMetaObject::invokeMethod(view, "GeometryChanged")); QTest::qWait(30);
-    QCOMPARE(splitter->sizes(), customSizes); splitter->setOrientation(Qt::Vertical);
+    QCOMPARE(splitter->sizes(), customSizes); splitter->setOrientation(orientation);
     // Hide/scope/close discard delayed list/detail/anchor callbacks and old snapshot ancestry.
     view->OpenNode(member); pages->SetPage(SclTaskPages::Overview); service->Close();
     std::weak_ptr<const SclSnapshot> weak = snapshot; snapshot.reset(); members = {};
@@ -194,7 +197,9 @@ void MainWindowBaselineTest::SclMmsNavigationPaging()
     QCOMPARE(view->Table()->model()->rowCount(), 53); QCOMPARE(navigated.count(), 1);
     auto* table = view->Table(); table->setCurrentIndex(table->model()->index(15, 0)); QTest::qWait(20);
     table->scrollTo(table->currentIndex(), QAbstractItemView::PositionAtTop); table->verticalScrollBar()->setValue(table->verticalScrollBar()->value() + 7);
-    auto* fields = view->Fields(); fields->setCurrentIndex(fields->model()->index(3, 1)); fields->scrollTo(fields->currentIndex(), QAbstractItemView::PositionAtTop);
+    auto* fields = view->Fields();
+    if(!fields->isVisible()) window.findChild<QToolButton*>("ModuleInspector")->click();
+    fields->setCurrentIndex(fields->model()->index(3, 1)); fields->scrollTo(fields->currentIndex(), QAbstractItemView::PositionAtTop);
     fields->verticalScrollBar()->setValue(fields->verticalScrollBar()->value() + 2); QTest::qWait(30);
     const auto location = view->CurrentLocation(); QVERIFY(location.top); QVERIFY(location.topOffset > 0); QVERIFY(Visible(table)); QVERIFY(Visible(fields));
     QCOMPARE(navigated.count(), 1);

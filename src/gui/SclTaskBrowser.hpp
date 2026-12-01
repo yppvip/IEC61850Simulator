@@ -46,6 +46,8 @@ public:
     std::shared_ptr<const SclUnitPresentation> Units() const { return IsSignalPage() ? m_detail.units : nullptr; }
     void LocateSignal();
     void OpenSignalEvidence(int index);
+    void Suspend();
+    void Resume();
 
 signals:
     void ScopeChanged(int ied);
@@ -77,6 +79,7 @@ private:
     SclTaskDetail m_detail;
     std::optional<SclTaskRow> m_signal;
     std::optional<Location> m_restore;
+    std::optional<Location> m_resumeLocation;
     std::shared_ptr<Scl::TaskControl> m_query;
     std::shared_ptr<Scl::TaskControl> m_selection;
     QTimer m_delay;

@@ -3,11 +3,15 @@
 #include <QHash>
 #include <QMainWindow>
 #include <QPointer>
+#include "WorkbenchModule.hpp"
+#include <array>
 
 class QListWidget;
 class QLabel;
 class QAction;
 class QStackedWidget;
+class QToolButton;
+class QDialog;
 
 namespace ads
 {
@@ -33,13 +37,19 @@ private:
     void CreateMenus();
     void CreateToolBar();
     void CreateDockLayout();
+    void CreateShell();
+    void SelectModule(ModuleId);
+    WorkbenchModule* EnsureModule(ModuleId);
+    void RetranslateShell();
+    void ShowCommands();
+    void ShowTasks();
+    void ShowDiagnostics();
     void RestoreDockLayout();
     void ResetDockLayout();
     void ShowSclHelp();
     void OpenSclFile();
     void UpdateSclStatus();
     void ShowWorkspace(bool analysis);
-    void RestoreSimulationLists();
     void CreateServer();
     void CreateClient();
     void ShowDetail(const QString& identifier, const QString& title, const QString& type);
@@ -48,13 +58,22 @@ private:
     ads::CDockWidget* m_workspaceDock = nullptr;
     ads::CDockWidget* m_serverDock = nullptr;
     ads::CDockWidget* m_clientDock = nullptr;
-    bool m_serverWasOpen = true;
-    bool m_clientWasOpen = true;
     QListWidget* m_serverList = nullptr;
     QListWidget* m_clientList = nullptr;
     SclAnalysisService* m_sclService = nullptr;
     SclWorkspace* m_sclWorkspace = nullptr;
     QStackedWidget* m_workspacePages = nullptr;
+    QStackedWidget* m_contextPages = nullptr;
+    QLabel* m_moduleTitle = nullptr;
+    QLabel* m_documentTitle = nullptr;
+    QLabel* m_layoutNotice = nullptr;
+    std::array<WorkbenchModule*,6> m_modules{};
+    std::array<QToolButton*,6> m_moduleButtons{};
+    std::array<QAction*,6> m_moduleActions{};
+    ModuleId m_module = ModuleId::Scl;
+    QPointer<QDialog> m_commands;
+    QPointer<QDialog> m_tasks;
+    QPointer<QDialog> m_diagnostics;
     QLabel* m_sclStatus = nullptr;
     QAction* m_reloadScl = nullptr;
     QAction* m_cancelScl = nullptr;

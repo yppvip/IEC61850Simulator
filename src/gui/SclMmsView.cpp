@@ -187,6 +187,7 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_fields = new QTableView(m_inspector); m_fields->setObjectName("SclMmsFields");
     m_fieldModel = new SclMmsTableModel(this); m_fieldModel->headers = {QStringLiteral("字段"), QStringLiteral("完整值"), QStringLiteral("解释 / 来源")};
     auto* fieldInteraction = configure(m_fields, m_fieldModel); m_fieldInteraction = fieldInteraction; m_fields->setColumnWidth(1, 300);
+    fieldInteraction->KeepVisibleSelection(true);
     fieldsLayout->addWidget(m_fields, 1);
     ConnectSclReferenceMenu(interaction, [this](const QModelIndex& index) {
         if (!m_result || index.row() >= int(m_result->rows.size())) return SclReferenceMenuContext{};
@@ -223,6 +224,14 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     connect(m_fields->selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this](const QModelIndex& i) {
         m_source->setEnabled(m_detail && i.isValid() && i.row() < int(m_detail->fields.size()) && m_detail->fields[i.row()].evidence.node >= 0);
         if (!m_applying) emit LocationUpdated();
+    });
+    connect(m_fields->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex& index) {
+        if(m_applying || !index.isValid() || !m_fields->isVisible()) return;
+        const int top=m_fields->rowAt(0);
+        // A chosen field must remain reachable as a narrow inspector finishes wrapping.
+        // History applies its own fieldVisible contract under m_applying.
+        m_fieldInteraction->RestorePosition(index,m_fieldModel->index(top,0),
+            top<0 ? 0 : -m_fields->rowViewportPosition(top),m_fields->horizontalScrollBar()->value());
     });
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
         [this](const QModelIndex& i) { if (!m_applying && i.isValid()) Select(i.row(), true); });

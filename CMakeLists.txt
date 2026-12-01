@@ -94,6 +94,9 @@ add_library(UiFoundation STATIC
     src/gui/ThemeManager.cpp src/gui/ThemeManager.hpp
     src/gui/UiIcons.cpp src/gui/UiIcons.hpp
     src/gui/UiComponents.cpp src/gui/UiComponents.hpp
+    src/gui/UiLayoutStore.cpp src/gui/UiLayoutStore.hpp
+    src/gui/ResponsiveDockController.cpp src/gui/ResponsiveDockController.hpp
+    src/gui/WorkbenchModule.cpp src/gui/WorkbenchModule.hpp
     res/Ui.qrc)
 set_target_properties(UiFoundation PROPERTIES AUTORCC ON)
 target_include_directories(UiFoundation PUBLIC src/core src/gui)
@@ -116,7 +119,7 @@ add_executable(${AppTarget}
     src/core/ApplicationLogger.hpp
     src/core/RedisConfiguration.cpp
     src/core/RedisConfiguration.hpp
-    src/gui/MainWindow.cpp
+    src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp
     src/gui/MainWindow.hpp
     src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
@@ -314,7 +317,7 @@ if(BUILD_TESTING)
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
-            src/gui/MainWindow.cpp src/gui/MainWindow.hpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
+            src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/MainWindow.hpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
             src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
             src/gui/SclSearchSession.cpp src/gui/SclSearchSession.hpp src/gui/SclWorkspaceSearch.cpp
             src/gui/SclSourcePreview.cpp src/gui/SclSourcePreview.hpp src/gui/SclWorkspaceTopology.cpp src/gui/SclWorkspaceEvidence.cpp)
@@ -337,8 +340,10 @@ if(BUILD_TESTING)
                     "$<TARGET_FILE_DIR:MainWindowBaselineTest>/platforms/"
                 COMMAND_EXPAND_LISTS)
         endif()
-        add_test(NAME MainWindowBaselineTest COMMAND MainWindowBaselineTest)
+        add_test(NAME MainWindowBaselineTest COMMAND MainWindowBaselineTest -o -,txt)
         set_tests_properties(MainWindowBaselineTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)
+        set_tests_properties(Task12ShellWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME SclObjectEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10EvidenceWorkflow -o -,txt)
         add_test(NAME SclAdvancedEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10AdvancedWorkflow -o -,txt)
         add_test(NAME SclOfflineCheckWorkflow COMMAND MainWindowBaselineTest SclTask10OfflineWorkflow -o -,txt)

@@ -1,10 +1,10 @@
 # IEC61850Simulator
 
-2026-11-30 按用户要求继续原 Stitch 项目的设计补充见 [交接清单](design/supplements/task12-20261130/README.md) / [离线预览](design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板及 A 双主题图标机械导出。原稿保留，Qt 正式接入与阶段验收尚未实施。
+2026-11-30 按用户要求继续原 Stitch 项目的设计补充见 [交接清单](design/supplements/task12-20261130/README.md) / [离线预览](design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板及 A 双主题图标机械导出。原稿保留；资源包本身不代表 Qt 验收，正式接入与验证进度见下方 Task12。
 
 当前已实现功能、UI 页面层级、交互操作和数据关系的设计交接说明见 [FunctionSummary](docs/FunctionSummary.md)，含默认布局及业务流程文本图，按当前正式源码整理至 Task11 T11.5。
 
-全新 UI 按 [Task12](docs/Tasks/Task12.md) 分阶段实施。2026-12-01 已修复并复核 [T12.0](docs/Tasks/Task12T12.0.md) 的数据集返回锚点阻塞，完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付：深浅主题、内嵌双主题图标/新 ICO、来源/状态/空态组件、设置和新增组件翻译基础。菜单栏“基础组件与外观”可预览、切换主题和语言；完整旧 UI 重译与六模块外壳尚待后续阶段。清洁 PATH CTest 25/25、四档组件矩阵及深浅正式 SCL 回归通过，实体跨屏与既有 200% 原生短窗限制保留。T12.2 未开始；本轮程序为 `build/task12-t121/bin/IEC61850Simulator.exe`。
+全新 UI 按 [Task12](docs/Tasks/Task12.md) 分阶段实施。2026-12-01 已修复并复核 [T12.0](docs/Tasks/Task12T12.0.md) 的数据集返回锚点阻塞，完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付：深浅主题、内嵌双主题图标/新 ICO、来源/状态/空态组件、设置和新增组件翻译基础。菜单栏“基础组件与外观”可预览、切换主题和语言；完整旧 UI 重译仍待 T12.9；六模块外壳与布局迁移见 T12.2。清洁 PATH CTest 25/25、四档组件矩阵及深浅正式 SCL 回归通过，实体跨屏与既有 200% 原生短窗限制保留。[T12.2](docs/Tasks/Task12T12.2.md) 已接入六模块 Rail、上下文、窄窗抽屉、独立版本化布局和任务/命令基础入口；清洁 PATH CTest 26/26、四档外壳 96/96、原生外壳 24/24、深浅 SCL 各 11/11 通过，独立人工与实体跨屏边界见阶段记录。本轮程序为 `build/task12-t122/bin/IEC61850Simulator.exe`。模型读取、仿真、监控及观测台目前仍为明确的标题与空态，协议能力未接入。
 
 IEC61850Simulator 是一个基于 C++、Qt/QML 和 CMake 开发的 IEC 61850 仿真工具，目标是在同一程序中同时提供客户端与服务端仿真能力，并为后续 Python 脚本扩展预留接口。
 

@@ -42,6 +42,7 @@ struct SclReferenceMenuContext;
 struct SclReferenceRequest;
 class SclOfflineCheckView;
 class SclUnitEditView;
+class ResponsiveDockController;
 struct SclCheckLocation;
 
 class SclWorkspace final : public QWidget
@@ -52,6 +53,12 @@ public:
     ~SclWorkspace() override;
     bool UpdateSession(std::shared_ptr<const SclSnapshot> snapshot, const Scl::Result& failure);
     void CloseUnitEdit();
+    QWidget* TakeContextBar();
+    void ResetModuleLayout();
+    void OpenInspector();
+    void ToggleInspector();
+    void OpenNavigation();
+    void SaveModuleLayout();
 signals:
     void OpenUnitCopy(const QString& path);
 
@@ -176,6 +183,9 @@ private:
     ads::CDockWidget* m_tableDock;
     ads::CDockWidget* m_inspectorDock;
     QByteArray m_defaultLayout;
+    QWidget* m_contextBar = nullptr;
+    ResponsiveDockController* m_responsive = nullptr;
+    bool m_defaultColumnsPending = true;
     SclTreeModel* m_treeModel;
     QTreeView* m_tree;
     QStackedWidget* m_navigationModes;

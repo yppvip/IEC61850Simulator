@@ -6,9 +6,13 @@
 
 2026-12-01 新 UI 按 [Task12](Tasks/Task12.md) 执行。[T12.0](Tasks/Task12T12.0.md) 初轮数据集返回顶部 214→216 的失败已在独立 `task12-t120-fix` 构建修复：成员交付保留历史选择可见性，不覆盖用户主动滚离选择的顶部锚点。原断言下 CTest 24/24、原生基线 11/11 通过后进入 [T12.1](Tasks/Task12T12.1.md)，原冻结 49 项和失败日志保持不变；200% 原生旧短窗限制独立保留。
 
-T12.1 已完成工程交付：`UiFoundation` 静态目标集中 AppSettings、ThemeTokens、ThemeManager、UiIcons、UiComponents 与 qrc；正式 Main 初始化深浅主题和设置，菜单“基础组件与外观”承载 UiComponentGallery。模块资源为现有 90 PNG 与七档 ICO 的机械副本，`SyncUiIcons.ps1` 验源散列后同步；无新增外部库或字体。按物理像素选择 raster，内置 JSON + scoped QTranslator 重译新增组件，避免新增 QtSvg/LinguistTools 依赖。旧 SCL 继承全局主题，完整值与按需测高保留，只有选中边线做样式适配；新增组件采用 28px 控件规范，旧上下布局维持紧凑几何，避免挤掉数据行。完整旧 UI 重译、六模块外壳和三栏迁移尚未实施。
+T12.1 已完成工程交付：`UiFoundation` 静态目标集中 AppSettings、ThemeTokens、ThemeManager、UiIcons、UiComponents 与 qrc；正式 Main 初始化深浅主题和设置，菜单“基础组件与外观”承载 UiComponentGallery。模块资源为现有 90 PNG 与七档 ICO 的机械副本，`SyncUiIcons.ps1` 验源散列后同步；无新增外部库或字体。按物理像素选择 raster，内置 JSON + scoped QTranslator 重译新增组件，避免新增 QtSvg/LinguistTools 依赖。旧 SCL 继承全局主题，完整值与按需测高保留，只有选中边线做样式适配；新增组件采用 28px 控件规范，旧上下布局维持紧凑几何，避免挤掉数据行。完整旧 UI 重译仍待 T12.9；六模块外壳和三栏迁移随后由 T12.2 实施。
 
-T12.1 独立 Debug / 清洁 PATH CTest 25/25（54.27 秒）；四档深浅/中英组件 16/16、原生组件 4/4、深浅正式 SCL 各 11/11、仓库外内嵌资源组件 4/4 通过。原生/剪贴板测试串行，设置与工程样本隔离；实体跨屏和已知旧短窗/DPI 项不冒充通过。运行程序为 `build/task12-t121/bin/IEC61850Simulator.exe`，T12.2 未开始。Redis 配置及 tools 迁移不变。
+T12.1 独立 Debug / 清洁 PATH CTest 25/25（54.27 秒）；四档深浅/中英组件 16/16、原生组件 4/4、深浅正式 SCL 各 11/11、仓库外内嵌资源组件 4/4 通过。原生/剪贴板测试串行，设置与工程样本隔离；实体跨屏和已知旧短窗/DPI 项不冒充通过。运行程序为 `build/task12-t121/bin/IEC61850Simulator.exe`，T12.2 当前实施与验证见下段。Redis 配置及 tools 迁移不变。
+
+[T12.2](Tasks/Task12T12.2.md) 工程门槛已通过：清洁 PATH CTest 26/26（78.83 秒），四档深浅/中英外壳 96/96，原生外壳 24/24、深浅原生 SCL 各 11/11；实体/人工及历史性能边界保留。已接入 MainWindowShell、六模块 registry/Rail、文档与上下文栏，外层 ADS v2 只管理应用承载 Dock。SCL 复用原对象与统一历史，内部升为 v3 左中右；其他四个业务模块独立 ADS v1，设置为普通三段 QWidget。未填充的模块明确空态，旧服务器/客户端占位分别归仿真/监控，不产生协议连接。任务中心读取真实 SCL 阶段并可取消；命令只搜索有界界面动作，Ctrl+K / Ctrl+Alt+1…6 / F1 提供基础入口，完整服务接入仍按后续阶段。
+
+UiLayoutStore 保存独立版本/SHA-256，迁移失败先备份原 QSettings，再回退并集中提示。ResponsiveDockController 使用同一 Dock auto-hide，约束 360px 检查器与 280px 导航，Esc/外部点击收起、焦点返回、弹出菜单和搜索优先级由模块控制；保存前撤销临时折叠，保留自定义分组、浮动、显式固定与关闭状态。占位页按需创建后缓存。SclTaskBrowser 隐藏取消过滤/详情/单位请求，必要时恢复同快照位置；既有 MMS/数据集/关系页沿用各自取消契约。MMS 字段的主动选择和可见选择在动态测高中保留可见性，历史显式离屏锚点不改写。新文件归 src/gui、tests/integration、docs/Tasks；无新依赖、工具或 Redis 配置修改。固定/重开用例复现 QtADS 原 tab 延迟回调失效指针，已用 QPointer 与归属校验局部修补，原源码与补丁归 third_party/patches；仍固定 QtADS 5.0.0，不重编历史冻结。导航/检查器分别保存固定状态，真实拖动栏宽保留，默认布局等实际尺寸分配后初始化，不把首次 100px 占位视为窄窗。
 
 T12.0 的 `tests/prototypes/task12/` 为不加入根构建的独立工程，复用 QtADS 5.0.0 和真实 SclTableInteraction；四类探针在 100/125/150/200% 程序驱动缩放下共 16/16 业务场景通过。ADS 抽屉需要模块控制 Esc 与原焦点；MDI 沿用画布内 QMdiSubWindow 并适配标题；冻结视图共享模型/选择/换行 delegate，主表独占测高后同步行高与滚动；图标按物理像素选现有 PNG，QtSvg/LinguistTools 本机缺失，后续接入须另验来源与部署。场景/能力初始输入在 `tests/fixtures/ui/Task12Scenarios.json`，不是已验证容量。产物及失败批次归 `build/task12-t120/`，`frozen-baseline/` 禁止配置或回编；复跑见探针 README。
 

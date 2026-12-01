@@ -215,12 +215,14 @@ void SclTableInteraction::CancelRestore()
 {
     ++m_restoreGeneration;
     m_restoreCell = QPersistentModelIndex{};
+    m_hasRestorePosition=false;
 }
 
 void SclTableInteraction::RestorePosition(const QModelIndex& selected, const QModelIndex& top, int offset, int horizontal)
 {
     CancelRestore();
     if (!m_enabled) return;
+    m_hasRestorePosition=true;
     m_restoreCell = selected;
     if (m_tree) {
         if (top.isValid()) {
@@ -255,6 +257,9 @@ void SclTableInteraction::Measure()
     if (top < 0)
         return;
     const int offset = -m_table->rowViewportPosition(top);
+    const auto current=m_table->currentIndex();
+    const QPersistentModelIndex visibleSelection=m_keepVisibleSelection && !m_hasRestorePosition
+        && m_table->viewport()->visibleRegion().intersects(m_table->visualRect(current)) ? current : QModelIndex{};
     const auto visibleEnd = [this, top] {
         const int bottom = m_table->rowAt(m_view->viewport()->height() - 1);
         return qMin(m_view->model()->rowCount() - 1, (bottom < 0 ? top : bottom) + 4);
@@ -319,6 +324,11 @@ void SclTableInteraction::Measure()
     scroll->setValue(header->sectionPosition(top) + qBound(0, offset, m_table->rowHeight(top) - 1));
     if (m_restoreCell.isValid() && !m_table->viewport()->visibleRegion().intersects(m_table->visualRect(m_restoreCell)))
         m_table->scrollTo(m_restoreCell, QAbstractItemView::EnsureVisible);
+    if(visibleSelection.isValid()) {
+        const auto rect=m_table->visualRect(visibleSelection);
+        if(rect.intersected(m_table->viewport()->rect()).height()<qMin(rect.height(),m_table->fontMetrics().height()+2))
+            m_table->scrollTo(visibleSelection,QAbstractItemView::EnsureVisible);
+    }
     m_measuring = false;
     const auto elapsedUs = budget.nsecsElapsed() / 1000;
     m_view->setProperty("SclMaxMeasureUs", qMax(m_view->property("SclMaxMeasureUs").toLongLong(), elapsedUs));
@@ -329,7 +339,7 @@ void SclTableInteraction::Measure()
     if (pendingVisible) m_cursor = -1;
     if (m_cursor <= visibleEnd() || pendingVisible)
         Schedule();
-    else if (m_restoreCell.isValid()) {
+    else if (m_hasRestorePosition) {
         const auto generation = m_restoreGeneration;
         QTimer::singleShot(0, this, [this, generation] {
             if (generation == m_restoreGeneration && !m_timer.isActive() && !m_stale) CancelRestore();
@@ -389,7 +399,7 @@ void SclTableInteraction::MeasureTree()
         m_tree->setProperty("SclTreeMeasureUs", qMax(qint64(1), timer.nsecsElapsed() / 1000));
     if (changed)
         Schedule();
-    else if (m_restoreCell.isValid()) {
+    else if (m_hasRestorePosition) {
         const auto generation = m_restoreGeneration;
         QTimer::singleShot(0,this,[this,generation] {
             if (generation == m_restoreGeneration && !m_timer.isActive() && !m_stale) CancelRestore();

@@ -1,4 +1,7 @@
 #include "MainWindow.hpp"
+#include "WorkbenchModule.hpp"
+#include "ResponsiveDockController.hpp"
+#include <AutoHideDockContainer.h>
 #include "SclAnalysisService.hpp"
 #include "SclIssueExport.hpp"
 #include "SclSourcePreview.hpp"
@@ -122,10 +125,13 @@ void CheckWorkspaceFlow(iec61850sim::MainWindow& window)
     auto* manager = window.findChild<ads::CDockManager*>();
     QVERIFY(service && workspace && reports && dataSets && members && links && findings && tree && tabs
         && inspector && source && sourceLabel && properties && back && simulation && showAnalysis && manager);
-    auto* serverDock = manager->findDockWidget(QStringLiteral("服务器"));
-    auto* clientDock = manager->findDockWidget(QStringLiteral("客户端"));
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QAction*>("ShowModuleMonitoring")->trigger();
+    window.findChild<QAction*>("ShowModuleScl")->trigger();
+    auto* serverDock = window.findChild<ads::CDockManager*>("SimulationDockManager")->findDockWidget(QStringLiteral("服务器"));
+    auto* clientDock = window.findChild<ads::CDockManager*>("MonitoringDockManager")->findDockWidget(QStringLiteral("客户端"));
     QVERIFY(serverDock && clientDock);
-    QVERIFY(serverDock->isClosed() && clientDock->isClosed());
+    QVERIFY(!serverDock->isVisible() && !clientDock->isVisible());
     QVERIFY(workspace->isVisible());
     const auto snapshot = service->snapshot();
     QVERIFY(snapshot && !snapshot->analysis.reports.empty());
@@ -278,64 +284,30 @@ int LayoutProbe(const QString& mode)
             return 33;
         return 0; // Destructor persists the separate workspace layout.
     }
-    auto* manager = window.findChild<ads::CDockManager*>();
-    if (!manager)
-        return 10;
-    auto* server = manager->findDockWidget(QStringLiteral("服务器"));
-    auto* client = manager->findDockWidget(QStringLiteral("客户端"));
-    if (!server || !client)
-        return 11;
-    if (mode == "--write-layout" || mode == "--legacy-layout")
-    {
-        if (mode == "--write-layout" && server->dockAreaWidget() == client->dockAreaWidget())
-            return 12;
-        if (server->dockAreaWidget() != client->dockAreaWidget())
-            manager->addDockWidget(ads::CenterDockWidgetArea, client, server->dockAreaWidget());
-        client->raise();
-        QApplication::processEvents();
-        auto* toolbar = window.findChild<QToolBar*>("MainToolBar");
-        if (!toolbar || toolbar->actions().isEmpty())
-            return 18;
-        toolbar->actions().front()->trigger();
-        if (mode == "--legacy-layout")
-        {
-            QSettings settings(QSettings::defaultFormat(), QSettings::UserScope,
-                QStringLiteral("IEC61850Simulator"), QStringLiteral("IEC61850Simulator"));
-            settings.setValue("MainWindow/DockLayout", manager->saveState(0));
-            settings.remove("MainWindow/DockLayoutVersion");
-            settings.remove("MainWindow/DockLayoutSha256");
-            settings.sync();
-            return settings.status() == QSettings::NoError ? 0 : 17;
-        }
-        auto* service = window.findChild<iec61850sim::SclAnalysisService*>();
-        service->Open(QStringLiteral(SCL_FIXTURE_DIR "/Minimal.scd"));
-        QElapsedTimer timer;
-        timer.start();
-        while (!service->snapshot() && timer.elapsed() < 4000)
-            QTest::qWait(10);
-        if (!service->snapshot() || manager->dockWidgetsMap().size() != 4)
-            return 19;
+    auto* manager = window.findChild<ads::CDockManager*>("ApplicationDockManager");
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    auto* simulation=window.findChild<ads::CDockManager*>("SimulationDockManager");
+    auto* server=simulation->findDockWidget(QStringLiteral("服务器"));
+    auto* center=simulation->findDockWidget("SimulationCenterDock");
+    if(!manager || !server || !center || manager->dockWidgetsMap().size()!=1) return 10;
+    auto* host=window.findChild<iec61850sim::WorkbenchModule*>("SimulationModule");
+    host->Responsive()->Normalize();
+    if(mode=="--write-layout") simulation->addDockWidget(ads::CenterDockWidgetArea,server,center->dockAreaWidget());
+    const bool grouped=server->dockAreaWidget()==center->dockAreaWidget();
+    if(mode!="--legacy-layout" && grouped==(mode=="--default-layout")) return 13;
+    if(mode=="--legacy-layout") {
+        QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"IEC61850Simulator","IEC61850Simulator");
+        settings.setValue("MainWindow/DockLayout",manager->saveState(1));
+        settings.setValue("MainWindow/DockLayoutVersion",1);
+        settings.setValue("MainWindow/DockLayoutSha256",QCryptographicHash::hash(manager->saveState(1),QCryptographicHash::Sha256));
+        settings.sync(); return settings.status()==QSettings::NoError ? 0 : 17;
     }
-    const bool grouped = server->dockAreaWidget() == client->dockAreaWidget();
-    if (grouped == (mode == "--default-layout"))
-        return 13;
-    if (mode != "--write-layout")
-    {
-        auto* service = window.findChild<iec61850sim::SclAnalysisService*>();
-        auto* workspace = window.findChild<QWidget*>("SclWorkspace");
-        if (manager->dockWidgetsMap().size() != 3 || server->isClosed() || client->isClosed()
-            || service->state() != iec61850sim::SclAnalysisService::State::Idle || workspace->isVisible())
-            return 14;
-    }
+    if(window.findChild<iec61850sim::SclAnalysisService*>()->state()!=iec61850sim::SclAnalysisService::State::Idle) return 14;
     window.close();
-    QSettings settings(QSettings::defaultFormat(), QSettings::UserScope,
-        QStringLiteral("IEC61850Simulator"), QStringLiteral("IEC61850Simulator"));
-    if (settings.format() != QSettings::IniFormat || settings.status() != QSettings::NoError)
-        return 15;
-    const auto layout = settings.value("MainWindow/DockLayout").toByteArray();
-    return layout.isEmpty() || settings.value("MainWindow/DockLayoutVersion").toInt() != 1
-        || settings.value("MainWindow/DockLayoutSha256").toByteArray()
-            != QCryptographicHash::hash(layout, QCryptographicHash::Sha256) ? 16 : 0;
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"IEC61850Simulator","IEC61850Simulator");
+    const auto layout=settings.value("MainWindow/DockLayout").toByteArray();
+    return layout.isEmpty() || settings.value("MainWindow/DockLayoutVersion").toInt()!=2
+        || settings.value("MainWindow/DockLayoutSha256").toByteArray()!=QCryptographicHash::hash(layout,QCryptographicHash::Sha256) ? 16 : 0;
 }
 
 struct ProcessMemory { qint64 privateBytes = -1; qint64 peakWorkingSet = -1; qint64 workingSet = -1; };
@@ -367,6 +339,11 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void ShellNavigation_data();
+    void ShellNavigation();
+    void ShellIsolation();
+    void ShellMigration();
+    void ShellUserLayout();
     void ListsAndDetails();
     void LayoutAcrossProcesses();
     void ResetLayoutAndHelp();
@@ -1917,7 +1894,7 @@ void MainWindowBaselineTest::SclIedBrowsing()
     auto* docks = window.findChild<ads::CDockManager*>("SclDockManager");
     auto* inspectorDock = docks->findDockWidget("SclInspectorDock");
     auto* tableDock = docks->findDockWidget("SclTableDock");
-    QVERIFY(inspectorDock->mapToGlobal(QPoint()).y() > tableDock->mapToGlobal(QPoint()).y());
+    QVERIFY(inspectorDock->isAutoHide() || inspectorDock->mapToGlobal(QPoint()).x() > tableDock->mapToGlobal(QPoint()).x());
     inspectorDock->setFloating();
     QTRY_VERIFY(inspectorDock->floatingDockContainer() && inspectorDock->floatingDockContainer()->isVisible());
     auto* floating = inspectorDock->floatingDockContainer();
@@ -2381,20 +2358,21 @@ void MainWindowBaselineTest::SclWorkspaceFlow()
     CheckWorkspaceFlow(window);
     QDir().mkpath(QString::fromUtf8(BASELINE_ARTIFACT_DIR));
     QVERIFY(window.grab().save(QString::fromUtf8(BASELINE_ARTIFACT_DIR) + QStringLiteral("/SclWorkspace.png")));
-    auto* details = window.findChild<QToolButton*>("SclToggleDetails");
+    auto* details = window.findChild<QToolButton*>("ModuleInspector");
     auto* inspector = window.findChild<QTabWidget*>("SclInspector");
     auto* tables = window.findChild<QTabWidget*>("SclTables");
-    QVERIFY(details && inspector && tables && inspector->isVisible());
-    window.resize(760, 640);
-    QCoreApplication::processEvents();
-    const int height = tables->height();
-    const int page = inspector->currentIndex();
-    details->setFocus();
-    QTest::keyClick(details, Qt::Key_Space);
-    QTRY_VERIFY(!inspector->isVisible() && tables->height() > height);
-    QTest::keyClick(details, Qt::Key_Space);
+    QVERIFY(details && inspector && tables && details->isVisible());
+    window.resize(760,640); QCoreApplication::processEvents();
+    auto* dock=window.findChild<ads::CDockManager*>("SclDockManager")->findDockWidget("SclInspectorDock");
+    QTRY_VERIFY(dock->isAutoHide());
+    if(!inspector->isVisible()) details->click();
     QTRY_VERIFY(inspector->isVisible());
-    QCOMPARE(inspector->currentIndex(), page);
+    const int height=tables->height(), page=inspector->currentIndex();
+    details->setFocus(); QTest::keyClick(details,Qt::Key_Space);
+    QTRY_VERIFY(!inspector->isVisible()); QCOMPARE(tables->height(),height);
+    QTest::keyClick(details,Qt::Key_Space); QTRY_VERIFY(inspector->isVisible());
+    QCOMPARE(inspector->currentIndex(),page);
+
 }
 
 void MainWindowBaselineTest::SclReferenceDetails()
@@ -2474,6 +2452,7 @@ void MainWindowBaselineTest::SclReferenceDetails()
     QVERIFY(reference->text().contains(QStringLiteral("有歧义")));
     QCOMPARE(candidates->model()->rowCount(), 2);
     QVERIFY(lastColumn(links).data().toString().isEmpty());
+    if(!candidates->isVisible()) window.findChild<QToolButton*>("ModuleInspector")->click();
     QVERIFY(candidates->isVisible());
 
     const auto retained = service->snapshot();
@@ -2750,6 +2729,7 @@ void MainWindowBaselineTest::SclSearchFlow()
     QCOMPARE(results->model()->rowCount(), 0);
     query->setText("IED");
     QVERIFY(cancel->isEnabled());
+    query->setFocus(); QTRY_VERIFY(query->hasFocus());
     QTest::keyClick(query, Qt::Key_Escape);
     QVERIFY(status->text().contains(QStringLiteral("已取消")));
     QTest::qWait(260);
@@ -2859,9 +2839,12 @@ void MainWindowBaselineTest::ListsAndDetails()
     QApplication::processEvents();
     auto* manager = window.findChild<ads::CDockManager*>();
     QVERIFY(manager);
-    QCOMPARE(manager->dockWidgetsMap().size(), 3);
-    auto* serverDock = manager->findDockWidget(QStringLiteral("服务器"));
-    auto* clientDock = manager->findDockWidget(QStringLiteral("客户端"));
+    QCOMPARE(manager->dockWidgetsMap().size(), 1);
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QAction*>("ShowModuleMonitoring")->trigger();
+    window.findChild<QAction*>("ShowModuleScl")->trigger();
+    auto* serverDock = window.findChild<ads::CDockManager*>("SimulationDockManager")->findDockWidget(QStringLiteral("服务器"));
+    auto* clientDock = window.findChild<ads::CDockManager*>("MonitoringDockManager")->findDockWidget(QStringLiteral("客户端"));
     QVERIFY(serverDock && clientDock);
     auto* servers = qobject_cast<QListWidget*>(serverDock->widget());
     auto* clients = qobject_cast<QListWidget*>(clientDock->widget());
@@ -2883,26 +2866,33 @@ void MainWindowBaselineTest::ListsAndDetails()
     QCOMPARE(clients->count(), 1);
     QCOMPARE(servers->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("server-1"));
     QCOMPARE(clients->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("client-1"));
-    auto* detail = manager->findDockWidget(QStringLiteral("客户端 1"));
+    auto* simulation=window.findChild<ads::CDockManager*>("SimulationDockManager");
+    auto* monitoring=window.findChild<ads::CDockManager*>("MonitoringDockManager");
+    auto* detail = monitoring->findDockWidget(QStringLiteral("客户端 1"));
     QVERIFY(detail);
     auto* label = qobject_cast<QLabel*>(detail->widget());
     QVERIFY(label);
     QVERIFY(label->text().contains(QStringLiteral("名称：客户端 1")));
-    QCOMPARE(manager->dockWidgetsMap().size(), 5);
+    QCOMPARE(simulation->dockWidgetsMap().size(), 4);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
     QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("客户端 1")));
     // Selection activates the existing detail instead of adding a duplicate.
+    window.findChild<QAction*>("ShowSimulation")->trigger();
+    window.findChild<QToolButton*>("ModuleNavigation")->click();
     QTest::mouseClick(servers->viewport(), Qt::LeftButton, Qt::NoModifier,
         servers->visualItemRect(servers->item(0)).center());
     QApplication::processEvents();
-    auto* serverDetail = manager->findDockWidget(QStringLiteral("服务器 1"));
+    auto* serverDetail = simulation->findDockWidget(QStringLiteral("服务器 1"));
     QVERIFY(serverDetail);
     QVERIFY(serverDetail->isVisible());
     QCOMPARE(serverDetail->dockAreaWidget()->currentDockWidget(), serverDetail);
-    QCOMPARE(manager->dockWidgetsMap().size(), 5);
+    QCOMPARE(simulation->dockWidgetsMap().size(), 4);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
     QVERIFY(trigger(QStringLiteral("新建服务器")));
     QCOMPARE(servers->count(), 2);
     QCOMPARE(clients->count(), 1);
-    QCOMPARE(manager->dockWidgetsMap().size(), 6);
+    QCOMPARE(simulation->dockWidgetsMap().size(), 5);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
     QDir().mkpath(QString::fromUtf8(BASELINE_ARTIFACT_DIR));
     QVERIFY(window.grab().save(QString::fromUtf8(BASELINE_ARTIFACT_DIR) + QStringLiteral("/MainWindow.png")));
     window.close();
@@ -2935,20 +2925,20 @@ void MainWindowBaselineTest::LayoutAcrossProcesses()
     QVERIFY(!custom.isEmpty() && !digest.isEmpty());
     stored.setValue("MainWindow/DockLayoutVersion", 999);
     stored.sync();
-    QCOMPARE(run("--default-layout"), QString());
+    QCOMPARE(run("--read-layout"), QString());
 
     stored.sync();
     stored.setValue("MainWindow/DockLayout", QByteArray("damaged state"));
     stored.setValue("MainWindow/DockLayoutSha256", digest);
     stored.sync();
-    QCOMPARE(run("--default-layout"), QString());
+    QCOMPARE(run("--read-layout"), QString());
 
     stored.sync();
     const QByteArray corrupt("valid checksum but invalid ADS data");
     stored.setValue("MainWindow/DockLayout", corrupt);
     stored.setValue("MainWindow/DockLayoutSha256", QCryptographicHash::hash(corrupt, QCryptographicHash::Sha256));
     stored.sync();
-    QCOMPARE(run("--default-layout"), QString());
+    QCOMPARE(run("--read-layout"), QString());
 }
 
 void MainWindowBaselineTest::ResetLayoutAndHelp()
@@ -2966,24 +2956,23 @@ void MainWindowBaselineTest::ResetLayoutAndHelp()
     auto* service = window.findChild<Service*>();
     auto* simulation = window.findChild<QAction*>("ShowSimulation");
     QVERIFY(manager && reset && help && toolbar && service && simulation);
-    auto* server = manager->findDockWidget(QStringLiteral("服务器"));
-    auto* client = manager->findDockWidget(QStringLiteral("客户端"));
-    QVERIFY(server && client && server->dockAreaWidget() != client->dockAreaWidget());
-    manager->addDockWidget(ads::CenterDockWidgetArea, client, server->dockAreaWidget());
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QAction*>("ShowModuleMonitoring")->trigger();
+    window.findChild<QAction*>("ShowModuleScl")->trigger();
+    auto* sim=window.findChild<ads::CDockManager*>("SimulationDockManager");
+    auto* mon=window.findChild<ads::CDockManager*>("MonitoringDockManager");
+    auto* server=sim->findDockWidget(QStringLiteral("服务器"));
+    auto* client=mon->findDockWidget(QStringLiteral("客户端"));
+    QVERIFY(server && client && server->dockManager()!=client->dockManager());
     toolbar->actions().front()->trigger();
-    auto* detail = manager->findDockWidget(QStringLiteral("服务器 1"));
-    QVERIFY(detail);
+    auto* detail=sim->findDockWidget(QStringLiteral("服务器 1")); QVERIFY(detail);
     service->Open(QStringLiteral(SCL_FIXTURE_DIR "/Minimal.scd"));
-    QTRY_VERIFY(service->state() == Service::State::Ready);
-    const auto snapshot = service->snapshot();
-    reset->trigger();
-    QVERIFY(service->snapshot() == snapshot);
-    QVERIFY(server->dockAreaWidget() != client->dockAreaWidget());
-    QVERIFY(server->isClosed() && client->isClosed());
-    QCOMPARE(manager->findDockWidget(QStringLiteral("服务器 1")), detail);
+    QTRY_VERIFY(service->state()==Service::State::Ready);
+    const auto snapshot=service->snapshot(); reset->trigger();
+    QVERIFY(service->snapshot()==snapshot);
+    QCOMPARE(sim->findDockWidget(QStringLiteral("服务器 1")),detail);
     QVERIFY(detail->dockAreaWidget());
-    simulation->trigger();
-    QVERIFY(!server->isClosed() && !client->isClosed());
+    simulation->trigger(); QVERIFY(!server->isClosed() && !client->isVisible());
 
     QString helpText;
     QTimer::singleShot(0, &window, [&] {
@@ -3575,6 +3564,9 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
     QVERIFY(QApplication::clipboard()->text().contains("doName=\"Pos\""));
 }
 
+
+#include "Task12ShellWorkflow.hpp"
+
 int main(int argc, char** argv)
 {
     QApplication application(argc, argv);
@@ -3585,9 +3577,11 @@ int main(int argc, char** argv)
     if(!theme.isEmpty()) {
         if(!themeSettings.isValid()) return 2;
         IsolateSettings(themeSettings.path());
-        uiSettings=std::make_unique<iec61850sim::AppSettings>();
+        uiSettings=std::make_unique<iec61850sim::AppSettings>(&application);
         if(!uiSettings->SetTheme(theme)) return 2;
-        themeManager=std::make_unique<iec61850sim::ThemeManager>(*uiSettings);
+        const auto language=qEnvironmentVariable("IEC61850_UI_LANGUAGE");
+        if(!language.isEmpty() && !uiSettings->SetLanguage(language)) return 2;
+        themeManager=std::make_unique<iec61850sim::ThemeManager>(*uiSettings,&application);
         qInfo()<<"UI_TEST_THEME"<<theme;
     }
     const auto arguments = application.arguments();

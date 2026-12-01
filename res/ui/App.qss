@@ -1,4 +1,4 @@
-/* Grid Cyan Industrial: foundation only; business routing/layout is unchanged. */
+/* Grid Cyan Industrial: common tokens and application shell. */
 QWidget { color: @text; }
 QMainWindow, QDialog, QStatusBar, QMenuBar, QToolBar { background: @base; }
 QAbstractItemView, QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QSpinBox, QDoubleSpinBox, QComboBox {
@@ -37,3 +37,17 @@ ads--CDockWidgetTab[activeTab="true"] { border-bottom: 2px solid @accent; color:
 /* Dock chrome uses 16px actions, not the 28px form-control minimum. */
 ads--CTitleBarButton, ads--CTabBarButton { min-height: 16px; min-width: 16px; padding: 0; border: 0; }
 QSplitter::handle { background: @border; }
+#ModuleRail { background: @sunken; border-right: 1px solid @border; }
+#ModuleRail QToolButton { background: transparent; border: 0; border-radius: 0; padding: 0; }
+#ModuleRail QToolButton:checked { background: @selection; border-left: 2px solid @accent; }
+#ModuleRail QToolButton:focus { border: 1px solid @accent; }
+#ModuleTitleBand, #ModuleContextBar { background: @panel; border-bottom: 1px solid @border; }
+#CurrentModuleTitle { font-weight: 600; }
+#CurrentDocumentTitle { color: @secondary; }
+#ModuleContextBar QToolButton { min-height: 26px; }
+#LayoutFallbackNotice { color: @secondary; }
+/* New module forms follow the 28px control contract; SCL keeps its own geometry. */
+#ModelReadModule QPushButton, #SimulationModule QPushButton, #MonitoringModule QPushButton,
+#ObservationModule QPushButton, #SettingsModule QPushButton,
+#CommandPalette QPushButton, #TaskCenter QPushButton, #DiagnosticsPanel QPushButton,
+#CommandPalette QLineEdit { min-height: 26px; }

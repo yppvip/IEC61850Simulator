@@ -1,0 +1,27 @@
+diff --git a/third_party/Qt-Advanced-Docking-System-5.0.0/src/DockAreaTabBar.cpp b/third_party/Qt-Advanced-Docking-System-5.0.0/src/DockAreaTabBar.cpp
+index 8de254c..702e701 100644
+--- a/third_party/Qt-Advanced-Docking-System-5.0.0/src/DockAreaTabBar.cpp
++++ b/third_party/Qt-Advanced-Docking-System-5.0.0/src/DockAreaTabBar.cpp
+@@ -37,6 +37,7 @@
+ #include <QApplication>
+ #include <QtGlobal>
+ #include <QTimer>
++#include <QPointer>
+ 
+ #include "FloatingDockContainer.h"
+ #include "DockAreaWidget.h"
+@@ -111,9 +112,12 @@ void DockAreaTabBarPrivate::updateTabs()
+ 			// Sometimes the synchronous calculation of the rectangular area fails
+ 			// Therefore we use QTimer::singleShot here to execute the call
+ 			// within the event loop - see #520
+-			QTimer::singleShot(0, _this, [&, TabWidget]
++			const QPointer<CDockWidgetTab> GuardedTab(TabWidget);
++			QTimer::singleShot(0, _this, [TabBar = _this, GuardedTab]
+ 			{
+-				_this->ensureWidgetVisible(TabWidget);
++				// A layout restore/unpin may remove the tab before this queued call.
++				if (GuardedTab && TabBar->isAncestorOf(GuardedTab))
++					TabBar->ensureWidgetVisible(GuardedTab);
+ 			});
+ 		}
+ 		else

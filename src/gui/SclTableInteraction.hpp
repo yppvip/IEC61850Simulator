@@ -39,6 +39,7 @@ public:
     // Keep the selected cell reachable while visible rows finish wrapping.
     void RestorePosition(const QModelIndex& selected, const QModelIndex& top, int offset, int horizontal);
     void CancelRestore();
+    void KeepVisibleSelection(bool enabled) { m_keepVisibleSelection=enabled; }
 
 signals:
     void OpenSource();
@@ -77,5 +78,7 @@ private:
     ReferenceTraceHandler m_traceHandler;
     QPersistentModelIndex m_restoreCell;
     quint64 m_restoreGeneration = 0;
+    bool m_hasRestorePosition=false;
+    bool m_keepVisibleSelection=false;
 };
 }

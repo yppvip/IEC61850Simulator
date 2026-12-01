@@ -13,3 +13,7 @@ the new foundation components, loaded by a scoped QTranslator. The catalog does
 not translate SCL values, paths, enums or business DTOs. Complete legacy UI
 translation remains T12.9 work. Runtime resources are embedded in the executable;
 the deployed app does not read `design/`.
+
+T12.2 adds shell/rail styles and scoped translations for module empty states,
+layout notices, and basic command/task panels. Icon geometry and manifests are
+unchanged. Complete legacy strings and diagnostic workflows remain T12.9.

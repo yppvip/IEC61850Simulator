@@ -1,4 +1,6 @@
 #include "SclWorkspace.hpp"
+#include "ResponsiveDockController.hpp"
+#include "UiLayoutStore.hpp"
 #include "SclTableInteraction.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclReferenceTraceView.hpp"
@@ -680,7 +682,11 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     setObjectName("SclWorkspace");
     // Inherit the application palette; preserve native model/view sizing.
     auto* outer = new QVBoxLayout(this);
-    auto* navigation = new QHBoxLayout;
+    outer->setContentsMargins(0,0,0,0);
+    m_contextBar = new QWidget(this);
+    m_contextBar->setObjectName("SclContextBar");
+    auto* navigation = new QHBoxLayout(m_contextBar);
+    navigation->setContentsMargins(0,0,0,0);
     m_back = new QPushButton(QStringLiteral("返回"), this);
     m_back->setObjectName("SclBack");
     m_back->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
@@ -739,7 +745,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     navigation->addWidget(m_breadcrumb, 1);
     navigation->addWidget(m_pathMenu);
     navigation->addWidget(m_failedSource);
-    outer->addLayout(navigation);
+    outer->addWidget(m_contextBar);
     CreateSearchBar(outer);
     m_advancedScope = new QWidget(this);
     auto* browseRow = new QHBoxLayout(m_advancedScope);
@@ -792,6 +798,8 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         else LocateTableRow();
     });
 
+    ads::CDockManager::setAutoHideConfigFlags(ads::CDockManager::DefaultAutoHideConfig);
+    ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::AutoHideCloseOnOutsideMouseClick,false);
     m_docks = new ads::CDockManager(this);
     m_docks->setObjectName("SclDockManager");
     outer->addWidget(m_docks, 1);
@@ -908,7 +916,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_tableDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     auto* tableArea = m_docks->addDockWidget(ads::CenterDockWidgetArea, m_tableDock);
     m_inspectorDock = dock(QStringLiteral("属性与依据"), "SclInspectorDock", m_inspector);
-    m_docks->addDockWidget(ads::BottomDockWidgetArea, m_inspectorDock, tableArea);
+    m_docks->addDockWidget(ads::RightDockWidgetArea, m_inspectorDock, tableArea);
     auto* navigationPane = new QWidget(this);
     auto* navigationLayout = new QVBoxLayout(navigationPane);
     navigationLayout->setContentsMargins(0, 0, 0, 0);
@@ -956,9 +964,8 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_treeDock = dock(QStringLiteral("工程导航"), "SclTreeDock", navigationPane);
     m_treeDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     m_docks->addDockWidget(ads::LeftDockWidgetArea, m_treeDock);
-    m_docks->setSplitterSizes(m_tableDock->dockAreaWidget(), {360, 230});
-    m_docks->setSplitterSizes(m_treeDock->dockAreaWidget(), {250, 900});
-    m_defaultLayout = m_docks->saveState(2);
+    ResponsiveDockController::DefaultColumns(m_treeDock,m_tableDock,m_inspectorDock);
+    m_defaultLayout = m_docks->saveState(3);
     auto* details = new QToolButton(this);
     details->setObjectName("SclToggleDetails");
     details->setCheckable(true);
@@ -1614,6 +1621,15 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     for (auto* interaction : findChildren<SclTableInteraction*>())
         interaction->SetReferenceTraceHandler([this](auto selection) { OpenReferenceTrace(std::move(selection)); });
     RestoreWorkspaceLayout();
+    m_defaultColumnsPending=!m_docks->property("LayoutWasRestored").toBool();
+    m_responsive = new ResponsiveDockController(m_docks,m_treeDock,m_tableDock,m_inspectorDock,3);
+    connect(m_responsive,&ResponsiveDockController::InitializeLayout,this,[this] {
+        if(m_defaultColumnsPending) {
+            ResponsiveDockController::DefaultColumns(m_treeDock,m_tableDock,m_inspectorDock);
+            m_defaultLayout=m_docks->saveState(3); m_defaultColumnsPending=false;
+        }
+        m_responsive->SetReady();
+    });
     for(auto* button:findChildren<SclUnitButton*>()) connect(button,&SclUnitButton::Revise,this,
         [this](auto snapshot,auto unit) {
             if(!m_snapshot || snapshot!=m_snapshot || !unit || unit->document!=m_snapshot->analysis.document) return;
@@ -1627,6 +1643,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     connect(m_failedSource, &QPushButton::clicked, this, [this] {
         m_showingFailure = true;
         m_sourceDirty = true;
+        m_inspectorDock->toggleView(true);
         m_inspector->setCurrentIndex(2);
         RefreshSourcePreview();
     });
@@ -1641,9 +1658,7 @@ SclWorkspace::~SclWorkspace()
     for (auto* object : findChildren<QObject*>()) QObject::disconnect(object, nullptr, this, nullptr);
     QSettings settings(QSettings::defaultFormat(), QSettings::UserScope,
         QStringLiteral("IEC61850Simulator"), QStringLiteral("IEC61850Simulator"));
-    const auto state = m_docks->saveState(2);
-    settings.setValue("SclWorkspace/Layout", state);
-    settings.setValue("SclWorkspace/LayoutSha256", QCryptographicHash::hash(state, QCryptographicHash::Sha256));
+    SaveModuleLayout();
     settings.setValue("SclWorkspace/TaskView", m_preferTaskView);
     settings.sync();
     if (settings.status() != QSettings::NoError)
@@ -1653,6 +1668,9 @@ SclWorkspace::~SclWorkspace()
 
 void SclWorkspace::hideEvent(QHideEvent* event)
 {
+    if(m_responsive) m_responsive->Dismiss();
+    if(m_searching || m_searchDelay->isActive()) CancelSearch();
+    m_taskBrowser->Suspend();
     CancelAdvancedRestore();
     m_advancedEvidence->Cancel(); m_advancedEvidenceId = 0;
     m_offlineCheck->Cancel();
@@ -1673,6 +1691,8 @@ void SclWorkspace::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
     m_docks->show();
+    m_taskBrowser->Resume();
+    if(m_responsive) m_responsive->Update();
     RefreshOverviewSummary();
     RefreshSourcePreview();
     QueryAdvancedEvidence();
@@ -1687,10 +1707,13 @@ void SclWorkspace::resizeEvent(QResizeEvent* event)
 
 void SclWorkspace::ResetWorkspaceLayout()
 {
-    m_docks->restoreState(m_defaultLayout, 2);
+    if(m_responsive) m_responsive->Reset();
+    m_docks->restoreState(m_defaultLayout, 3);
     m_treeDock->toggleView(true);
     m_tableDock->toggleView(true);
     m_inspectorDock->toggleView(true);
+    ResponsiveDockController::DefaultColumns(m_treeDock,m_tableDock,m_inspectorDock);
+    if(m_responsive) m_responsive->Update();
 }
 
 void SclWorkspace::RestoreWorkspaceLayout()
@@ -1698,14 +1721,32 @@ void SclWorkspace::RestoreWorkspaceLayout()
     QSettings settings(QSettings::defaultFormat(), QSettings::UserScope,
         QStringLiteral("IEC61850Simulator"), QStringLiteral("IEC61850Simulator"));
     m_preferTaskView = settings.value("SclWorkspace/TaskView", true).toBool();
-    const auto state = settings.value("SclWorkspace/Layout").toByteArray();
-    if (state.isEmpty())
-        return;
-    if (settings.value("SclWorkspace/LayoutSha256").toByteArray()
-            != QCryptographicHash::hash(state, QCryptographicHash::Sha256)
-        || !m_docks->restoreState(state, 2) || !m_treeDock->dockAreaWidget()
+    if (!UiLayoutStore::Restore(m_docks,"SclWorkspace",3) || !m_treeDock->dockAreaWidget()
         || !m_tableDock->dockAreaWidget() || m_treeDock->isClosed() || m_tableDock->isClosed())
+    {
+        if(m_docks->property("LayoutFallback").toString().isEmpty()) {
+            UiLayoutStore::Backup("SclWorkspace",QStringLiteral("必要面板缺失"));
+            m_docks->setProperty("LayoutFallback",QStringLiteral("必要面板缺失"));
+        }
         ResetWorkspaceLayout();
+    }
+}
+
+QWidget* SclWorkspace::TakeContextBar()
+{
+    layout()->removeWidget(m_contextBar);
+    findChild<QPushButton*>("SclResetLayout")->hide();
+    findChild<QToolButton*>("SclToggleDetails")->hide();
+    return m_contextBar;
+}
+void SclWorkspace::ResetModuleLayout() { ResetWorkspaceLayout(); }
+void SclWorkspace::OpenInspector() { m_responsive->OpenInspector(); RefreshSourcePreview(); }
+void SclWorkspace::ToggleInspector() { m_responsive->ToggleInspector(); RefreshSourcePreview(); }
+void SclWorkspace::OpenNavigation() { m_responsive->OpenNavigation(); }
+void SclWorkspace::SaveModuleLayout()
+{
+    if(m_responsive) m_responsive->Normalize();
+    UiLayoutStore::Save(m_docks,"SclWorkspace",3);
 }
 
 bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)

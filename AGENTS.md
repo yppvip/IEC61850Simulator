@@ -21,8 +21,9 @@
 - 当前 PING 在 Qt Concurrent 后台任务执行，每次独占 context；不得跨线程共享 context，不得在 GUI 线程执行阻塞 Redis I/O。订阅另行接入。
 - 开发时同步维护 `README.md`、`AGENTS.md`、`docs/DEVELOPMENT.md` 及适用的第三方依赖记录。
 - 当前功能与 UI / 交互交接汇总见 [docs/FunctionSummary.md](docs/FunctionSummary.md)，业务语义整理至 Task11 T11.5，已补充 T12.1 UI 基础设施；后续页面或交互变更应同步该汇总，并保留占位、受限支持与验证边界。
-- 新 UI 改造按 [Task12](docs/Tasks/Task12.md) 的 T12.0–T12.10 分阶段推进。2026-12-01 [T12.0](docs/Tasks/Task12T12.0.md) 初轮原生返回锚点失败已修复复核，随后完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付，T12.2 未开始。冻结目录 `build/task12-t120/frozen-baseline/` 不得回编覆盖，原失败不删除；200% 原生旧短窗限制保留。隔离探针在 `tests/prototypes/task12/`，不接入正式业务；规格输入在 `tests/fixtures/ui/Task12Scenarios.json`。设计资源缺失时按用户要求提供 prompt，现有 [资源补齐](docs/Tasks/Task12DesignResourcePrompts.md) 和补充候选包不等于全部 Qt 验收。执行前读取 D01–D20：主体继续 Widgets + ADS，SCL 复用真实服务；缺失协议后台页面通过显式 DEMO 服务交付交互，不将模拟连接、订阅、发布或样例 ICD 当成真实能力。26px 仅为单行最小高度，保留完整换行、按需测高、原文和统一历史契约。MDI 仅在观测画布内；外层与各模块内部 ADS 独立管理，布局分别版本化。语言切换优先重译，不能销毁会话或草稿；场景配置独立于只读 SCL，真实设备只读。
+- 新 UI 改造按 [Task12](docs/Tasks/Task12.md) 的 T12.0–T12.10 分阶段推进。2026-12-01 [T12.0](docs/Tasks/Task12T12.0.md) 初轮原生返回锚点失败已修复复核，随后完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付，[T12.2](docs/Tasks/Task12T12.2.md) 已通过六模块外壳与布局迁移工程门槛（CTest 26/26、四档外壳 96/96、原生外壳 24/24、深浅 SCL 各 11/11），人工/实体边界见阶段记录；T12.3 未实施。冻结目录 `build/task12-t120/frozen-baseline/` 不得回编覆盖，原失败不删除；200% 原生旧短窗限制保留。隔离探针在 `tests/prototypes/task12/`，不接入正式业务；规格输入在 `tests/fixtures/ui/Task12Scenarios.json`。设计资源缺失时按用户要求提供 prompt，现有 [资源补齐](docs/Tasks/Task12DesignResourcePrompts.md) 和补充候选包不等于全部 Qt 验收。执行前读取 D01–D20：主体继续 Widgets + ADS，SCL 复用真实服务；缺失协议后台页面通过显式 DEMO 服务交付交互，不将模拟连接、订阅、发布或样例 ICD 当成真实能力。26px 仅为单行最小高度，保留完整换行、按需测高、原文和统一历史契约。MDI 仅在观测画布内；外层与各模块内部 ADS 独立管理，布局分别版本化。语言切换优先重译，不能销毁会话或草稿；场景配置独立于只读 SCL，真实设备只读。
 - T12.1 资源在 `res/ui/`、`res/Ui.qrc`，通过 `scripts/SyncUiIcons.ps1` 验源散列并机械同步，图形源仍为 design/icons/GenerateIcons.js。主题/字体/语义色集中到 ThemeTokens/ThemeManager，新增组件使用 28px 控件规范，旧 SCL 保留紧凑几何至后续迁移；不得用全局控件增高破坏短窗可见性。AppSettings 只写 Ui/Theme、Ui/Language，不碰 Redis/布局/SCL 键。内置 JSON + scoped QTranslator 仅覆盖新增组件与入口，完整旧 UI 重译仍待 T12.9。UI 原生/剪贴板回归串行运行，CTest 默认 25 项；主题可通过 MainWindowBaselineTest 的 IEC61850_UI_THEME=dark/light 独立验证，保持临时 QSettings。
+- T12.2 外层 ADS v2 只管理 ApplicationWorkspaceDock；SCL 内部 v3，模型读取/仿真/监控/观测内部各 v1，设置为普通 QWidget。UiLayoutStore 分命名空间保存版本/摘要，旧版及损坏数据先备份到 UiLayoutBackups 再回退，并用单处非模态提示。ResponsiveDockController 只临时折叠同一面板，保存前归位；不能覆盖用户拖动/固定布局。导航与检查器各自保存固定状态，真实 splitter 拖动保留宽度；首次 show 的 100px 临时分配不能触发自动折叠。弹出菜单优先于外部点击收起，搜索编辑器的 Esc 优先取消搜索。新增占位模块首次进入创建后保留，不因切页重建 SCL、历史或草稿。旧服务器/客户端分别归仿真/监控模块，通过文件菜单兼容入口创建占位；不得称为运行实例。SCL 隐藏时取消页面查询，TaskBrowser 恢复同快照的待完成位置；单位修订沿用隐藏清理契约。MMS 字段可见选择在按需测高中保持，显式离屏历史及用户主动滚动不强制归零。Task12ShellWorkflow 独立 CTest，原测试超时保持不变。
 - T12.0 探针确定 ADS auto-hide 需模块级 Esc/原焦点恢复控制；MDI 沿用 QMdiArea，标题样式适配不改变窗口所有权；冻结列由主表单独测高并镜像行高/滚动、共享换行 delegate。本机未安装 QtSvg/LinguistTools，先验证物理像素 PNG 路线；新增依赖或翻译工具仍须在对应阶段明确来源和部署。实体高 DPI/跨屏、图标光学与正式输入/历史集成尚未验收。
 - `.gitignore` 区分库构建产物与 `tools/` 中需要分发的 EXE/DLL，不得全局忽略 EXE/DLL。历史已跟踪的 Redis PID 本轮保留用户修改及跟踪状态。
 
@@ -30,7 +31,7 @@
 
 - 2026-11-30 用户明确要求通过 Stitch 继续原 IEC61850 Simulator Desktop UI 项目，设计补充候选包见 [交接清单](design/supplements/task12-20261130/README.md)。原始返回保留，整理稿修正尺寸、离线依赖和领域文案；设计稿生成、图标机械导出不等于 Qt 光学/高 DPI 或 T12 阶段验收，不接入 qrc、不改变正式程序能力。
 
-- QtADS 源码固定在 `third_party/Qt-Advanced-Docking-System-5.0.0`，由根 CMake 通过 `add_subdirectory()` 构建并链接。
+- QtADS 源码固定在 `third_party/Qt-Advanced-Docking-System-5.0.0`，由根 CMake 通过 `add_subdirectory()` 构建并链接。 T12.2 本地 tab 延迟回调寿命修补见 [记录](third_party/patches/QtADS-5.0.0/Task12TabLifetime/README.md)，原文件与 patch 已备份；上游版本仍为 5.0.0，不回编旧冻结运行库。
 - 运行时 DLL 随可执行文件部署到 `build/<preset>/bin/`，由 CMake 的构建后步骤或 `install()` 规则完成。
 - Windows 默认构建的 `DeployRuntime` 目标必须部署 Qt 插件及递归第三方 DLL；启动回归不得继承 MSYS2 的 PATH，以验证双击启动所需依赖完整。
 - `tools/QtADS/` 仅可作为本机兼容缓存；其中的二进制文件不提交到版本库。

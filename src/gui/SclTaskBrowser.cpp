@@ -231,6 +231,7 @@ void SclTaskBrowser::Cancel()
 
 void SclTaskBrowser::SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot)
 {
+    m_resumeLocation.reset();
     Cancel();
     m_snapshot = std::move(snapshot);
     m_signal.reset();
@@ -306,6 +307,20 @@ SclTaskBrowser::Location SclTaskBrowser::CurrentLocation() const
         table->verticalScrollBar()->value(), m_view->ConnectionsView()->CurrentLocation(),
         m_model->Row(m_model->index(top, 0)), top < 0 ? 0 : -table->rowViewportPosition(top),
         m_view->PublicationView()->CurrentLocation(), m_view->MmsView()->CurrentLocation()};
+}
+
+void SclTaskBrowser::Suspend()
+{
+    if(m_snapshot && (m_query || m_selection || m_delay.isActive()))
+        m_resumeLocation=m_restore ? m_restore : std::optional(CurrentLocation());
+    Cancel();
+}
+void SclTaskBrowser::Resume()
+{
+    if(m_resumeLocation && m_snapshot && m_view->isVisible()) {
+        const auto location=std::exchange(m_resumeLocation,std::nullopt);
+        RestoreLocation(*location);
+    }
 }
 
 void SclTaskBrowser::RestoreLocation(const Location& location)
@@ -436,6 +451,7 @@ void SclTaskBrowser::Schedule()
 
 void SclTaskBrowser::RunFilter()
 {
+    if(!m_view->isVisible()) { m_resumeLocation=m_restore ? m_restore : std::optional(CurrentLocation()); return; }
     const auto snapshot = m_snapshot;
     const auto kind = Kind();
     const auto ied = m_ied;
@@ -446,6 +462,7 @@ void SclTaskBrowser::RunFilter()
         watcher->deleteLater();
         if (m_query != task || m_snapshot != snapshot)
             return;
+        m_query.reset();
         auto rows = watcher->future().takeResult();
         if (!rows)
         {
@@ -559,6 +576,7 @@ void SclTaskBrowser::SelectRow(const QModelIndex& row)
         watcher->deleteLater();
         if (m_selection != task || m_snapshot != snapshot)
             return;
+        m_selection.reset();
         auto result = watcher->future().takeResult();
         if (!result)
         {

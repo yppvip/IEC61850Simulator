@@ -30,3 +30,9 @@ T12.1（2026-12-01）继续复用现有 Qt/ADS/hiredis，没有新增第三方�
 ## Windows Qt 运行时部署
 
 Qt 和 MinGW/UCRT64 运行时来自本机所选工具链，未作为库源码新增到仓库。`DeployRuntime` 从同一 Qt/编译器安装复制 Qt 插件及递归 DLL（例如 ICU、FreeType、HarfBuzz、GLib、图片与压缩库），避免依赖开发终端的 PATH；实际版本随该 Qt 安装确定，不得混用 MinGW64 与 UCRT64 的二进制。生成文件仅保存在忽略的 `build/<构建目录>/bin/`。该开发部署步骤不生成包含全部许可证的正式发布包，正式分发仍需按实际工具链包补齐相应来源、版本和许可证。
+
+## Task12 T12.2 布局与外壳（2026-12-01）
+
+继续复用 Qt 6.12.0 / GCC 16.2.0、QtADS 5.0.0、hiredis 1.3.0。外壳、布局备份、auto-hide 控制和临时面板均使用现有 Qt Widgets / ADS，没有增加库、字体、独立工具、网络下载或运行时服务。库源码和许可证仍在 third_party；tools/Redis、运行配置与迁移均未修改。验证和部署记录见 [T12.2](../docs/Tasks/Task12T12.2.md)。
+
+T12.2 用户拖动/固定/保存/重开回归复现 QtADS 5.0.0 延迟 tab 滚动访问失效指针（0xc0000005）。本轮仅在 `DockAreaTabBar.cpp` 将该延迟引用改为 QPointer，并确认 tab 仍属于原 tab bar；上游版本仍固定 5.0.0。原始源码（带版权头）、原/新 SHA-256、精确 patch 与原因保存在 [本地修补记录](patches/QtADS-5.0.0/Task12TabLifetime/README.md)。原许可证保留；没有新增依赖。只重编 task12-t122，不覆盖历史冻结 DLL。

@@ -5,6 +5,8 @@
 #include "ThemeManager.hpp"
 #include "UiComponentGallery.hpp"
 #include "UiIcons.hpp"
+#include "UiLayoutStore.hpp"
+#include "ResponsiveDockController.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -34,7 +36,7 @@
 namespace
 {
 Q_LOGGING_CATEGORY(UiLog, "iec61850sim.ui")
-constexpr int DockLayoutVersion = 1;
+constexpr int DockLayoutVersion = 2;
 constexpr auto DockLayoutKey = "MainWindow/DockLayout";
 constexpr auto DockVersionKey = "MainWindow/DockLayoutVersion";
 constexpr auto DockDigestKey = "MainWindow/DockLayoutSha256";
@@ -50,13 +52,6 @@ QByteArray LayoutDigest(const QByteArray& layout)
     return QCryptographicHash::hash(layout, QCryptographicHash::Sha256);
 }
 
-QListWidget* CreateEndpointList(QWidget* parent)
-{
-    auto* list = new QListWidget(parent);
-    list->setSelectionMode(QAbstractItemView::SingleSelection);
-    list->setAlternatingRowColors(true);
-    return list;
-}
 } // namespace
 
 namespace iec61850sim
@@ -89,6 +84,18 @@ MainWindow::MainWindow(QWidget* parent)
     CreateDockLayout();
     m_defaultDockLayout = m_dockManager->saveState(DockLayoutVersion);
     RestoreDockLayout();
+    auto settings = LayoutSettings();
+    const auto last=settings.value("MainWindow/LastModule","Scl").toString();
+    for(const auto& definition:ModuleRegistry()) if(last==definition.key) m_module=definition.id;
+    SelectModule(m_module);
+    QStringList fallbacks;
+    for(auto* manager:findChildren<ads::CDockManager*>())
+        if(!manager->property("LayoutFallback").toString().isEmpty()) fallbacks.append(manager->objectName());
+    if(!fallbacks.isEmpty()) {
+        m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
+        m_layoutNotice->setToolTip(fallbacks.join(", ")); m_layoutNotice->show();
+    }
+    if(auto* theme=qApp->findChild<ThemeManager*>()) connect(theme,&ThemeManager::Changed,this,&MainWindow::RetranslateShell);
     m_sclStatus = new QLabel(statusBar());
     m_sclStatus->setObjectName(QStringLiteral("SclStatus"));
     m_sclStatus->setTextFormat(Qt::PlainText);
@@ -123,7 +130,7 @@ void MainWindow::CreateMenus()
     m_closeScl->setShortcut(QKeySequence::Close);
     connect(m_closeScl, &QAction::triggered, this, [this] {
         m_sclService->Close();
-        ShowWorkspace(false);
+        ShowWorkspace(true);
     });
     auto* viewMenu = menuBar()->addMenu(QStringLiteral("视图"));
     auto* simulation = viewMenu->addAction(QStringLiteral("仿真工作区"));
@@ -133,7 +140,22 @@ void MainWindow::CreateMenus()
     analysis->setObjectName("ShowSclWorkspace");
     connect(analysis, &QAction::triggered, this, [this] { ShowWorkspace(true); });
     viewMenu->addSeparator();
-    auto* reset = viewMenu->addAction(QStringLiteral("恢复默认布局"));
+    viewMenu->addSeparator();
+    for(const auto& definition:ModuleRegistry()) {
+        const int index=int(definition.id);
+        auto* action=viewMenu->addAction(UiShellText(definition.title));
+        action->setObjectName("ShowModule"+QString::fromLatin1(definition.key));
+        action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+%1").arg(index+1)));
+        connect(action,&QAction::triggered,this,[this,id=definition.id]{SelectModule(id);});
+        m_moduleActions[index]=action;
+    }
+    auto* commands=viewMenu->addAction(UiShellText("命令")); commands->setObjectName("ShowCommands");
+    commands->setShortcut(QKeySequence("Ctrl+K")); connect(commands,&QAction::triggered,this,&MainWindow::ShowCommands);
+    auto* tasks=viewMenu->addAction(UiShellText("任务")); tasks->setObjectName("ShowTasks");
+    connect(tasks,&QAction::triggered,this,&MainWindow::ShowTasks);
+    auto* diagnostics=viewMenu->addAction(UiShellText("日志诊断")); diagnostics->setObjectName("ShowDiagnostics");
+    connect(diagnostics,&QAction::triggered,this,&MainWindow::ShowDiagnostics);
+    auto* reset = viewMenu->addAction(QStringLiteral("恢复当前模块默认布局"));
     reset->setObjectName("ResetDockLayout");
     connect(reset, &QAction::triggered, this, &MainWindow::ResetDockLayout);
     auto* help = menuBar()->addMenu(QStringLiteral("帮助"));
@@ -153,101 +175,23 @@ void MainWindow::CreateToolBar()
 
     QAction* newClientAction = toolBar->addAction(QStringLiteral("新建客户端"));
     connect(newClientAction, &QAction::triggered, this, &MainWindow::CreateClient);
-}
-
-void MainWindow::CreateDockLayout()
-{
-    m_dockManager = new ads::CDockManager(this);
-    setCentralWidget(m_dockManager);
-
-    auto* welcomeLabel = new QLabel(QStringLiteral("欢迎使用 IEC61850Simulator\n\n"
-                                                   "可通过工具栏创建服务器或客户端，\n"
-                                                   "也可从“文件”菜单选择 SCL 文件。"));
-    welcomeLabel->setAlignment(Qt::AlignCenter);
-    m_workspacePages = new QStackedWidget;
-    m_workspacePages->addWidget(welcomeLabel);
-    m_sclWorkspace = new SclWorkspace(m_workspacePages);
-    connect(m_sclWorkspace,&SclWorkspace::OpenUnitCopy,m_sclService,&SclAnalysisService::Open);
-    m_workspacePages->addWidget(m_sclWorkspace);
-    m_workspaceDock = new ads::CDockWidget(m_dockManager, QStringLiteral("工作区"));
-    m_workspaceDock->setWidget(m_workspacePages);
-    m_workspaceDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
-    m_dockManager->addDockWidget(ads::CenterDockWidgetArea, m_workspaceDock);
-
-    m_serverList = CreateEndpointList(this);
-    m_serverDock = new ads::CDockWidget(m_dockManager, QStringLiteral("服务器"));
-    m_serverDock->setWidget(m_serverList);
-    m_serverDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
-    auto* serverArea = m_dockManager->addDockWidget(ads::LeftDockWidgetArea, m_serverDock);
-
-    m_clientList = CreateEndpointList(this);
-    m_clientDock = new ads::CDockWidget(m_dockManager, QStringLiteral("客户端"));
-    m_clientDock->setWidget(m_clientList);
-    m_clientDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
-    m_dockManager->addDockWidget(ads::BottomDockWidgetArea, m_clientDock, serverArea);
-
-    connect(m_serverList, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
-        ShowDetail(item->data(Qt::UserRole).toString(), item->text(), QStringLiteral("服务器"));
-    });
-    connect(m_clientList, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
-        ShowDetail(item->data(Qt::UserRole).toString(), item->text(), QStringLiteral("客户端"));
-    });
-}
-
-void MainWindow::RestoreDockLayout()
-{
-    const auto settings = LayoutSettings();
-    const auto layout = settings.value(DockLayoutKey).toByteArray();
-    if (layout.isEmpty() && !settings.contains(DockVersionKey))
-        return;
-
-    const bool legacy = !settings.contains(DockVersionKey);
-    bool validVersion = false;
-    const int version = settings.value(DockVersionKey).toInt(&validVersion);
-    const bool compatible = legacy || (validVersion && version == DockLayoutVersion
-        && settings.value(DockDigestKey).toByteArray() == LayoutDigest(layout));
-    if (compatible && m_dockManager->restoreState(layout, legacy ? 0 : version)
-        && m_workspaceDock->dockAreaWidget() && !m_workspaceDock->isClosed()
-        && m_serverDock->dockAreaWidget() && m_clientDock->dockAreaWidget())
-        return;
-
-    qWarning(UiLog) << "ADS 布局无法恢复，使用默认布局。";
-    ResetDockLayout();
-}
-
-void MainWindow::ResetDockLayout()
-{
-    const bool analysis = m_workspacePages->currentIndex() == 1;
-    if (analysis)
-        ShowWorkspace(false);
-    if (!m_dockManager->restoreState(m_defaultDockLayout, DockLayoutVersion))
-    {
-        qWarning(UiLog) << "无法恢复默认 ADS 布局。";
-        if (analysis)
-            ShowWorkspace(true);
-        return;
-    }
-    for (const auto& dock : m_detailDocks)
-    {
-        if (dock)
-        {
-            m_dockManager->addDockWidget(ads::CenterDockWidgetArea, dock, m_workspaceDock->dockAreaWidget());
-            dock->toggleView(true);
-        }
-    }
-    ShowWorkspace(analysis);
+    auto* compatibility=menuBar()->actions().front()->menu()->addMenu(UiShellText("兼容占位入口"));
+    compatibility->addAction(newServerAction); compatibility->addAction(newClientAction);
+    toolBar->hide();
 }
 
 void MainWindow::ShowSclHelp()
 {
     QMessageBox help(QMessageBox::Information, QStringLiteral("SCL 使用帮助"),
-        QStringLiteral("在「文件」中打开 ICD、SCD、CID 或 CCD。分析完成后进入工作台。\n\n"
+        QStringLiteral("左侧依次为 SCL、模型读取、IED 仿真、数据监控、观测台和设置。Ctrl+Alt+1…6 切换模块，Ctrl+K 打开命令。\n"
+            "未接入模块显示空态；服务器/客户端兼容入口只创建占位。窄窗通过「导航」「详情」打开抽屉，Esc 收起。\n\n"
+            "在「文件」中打开 ICD、SCD、CID 或 CCD。分析完成后进入工作台。\n\n"
             "从「概览」「信号查阅」「GOOSE」「SV」「文件检查」进入任务页。选择装置或切回整个工程。\n"
             "信号页可切换本机对象和外部输入。选中一行后，从文件依据列表打开对应原文。\n"
             "「收发关系」按方向、对端装置和发布流展开；成员表显示原始序号与接收内部地址，摘要显示 APPID/MAC/VLAN。\n"
             "在「关系图」中选择成员，拖动平移、Ctrl+滚轮缩放，双击节点看原文。虚线仅代表候选，不能证明现场已收到。\n"
             "「高级视图」保留工程树表和引用关系。顶部全局搜索始终搜索整个工程。\n"
-            "默认左侧树、右上业务页、右下详情，可拖动标题栏调整或浮动。点「详情」收起详情，点「重置工作台布局」恢复。\n"
+            "默认左侧导航、中央业务页、右侧检查器；窄窗用「详情」打开抽屉，Esc 收起，可拖动标题栏调整或浮动。点「详情」收起详情，点「重置工作台布局」恢复。\n"
             "Ctrl+F 聚焦搜索，Enter 立即查询或打开选中的结果，Esc 取消搜索，Alt+左右方向键浏览历史。\n\n"
             "在「引用与使用方」中沿报告、数据集和 FCDA 追查对象。点「打开引用拓扑」在默认浏览器查看本地快照。\n"
             "浏览器中可用 Tab 和 Enter 操作关系列表及「以此为焦点」。重载后请从工作台重新打开拓扑。\n"
@@ -265,14 +209,16 @@ void MainWindow::closeEvent(QCloseEvent* event)
     if (!event->isAccepted())
         return;
     m_sclService->Close();
-    if (m_workspacePages->currentIndex() == 1)
-        RestoreSimulationLists();
+    for(auto* module:m_modules) if(module && module->Responsive()) module->Responsive()->Normalize();
     for (const auto& dock : m_detailDocks.values())
         if (dock)
             dock->deleteDockWidget();
     m_detailDocks.clear();
+    for(auto* module:m_modules) if(module) module->SaveLayout();
+    m_sclWorkspace->SaveModuleLayout();
 
     auto settings = LayoutSettings();
+    settings.setValue("MainWindow/LastModule",QString::fromLatin1(ModuleRegistry()[int(m_module)].key));
     const auto layout = m_dockManager->saveState(DockLayoutVersion);
     settings.setValue(DockLayoutKey, layout);
     settings.setValue(DockVersionKey, DockLayoutVersion);
@@ -355,6 +301,7 @@ void MainWindow::UpdateSclStatus()
     if (m_sclService->sourceChanged())
         text += QStringLiteral(" · 当前文件已变化，请重新加载");
     m_sclStatus->setText(text);
+    RetranslateShell();
     m_sclStatus->setToolTip(QStringLiteral("<qt>%1</qt>")
         .arg((detail + '\n' + text).toHtmlEscaped().replace('\n', QStringLiteral("<br>"))));
     m_reloadScl->setEnabled(!requested.isEmpty());
@@ -367,33 +314,15 @@ void MainWindow::UpdateSclStatus()
 
 void MainWindow::ShowWorkspace(bool analysis)
 {
-    if (analysis && m_workspacePages->currentIndex() == 0)
-    {
-        m_serverWasOpen = !m_serverDock->isClosed();
-        m_clientWasOpen = !m_clientDock->isClosed();
-        m_serverDock->toggleView(false);
-        m_clientDock->toggleView(false);
-    }
-    else if (!analysis && m_workspacePages->currentIndex() == 1)
-        RestoreSimulationLists();
-    m_workspacePages->setCurrentIndex(analysis ? 1 : 0);
-    m_workspaceDock->toggleView(true);
-    m_workspaceDock->raise();
-}
-
-void MainWindow::RestoreSimulationLists()
-{
-    m_serverDock->toggleView(m_serverWasOpen);
-    m_clientDock->toggleView(m_clientWasOpen);
+    SelectModule(analysis ? ModuleId::Scl : ModuleId::Simulation);
 }
 
 void MainWindow::CreateServer()
 {
-    if (m_workspacePages->currentIndex() == 1)
-        ShowWorkspace(false);
+    SelectModule(ModuleId::Simulation);
     const QString name = QStringLiteral("服务器 %1").arg(++m_serverCount);
     const QString identifier = QStringLiteral("server-%1").arg(m_serverCount);
-    auto* item = new QListWidgetItem(QStringLiteral("%1  [已创建]").arg(name), m_serverList);
+    auto* item = new QListWidgetItem(QStringLiteral("%1  [占位 · 未运行]").arg(name), m_serverList);
     item->setData(Qt::UserRole, identifier);
     m_serverList->setCurrentItem(item);
     ShowDetail(identifier, name, QStringLiteral("服务器"));
@@ -403,11 +332,10 @@ void MainWindow::CreateServer()
 
 void MainWindow::CreateClient()
 {
-    if (m_workspacePages->currentIndex() == 1)
-        ShowWorkspace(false);
+    SelectModule(ModuleId::Monitoring);
     const QString name = QStringLiteral("客户端 %1").arg(++m_clientCount);
     const QString identifier = QStringLiteral("client-%1").arg(m_clientCount);
-    auto* item = new QListWidgetItem(QStringLiteral("%1  [已创建]").arg(name), m_clientList);
+    auto* item = new QListWidgetItem(QStringLiteral("%1  [占位 · 未运行]").arg(name), m_clientList);
     item->setData(Qt::UserRole, identifier);
     m_clientList->setCurrentItem(item);
     ShowDetail(identifier, name, QStringLiteral("客户端"));
@@ -417,22 +345,28 @@ void MainWindow::CreateClient()
 
 void MainWindow::ShowDetail(const QString& identifier, const QString& title, const QString& type)
 {
+    const auto module=identifier.startsWith("server-") ? ModuleId::Simulation : ModuleId::Monitoring;
+    SelectModule(module);
+    auto* host=m_modules[int(module)];
+    host->Responsive()->Normalize();
     if (const QPointer<ads::CDockWidget> existingDock = m_detailDocks.value(identifier); !existingDock.isNull())
     {
         existingDock->toggleView(true);
         existingDock->raise();
+        host->Responsive()->Update();
         return;
     }
 
-    auto* detailLabel = new QLabel(QStringLiteral("%1\n\n名称：%2\n状态：已创建\n\n变量和参数将在后续阶段接入。")
+    auto* detailLabel = new QLabel(QStringLiteral("%1\n\n名称：%2\n状态：占位 · 未运行\n\n变量和参数将在后续阶段接入。")
                                        .arg(type, title));
     detailLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     detailLabel->setMargin(16);
 
-    auto* detailDock = new ads::CDockWidget(m_dockManager, title);
+    auto* detailDock = new ads::CDockWidget(host->Docks(), title);
     detailDock->setWidget(detailLabel);
     detailDock->setFeature(ads::CDockWidget::DockWidgetDeleteOnClose, true);
-    m_dockManager->addDockWidget(ads::CenterDockWidgetArea, detailDock, m_workspaceDock->dockAreaWidget());
+    host->Docks()->addDockWidget(ads::CenterDockWidgetArea, detailDock, host->Center()->dockAreaWidget());
+    host->Responsive()->Update();
     m_detailDocks.insert(identifier, detailDock);
     connect(detailDock, &QObject::destroyed, this, [this, identifier]() {
         m_detailDocks.remove(identifier);

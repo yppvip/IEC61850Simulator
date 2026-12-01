@@ -37,7 +37,7 @@ SclUnitEditView::SclUnitEditView(QWidget* parent):QWidget(parent),m_session(this
     m_targetLabel->setWordWrapMode(QTextOption::WrapAnywhere); m_targetLabel->setMaximumHeight(110);
     m_targetLabel->setMinimumSize(0,60); m_targetLabel->setObjectName("SclEditTarget");
     layout->addWidget(new QLabel(QStringLiteral("单位修订 · 锁定原文件对象"),body)); layout->addWidget(m_targetLabel);
-    auto* warning=new QLabel(QStringLiteral("只修订单位声明，不换算数值。原文和查阅结果仍属于原文件。离开修订页将丢弃未保存的修订。副本仅通过当前实现的局部检查；完整 XSD/CDC、厂商导入和在线验证未执行。"),body);
+    auto* warning=new QLabel(QStringLiteral("只修订单位声明，不换算数值。原文和查阅结果仍属于原文件。离开修订页或切换模块将丢弃未保存的修订，请先保存提案。副本仅通过当前实现的局部检查；完整 XSD/CDC、厂商导入和在线验证未执行。"),body);
     warning->setWordWrap(true); warning->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); layout->addWidget(warning);
     auto* form=new QFormLayout; form->setRowWrapPolicy(QFormLayout::WrapLongRows); layout->addLayout(form);
     m_si=new QComboBox(body); m_multiplier=new QComboBox(body);
