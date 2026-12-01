@@ -1,0 +1,39 @@
+/* Grid Cyan Industrial: foundation only; business routing/layout is unchanged. */
+QWidget { color: @text; }
+QMainWindow, QDialog, QStatusBar, QMenuBar, QToolBar { background: @base; }
+QAbstractItemView, QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QSpinBox, QDoubleSpinBox, QComboBox {
+    background: @sunken; color: @text; border: 1px solid @border;
+    selection-background-color: @selection; selection-color: @text;
+}
+/* Legacy SCL geometry stays compact until its staged layout migration. */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { min-height: 20px; padding: 0 6px; }
+QPushButton, QToolButton { min-height: 20px; padding: 0 8px; border: 1px solid @border; border-radius: 4px; background: @panel; }
+#UiComponentGallery QLineEdit, #UiComponentGallery QComboBox,
+#UiComponentGallery QPushButton, #UiComponentGallery QToolButton { min-height: 26px; }
+QPushButton:hover, QToolButton:hover { background: @raised; border-color: @strong; }
+QPushButton:pressed, QToolButton:pressed, QToolButton:checked { background: @selection; border-color: @accent; }
+QPushButton:focus, QToolButton:focus, QLineEdit:focus, QComboBox:focus, QAbstractItemView:focus { border: 2px solid @accent; }
+QPushButton:disabled, QToolButton:disabled, QLineEdit:disabled { color: @muted; border-color: @border; }
+QLineEdit[invalid="true"] { border: 2px solid @error; }
+QHeaderView::section { background: @panel; color: @secondary; border: 0; border-right: 1px solid @border; border-bottom: 1px solid @border; padding: 4px 6px; min-height: 18px; }
+QTableView, QTreeView { gridline-color: @border; }
+QAbstractItemView::item:selected { background: @selection; color: @text; }
+QTabWidget::pane { border: 1px solid @border; background: @panel; }
+QTabBar::tab { background: @panel; color: @secondary; padding: 5px 10px; border-bottom: 2px solid transparent; }
+QTabBar::tab:selected { color: @text; border-bottom-color: @accent; }
+QMenu { background: @raised; border: 1px solid @strong; padding: 4px; }
+QMenu::item { padding: 5px 22px; }
+QMenu::item:selected { background: @selection; }
+QMenu::item:disabled { color: @muted; }
+QToolTip { background: @raised; color: @text; border: 1px solid @strong; padding: 5px; }
+QGroupBox { border: 1px solid @border; border-radius: 4px; margin-top: 18px; padding: 8px; }
+QGroupBox::title { subcontrol-origin: margin; left: 8px; color: @secondary; }
+QLabel[role="secondary"] { color: @secondary; }
+ads--CDockContainerWidget, ads--CDockWidget { background: @panel; }
+ads--CDockAreaWidget { background: @panel; border: 1px solid @border; }
+ads--CDockAreaTitleBar { background: @raised; border-bottom: 1px solid @border; }
+ads--CDockWidgetTab { background: @panel; padding: 3px 6px; }
+ads--CDockWidgetTab[activeTab="true"] { border-bottom: 2px solid @accent; color: @text; }
+/* Dock chrome uses 16px actions, not the 28px form-control minimum. */
+ads--CTitleBarButton, ads--CTabBarButton { min-height: 16px; min-width: 16px; padding: 0; border: 0; }
+QSplitter::handle { background: @border; }

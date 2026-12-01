@@ -1,10 +1,18 @@
 # IEC61850Simulator 开发与架构设计
 
-2026-11-30 按用户要求调用 Stitch 继续原项目，新增设计资源候选包见 [交接清单](../design/supplements/task12-20261130/README.md) 和 [离线索引](../design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板、双主题 SVG/小尺寸 PNG、原始提示词/返回与可重现整理脚本。实际尺寸及离线资源已独立检查，Qt 运行/光学/高 DPI 与 Task12 实施门槛仍待执行；不修改程序、依赖、Redis 或 tools 迁移。
+2026-11-30 按用户要求调用 Stitch 继续原项目，新增设计资源候选包见 [交接清单](../design/supplements/task12-20261130/README.md) 和 [离线索引](../design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板、双主题 SVG/小尺寸 PNG、原始提示词/返回与可重现整理脚本。该资源交付本身未修改正式程序；2026-12-01 T12.1 已接入 PNG/ICO 基础资源，具体 Qt 验证及仍待测项见阶段记录。
 
 当前功能与 UI / 交互设计交接以 [FunctionSummary](FunctionSummary.md) 为集中阅读入口，包含正式页面、数据范围、操作流程和文本结构图；本文件仍保留长期架构设想及历史实施记录，不能将规划能力当作已实现功能。
 
-2026-11-30 新 UI 设计与分阶段执行方案见 [Task12](Tasks/Task12.md)，整体方案已获用户同意，T12.0–T12.10 未实施。方案基于 `design/index.html`、`design/DESIGN.md` 及六张本地 Stitch 概念图，主线为 Widgets + ADS + Model/View 与局部自绘，观测台在画布内使用 QMdiArea；QML 仅在后续局部原型证明收益后考虑。外层/模块内 ADS 归属独立，SCL 功能复用现有后台和历史；未接通协议的模型读取、仿真、监控通过显式 DEMO 服务完成页面交互。Task12 第 3 节集中处理行高、连接生命周期、只读权限、布局版本、翻译、场景保存和演示边界，第 15–16 节规定阶段交付与验证。设计资源核查及用户转交设计方的请求见 [补齐 Prompt](Tasks/Task12DesignResourcePrompts.md)，资源可按阶段补充，现有内容足够开始基线和外壳探针。本次没有修改程序、依赖、Redis 或运行配置。
+2026-12-01 新 UI 按 [Task12](Tasks/Task12.md) 执行。[T12.0](Tasks/Task12T12.0.md) 初轮数据集返回顶部 214→216 的失败已在独立 `task12-t120-fix` 构建修复：成员交付保留历史选择可见性，不覆盖用户主动滚离选择的顶部锚点。原断言下 CTest 24/24、原生基线 11/11 通过后进入 [T12.1](Tasks/Task12T12.1.md)，原冻结 49 项和失败日志保持不变；200% 原生旧短窗限制独立保留。
+
+T12.1 已完成工程交付：`UiFoundation` 静态目标集中 AppSettings、ThemeTokens、ThemeManager、UiIcons、UiComponents 与 qrc；正式 Main 初始化深浅主题和设置，菜单“基础组件与外观”承载 UiComponentGallery。模块资源为现有 90 PNG 与七档 ICO 的机械副本，`SyncUiIcons.ps1` 验源散列后同步；无新增外部库或字体。按物理像素选择 raster，内置 JSON + scoped QTranslator 重译新增组件，避免新增 QtSvg/LinguistTools 依赖。旧 SCL 继承全局主题，完整值与按需测高保留，只有选中边线做样式适配；新增组件采用 28px 控件规范，旧上下布局维持紧凑几何，避免挤掉数据行。完整旧 UI 重译、六模块外壳和三栏迁移尚未实施。
+
+T12.1 独立 Debug / 清洁 PATH CTest 25/25（54.27 秒）；四档深浅/中英组件 16/16、原生组件 4/4、深浅正式 SCL 各 11/11、仓库外内嵌资源组件 4/4 通过。原生/剪贴板测试串行，设置与工程样本隔离；实体跨屏和已知旧短窗/DPI 项不冒充通过。运行程序为 `build/task12-t121/bin/IEC61850Simulator.exe`，T12.2 未开始。Redis 配置及 tools 迁移不变。
+
+T12.0 的 `tests/prototypes/task12/` 为不加入根构建的独立工程，复用 QtADS 5.0.0 和真实 SclTableInteraction；四类探针在 100/125/150/200% 程序驱动缩放下共 16/16 业务场景通过。ADS 抽屉需要模块控制 Esc 与原焦点；MDI 沿用画布内 QMdiSubWindow 并适配标题；冻结视图共享模型/选择/换行 delegate，主表独占测高后同步行高与滚动；图标按物理像素选现有 PNG，QtSvg/LinguistTools 本机缺失，后续接入须另验来源与部署。场景/能力初始输入在 `tests/fixtures/ui/Task12Scenarios.json`，不是已验证容量。产物及失败批次归 `build/task12-t120/`，`frozen-baseline/` 禁止配置或回编；复跑见探针 README。
+
+整体主线继续 Widgets + ADS + Model/View，外层和模块 ADS 分别拥有 Dock；SCL 复用现有真实服务与统一历史，其他模块通过显式 DEMO 服务交付交互。D01–D20、完整换行、只读真实设备、演示边界及阶段门槛继续适用。原设计核查见 [补齐 Prompt](Tasks/Task12DesignResourcePrompts.md)，候选资源见 [交接包](../design/supplements/task12-20261130/README.md)。实体跨屏、光学、真实产品交互与历史缺口仍按各自阶段保留。
 
 > 当前处于工程框架设计阶段。本文记录现阶段的软件结构、技术边界与待验证决策；具体依赖版本和协议能力将在原型验证后固定。
 

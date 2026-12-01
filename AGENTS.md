@@ -20,8 +20,10 @@
 - Redis 客户端使用 `third_party/hiredis-1.3.0`，静态链接；命令与响应通过 hiredis 处理，不继续手写 RESP。封装位于 `src/core/RedisClient.*`，UI 不直接调用 hiredis。
 - 当前 PING 在 Qt Concurrent 后台任务执行，每次独占 context；不得跨线程共享 context，不得在 GUI 线程执行阻塞 Redis I/O。订阅另行接入。
 - 开发时同步维护 `README.md`、`AGENTS.md`、`docs/DEVELOPMENT.md` 及适用的第三方依赖记录。
-- 当前功能与 UI / 交互交接汇总见 [docs/FunctionSummary.md](docs/FunctionSummary.md)，已按正式源码整理至 Task11 T11.5；后续页面或交互变更应同步该汇总，并保留占位、受限支持与验证边界。
-- 新 UI 改造按 [Task12](docs/Tasks/Task12.md) 的 T12.0–T12.10 分阶段推进，整体方案已获用户同意，尚未实施。设计资源缺失时按用户要求提供 prompt 由用户转交设计方，现有核查和请求见 [资源补齐](docs/Tasks/Task12DesignResourcePrompts.md)；不得将尚未补交的资源记为已验收。执行前读取其 D01–D20 冲突处理：主体继续 Widgets + ADS，SCL 复用真实服务；缺失协议后台页面通过显式 DEMO 服务交付交互，不将模拟连接、订阅、发布或样例 ICD 当成真实能力。26px 仅为单行最小高度，保留完整换行、按需测高、原文和统一历史契约。MDI 仅在观测画布内；外层与各模块内部 ADS 独立管理，布局分别版本化。语言切换优先重译，不能销毁会话或草稿；场景配置独立于只读 SCL，真实设备只读。
+- 当前功能与 UI / 交互交接汇总见 [docs/FunctionSummary.md](docs/FunctionSummary.md)，业务语义整理至 Task11 T11.5，已补充 T12.1 UI 基础设施；后续页面或交互变更应同步该汇总，并保留占位、受限支持与验证边界。
+- 新 UI 改造按 [Task12](docs/Tasks/Task12.md) 的 T12.0–T12.10 分阶段推进。2026-12-01 [T12.0](docs/Tasks/Task12T12.0.md) 初轮原生返回锚点失败已修复复核，随后完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付，T12.2 未开始。冻结目录 `build/task12-t120/frozen-baseline/` 不得回编覆盖，原失败不删除；200% 原生旧短窗限制保留。隔离探针在 `tests/prototypes/task12/`，不接入正式业务；规格输入在 `tests/fixtures/ui/Task12Scenarios.json`。设计资源缺失时按用户要求提供 prompt，现有 [资源补齐](docs/Tasks/Task12DesignResourcePrompts.md) 和补充候选包不等于全部 Qt 验收。执行前读取 D01–D20：主体继续 Widgets + ADS，SCL 复用真实服务；缺失协议后台页面通过显式 DEMO 服务交付交互，不将模拟连接、订阅、发布或样例 ICD 当成真实能力。26px 仅为单行最小高度，保留完整换行、按需测高、原文和统一历史契约。MDI 仅在观测画布内；外层与各模块内部 ADS 独立管理，布局分别版本化。语言切换优先重译，不能销毁会话或草稿；场景配置独立于只读 SCL，真实设备只读。
+- T12.1 资源在 `res/ui/`、`res/Ui.qrc`，通过 `scripts/SyncUiIcons.ps1` 验源散列并机械同步，图形源仍为 design/icons/GenerateIcons.js。主题/字体/语义色集中到 ThemeTokens/ThemeManager，新增组件使用 28px 控件规范，旧 SCL 保留紧凑几何至后续迁移；不得用全局控件增高破坏短窗可见性。AppSettings 只写 Ui/Theme、Ui/Language，不碰 Redis/布局/SCL 键。内置 JSON + scoped QTranslator 仅覆盖新增组件与入口，完整旧 UI 重译仍待 T12.9。UI 原生/剪贴板回归串行运行，CTest 默认 25 项；主题可通过 MainWindowBaselineTest 的 IEC61850_UI_THEME=dark/light 独立验证，保持临时 QSettings。
+- T12.0 探针确定 ADS auto-hide 需模块级 Esc/原焦点恢复控制；MDI 沿用 QMdiArea，标题样式适配不改变窗口所有权；冻结列由主表单独测高并镜像行高/滚动、共享换行 delegate。本机未安装 QtSvg/LinguistTools，先验证物理像素 PNG 路线；新增依赖或翻译工具仍须在对应阶段明确来源和部署。实体高 DPI/跨屏、图标光学与正式输入/历史集成尚未验收。
 - `.gitignore` 区分库构建产物与 `tools/` 中需要分发的 EXE/DLL，不得全局忽略 EXE/DLL。历史已跟踪的 Redis PID 本轮保留用户修改及跟踪状态。
 
 ## QtADS 构建与部署

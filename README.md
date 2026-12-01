@@ -4,7 +4,7 @@
 
 当前已实现功能、UI 页面层级、交互操作和数据关系的设计交接说明见 [FunctionSummary](docs/FunctionSummary.md)，含默认布局及业务流程文本图，按当前正式源码整理至 Task11 T11.5。
 
-全新 UI 的设计与分阶段执行方案见 [Task12](docs/Tasks/Task12.md)：依据 `design/` 的线框、设计系统与本地 Stitch 概念图，规划六模块外壳、真实 SCL 功能迁移，以及模型读取、仿真、监控和观测台的交互式演示。整体方案已获用户同意，T12.0–T12.10 尚未实施；技术主线为 Qt Widgets + ADS，QML 留作局部原型选项。缺失资源的核查及可转发请求见 [设计资源补齐 Prompt](docs/Tasks/Task12DesignResourcePrompts.md)。
+全新 UI 按 [Task12](docs/Tasks/Task12.md) 分阶段实施。2026-12-01 已修复并复核 [T12.0](docs/Tasks/Task12T12.0.md) 的数据集返回锚点阻塞，完成 [T12.1](docs/Tasks/Task12T12.1.md) 工程交付：深浅主题、内嵌双主题图标/新 ICO、来源/状态/空态组件、设置和新增组件翻译基础。菜单栏“基础组件与外观”可预览、切换主题和语言；完整旧 UI 重译与六模块外壳尚待后续阶段。清洁 PATH CTest 25/25、四档组件矩阵及深浅正式 SCL 回归通过，实体跨屏与既有 200% 原生短窗限制保留。T12.2 未开始；本轮程序为 `build/task12-t121/bin/IEC61850Simulator.exe`。
 
 IEC61850Simulator 是一个基于 C++、Qt/QML 和 CMake 开发的 IEC 61850 仿真工具，目标是在同一程序中同时提供客户端与服务端仿真能力，并为后续 Python 脚本扩展预留接口。
 

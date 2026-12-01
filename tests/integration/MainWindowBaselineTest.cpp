@@ -13,6 +13,8 @@
 #include "SclUnitEditView.hpp"
 #include "SclUnitQuerySession.hpp"
 #include "SclTaskBrowser.hpp"
+#include "AppSettings.hpp"
+#include "ThemeManager.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -3576,6 +3578,18 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 int main(int argc, char** argv)
 {
     QApplication application(argc, argv);
+    QTemporaryDir themeSettings;
+    std::unique_ptr<iec61850sim::AppSettings> uiSettings;
+    std::unique_ptr<iec61850sim::ThemeManager> themeManager;
+    const auto theme=qEnvironmentVariable("IEC61850_UI_THEME");
+    if(!theme.isEmpty()) {
+        if(!themeSettings.isValid()) return 2;
+        IsolateSettings(themeSettings.path());
+        uiSettings=std::make_unique<iec61850sim::AppSettings>();
+        if(!uiSettings->SetTheme(theme)) return 2;
+        themeManager=std::make_unique<iec61850sim::ThemeManager>(*uiSettings);
+        qInfo()<<"UI_TEST_THEME"<<theme;
+    }
     const auto arguments = application.arguments();
     if (arguments.size() == 3 && arguments[1].endsWith(QStringLiteral("-layout")))
     {

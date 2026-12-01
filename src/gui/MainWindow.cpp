@@ -1,10 +1,18 @@
 #include "MainWindow.hpp"
 #include "SclAnalysisService.hpp"
 #include "SclWorkspace.hpp"
+#include "AppSettings.hpp"
+#include "ThemeManager.hpp"
+#include "UiComponentGallery.hpp"
+#include "UiIcons.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCryptographicHash>
+#include <QDialog>
+#include <QScrollArea>
+#include <QVBoxLayout>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
@@ -57,11 +65,26 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
     setWindowTitle(QStringLiteral("IEC61850Simulator"));
-    setWindowIcon(QIcon(QStringLiteral(":/app/icon.png")));
+    setWindowIcon(UiIcon("app"));
     resize(1280, 800);
 
     m_sclService = new SclAnalysisService(this);
     CreateMenus();
+    const auto appearanceTitle=[] {return QCoreApplication::translate("iec61850sim::UiShell","基础组件与外观");};
+    auto* appearance=menuBar()->addAction(appearanceTitle());
+    appearance->setObjectName("ShowUiFoundations");
+    if(auto* theme=qApp->findChild<ThemeManager*>())
+        connect(theme,&ThemeManager::Changed,this,[this,appearance,appearanceTitle]{setWindowIcon(UiIcon("app"));appearance->setText(appearanceTitle());});
+    connect(appearance,&QAction::triggered,this,[this,appearanceTitle]{
+        auto* dialog=new QDialog(this);dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setWindowTitle(appearanceTitle());dialog->resize(1100,850);
+        if(auto* theme=qApp->findChild<ThemeManager*>())
+            connect(theme,&ThemeManager::Changed,dialog,[dialog,appearanceTitle]{dialog->setWindowTitle(appearanceTitle());});
+        auto* settings=qApp->findChild<AppSettings*>();
+        if(!settings) settings=new AppSettings(dialog);
+        auto* layout=new QVBoxLayout(dialog);auto* scroll=new QScrollArea(dialog);scroll->setWidgetResizable(true);
+        scroll->setWidget(new UiComponentGallery(*settings,scroll));layout->addWidget(scroll);dialog->show();
+    });
     CreateToolBar();
     CreateDockLayout();
     m_defaultDockLayout = m_dockManager->saveState(DockLayoutVersion);

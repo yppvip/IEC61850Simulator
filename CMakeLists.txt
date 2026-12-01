@@ -88,12 +88,24 @@ set(BUILD_STATIC OFF CACHE BOOL "Build QtADS as a static library" FORCE)
 set(BUILD_EXAMPLES OFF CACHE BOOL "Build QtADS examples" FORCE)
 add_subdirectory(third_party/Qt-Advanced-Docking-System-5.0.0)
 
+add_library(UiFoundation STATIC
+    src/core/AppSettings.cpp src/core/AppSettings.hpp
+    src/gui/ThemeTokens.cpp src/gui/ThemeTokens.hpp
+    src/gui/ThemeManager.cpp src/gui/ThemeManager.hpp
+    src/gui/UiIcons.cpp src/gui/UiIcons.hpp
+    src/gui/UiComponents.cpp src/gui/UiComponents.hpp
+    res/Ui.qrc)
+set_target_properties(UiFoundation PROPERTIES AUTORCC ON)
+target_include_directories(UiFoundation PUBLIC src/core src/gui)
+target_link_libraries(UiFoundation PUBLIC Qt${QT_VERSION_MAJOR}::Widgets ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+
 set(AppTarget IEC61850Simulator)
 set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMmsNavigation.cpp
     src/gui/SclUnitButton.cpp src/gui/SclUnitButton.hpp
     src/gui/SclMmsEvidence.cpp
     src/gui/SclReferenceMenu.cpp src/gui/SclReferenceMenu.hpp)
 add_executable(${AppTarget}
+    src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
     src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
     ${SclMmsGuiSources}
     app/ui/Main.cpp
@@ -143,6 +155,7 @@ target_link_libraries(${AppTarget}
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Concurrent
         RedisClient
+        UiFoundation
         SclEditCore
         ads::qtadvanceddocking-qt${QT_VERSION_MAJOR}
 )
@@ -272,6 +285,13 @@ if(BUILD_TESTING)
     add_test(NAME SclFixtureBaselineTest COMMAND SclFixtureBaselineTest)
 
     if(TARGET Qt${QT_VERSION_MAJOR}::QOffscreenIntegrationPlugin)
+        add_executable(UiFoundationTest tests/integration/UiFoundationTest.cpp
+            src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
+            src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp)
+        target_link_libraries(UiFoundationTest PRIVATE UiFoundation Qt${QT_VERSION_MAJOR}::Test)
+        set_target_properties(UiFoundationTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+        add_test(NAME UiFoundationTest COMMAND UiFoundationTest -o -,txt)
+        set_tests_properties(UiFoundationTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(SclTaskPagesTest tests/integration/SclTaskPagesTest.cpp
             ${SclMmsGuiSources}
             src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
@@ -285,6 +305,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:${AppTarget}>/platforms"
             TIMEOUT 30)
         add_executable(MainWindowBaselineTest
+            src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
             src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
             ${SclMmsGuiSources}
             src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
@@ -301,7 +322,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"

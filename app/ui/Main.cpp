@@ -6,11 +6,15 @@
 #include "ApplicationLogger.hpp"
 #include "MainWindow.hpp"
 #include "RedisAvailabilityChecker.hpp"
+#include "AppSettings.hpp"
+#include "ThemeManager.hpp"
 
 int main(int argc, char* argv[])
 {
     QApplication application(argc, argv);
     iec61850sim::InstallApplicationLogger();
+    iec61850sim::AppSettings settings(&application);
+    iec61850sim::ThemeManager theme(settings,&application);
 
     iec61850sim::MainWindow mainWindow;
     mainWindow.statusBar()->showMessage(QStringLiteral("正在检查 Redis 服务…"));

@@ -61,6 +61,12 @@ public:
             ? QPalette::HighlightedText : QPalette::Text));
         Layout(cell, painter, qMax(1, cell.rect.width() - left - 5));
         painter->restore();
+        if(qApp->property("UiThemeActive").toBool() && cell.state.testFlag(QStyle::State_Selected)) {
+            painter->save();
+            painter->setPen(QPen(cell.palette.color(QPalette::Link),1));
+            painter->drawRect(cell.rect.adjusted(0,0,-1,-1));
+            painter->restore();
+        }
     }
 
 private:

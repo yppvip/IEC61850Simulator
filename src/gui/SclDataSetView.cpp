@@ -689,6 +689,9 @@ void SclDataSetView::ReceiveBranch()
     QElapsedTimer delivery;
     delivery.start();
     const auto anchor = CurrentLocation();
+    // A history restore may intentionally keep the selection offscreen.
+    // ContinueRestore consumes m_restore, so retain this contract before delivery.
+    const bool keepSelectionVisible = !m_restore || m_restore->selectionVisible;
     const QScopedValueRollback<bool> guard(m_applying, true);
     m_model->SetPending(m_pendingBranch = NoNode);
     m_branch.Cancel();
@@ -760,7 +763,7 @@ void SclDataSetView::ReceiveBranch()
         ContinueRestore();
     else
         RestoreAnchor(anchor);
-    if (result->request.locate == m_node && m_tree->currentIndex().isValid()) {
+    if (keepSelectionVisible && result->request.locate == m_node && m_tree->currentIndex().isValid()) {
         const auto top = m_tree->indexAt(QPoint(0,0));
         m_tree->findChild<SclTableInteraction*>()->RestorePosition(m_tree->currentIndex(),top,
             top.isValid() ? -m_tree->visualRect(top).top() : 0,m_tree->horizontalScrollBar()->value());

@@ -7,6 +7,14 @@
 | Qt Advanced Docking System | 5.0.0 | `Qt-Advanced-Docking-System-5.0.0/` | 见该目录 `LICENSE` 与 `gnu-lgpl-v2.1.md` | CMake 子目录，动态库 |
 | hiredis | 1.3.0 | `hiredis-1.3.0/` | BSD-3-Clause，见 `COPYING`；适配器另保留各文件声明 | CMake 子目录，静态库 |
 
+## Task12 T12.0 依赖核查（2026-12-01）
+
+独立基线及探针复用 Qt 6.12.0 / GCC 16.2.0、仓库 QtADS 5.0.0 与 hiredis 1.3.0，没有新增库、字体或独立运行工具。探针在 `tests/prototypes/task12/` 独立构建，导入本轮 Debug ADS 库，不向正式构建添加依赖。双主题图标先使用现有本地图标 PNG，物理像素/DPR 解析路线通过四档程序驱动缩放；不分发新的图标库。本机未安装 QtSvg 和 LinguistTools，后续如引入须另记固定版本、来源和部署验证。本轮冻结依赖清单在 `build/task12-t120/frozen-baseline/manifest.json`，不作为包含完整许可证的发行包。详情见 [T12.0](../docs/Tasks/Task12T12.0.md)。
+
+## Task12 T12.1 正式资源（2026-12-01）
+
+T12.1（2026-12-01）继续复用现有 Qt/ADS/hiredis，没有新增第三方库、独立依赖程序或字体。正式资源机械复制 90 个项目自有双主题 PNG 与已有七档 ICO，来源/散列/生成命令见 [res/ui/README.md](../res/ui/README.md) 和 `manifest.json`；图形源及原设计包不变。Ui_en.json 为项目内置译文，经 scoped QTranslator 使用，不依赖 LinguistTools；图标经 QIconEngine 选择物理像素，不依赖 QtSvg。当前构建部署及仓库外运行核对见 [T12.1](../docs/Tasks/Task12T12.1.md)，这些记录不代替正式发行时完整许可证核对。
+
 ## hiredis 来源与完整性
 
 - 上游：[redis/hiredis](https://github.com/redis/hiredis)，标签 `v1.3.0`。

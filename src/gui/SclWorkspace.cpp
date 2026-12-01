@@ -678,14 +678,7 @@ void SclWorkspace::CancelAdvancedRestore()
 SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
 {
     setObjectName("SclWorkspace");
-    // Keep the native item-view paint and size-hint paths for large SCL models.
-    auto workspacePalette = palette();
-    for (const auto group : {QPalette::Active, QPalette::Inactive})
-    {
-        workspacePalette.setColor(group, QPalette::Highlight, QColor(QStringLiteral("#2355a4")));
-        workspacePalette.setColor(group, QPalette::HighlightedText, Qt::white);
-    }
-    setPalette(workspacePalette);
+    // Inherit the application palette; preserve native model/view sizing.
     auto* outer = new QVBoxLayout(this);
     auto* navigation = new QHBoxLayout;
     m_back = new QPushButton(QStringLiteral("返回"), this);

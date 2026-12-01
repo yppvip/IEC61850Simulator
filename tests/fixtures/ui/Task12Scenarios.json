@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "stage": "T12.0",
+  "purpose": "Frozen planning inputs; future capacity cases are not measured or implemented capabilities",
+  "decisions": "docs/Tasks/Task12.md#31-开发必须遵守的裁决表",
+  "baseline": {
+    "buildType": "Debug",
+    "unitExport": false,
+    "mmsPrototype": false,
+    "editPrototype": false,
+    "realEngineeringInput": "Explicit IEC61850_LOCAL_SCL only; not required in T12.0",
+    "settings": "Isolated temporary IniFormat UserScope and SystemScope"
+  },
+  "display": {
+    "logicalClientSizes": [[1600, 1000], [1280, 800], [1000, 640]],
+    "scales": [1, 1.25, 1.5, 2],
+    "themes": ["dark", "light"],
+    "railWidth": 48,
+    "inspectorDefaultWidth": 360,
+    "singleLineMinimumHeight": 26
+  },
+  "capacityInitialValues": {
+    "simulationSources": 8,
+    "monitoringSources": 8,
+    "canvases": 6,
+    "cardsPerCanvas": 32,
+    "bindingsPerCard": 200,
+    "uniqueVariablesPerCanvas": 1000,
+    "visibleUiMaximumHz": 20,
+    "displayPointsPerVariable": 1200,
+    "totalTrendCacheBytes": 67108864,
+    "inputFeedbackTargetP95Ms": 100,
+    "measurementDurationPerTierMinutes": 10,
+    "tiers": ["single-source-and-session", "4+4-sources-8-cards", "8+8-sources-32-cards-1000-unique-variables", "six-canvas-switch-and-hide"]
+  },
+  "capabilityMatrix": {
+    "scl": "Existing real offline services; existing constraints retained",
+    "modelRead": "Planned explicit local DEMO; actual device reading and ICD reconstruction not connected",
+    "simulation": "Planned local DEMO; protocol publishing not connected",
+    "monitoring": "Planned local DEMO; real connection and subscription not connected",
+    "observation": "Planned DEMO writeback and read-only FILE; actual LIVE source not connected",
+    "settings": "Planned local UI configuration; protocol parameters saved or DEMO only"
+  },
+  "syntheticRegression": [
+    "MainWindowBaselineTest SclMmsWorkbench",
+    "MainWindowBaselineTest SclMmsNavigation",
+    "MainWindowBaselineTest SclMmsNavigationPaging",
+    "MainWindowBaselineTest SclAdvancedDataSets",
+    "MainWindowBaselineTest SclTask11UnitWorkflow",
+    "MainWindowBaselineTest SclTask11EditWorkflow",
+    "MainWindowBaselineTest SclResponsiveAndClose"
+  ]
+}
