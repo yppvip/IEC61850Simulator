@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "source": "DEMO",
+  "points": [
+    { "offsetMs": 0, "key": "DEMO_BOOL", "value": "false" },
+    { "offsetMs": 250, "key": "DEMO_COUNTER", "value": "10" },
+    { "offsetMs": 500, "key": "DEMO_VALUE", "value": "110" },
+    { "offsetMs": 750, "key": "DEMO_MODE", "value": "2" }
+  ]
+}

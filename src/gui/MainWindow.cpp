@@ -1,5 +1,7 @@
 #include "MainWindow.hpp"
 #include "SclAnalysisService.hpp"
+#include "SimulationService.hpp"
+#include "SimulationView.hpp"
 #include "SclWorkspace.hpp"
 #include "AppSettings.hpp"
 #include "ThemeManager.hpp"
@@ -64,6 +66,7 @@ MainWindow::MainWindow(QWidget* parent)
     resize(1280, 800);
 
     m_sclService = new SclAnalysisService(this);
+    m_simulationService = new SimulationService(this);
     CreateMenus();
     const auto appearanceTitle=[] {return QCoreApplication::translate("iec61850sim::UiShell","基础组件与外观");};
     auto* appearance=menuBar()->addAction(appearanceTitle());
@@ -321,13 +324,8 @@ void MainWindow::CreateServer()
 {
     SelectModule(ModuleId::Simulation);
     const QString name = QStringLiteral("服务器 %1").arg(++m_serverCount);
-    const QString identifier = QStringLiteral("server-%1").arg(m_serverCount);
-    auto* item = new QListWidgetItem(QStringLiteral("%1  [占位 · 未运行]").arg(name), m_serverList);
-    item->setData(Qt::UserRole, identifier);
-    m_serverList->setCurrentItem(item);
-    ShowDetail(identifier, name, QStringLiteral("服务器"));
-    statusBar()->showMessage(QStringLiteral("已创建 %1。").arg(name));
-    qInfo(UiLog) << "已创建服务器：" << identifier;
+    findChild<SimulationView*>()->CreateDemo(name);
+    statusBar()->showMessage(QStringLiteral("DEMO · 已请求创建 %1，本地演示不启动协议服务。").arg(name));
 }
 
 void MainWindow::CreateClient()

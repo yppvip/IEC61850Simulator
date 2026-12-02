@@ -22,6 +22,7 @@ class CDockWidget;
 namespace iec61850sim
 {
 class SclAnalysisService;
+class SimulationService;
 class SclWorkspace;
 class MainWindow final : public QMainWindow
 {
@@ -61,6 +62,7 @@ private:
     QListWidget* m_serverList = nullptr;
     QListWidget* m_clientList = nullptr;
     SclAnalysisService* m_sclService = nullptr;
+    SimulationService* m_simulationService = nullptr;
     SclWorkspace* m_sclWorkspace = nullptr;
     QStackedWidget* m_workspacePages = nullptr;
     QStackedWidget* m_contextPages = nullptr;

@@ -4,6 +4,7 @@
 #include "UiIcons.hpp"
 #include "WorkbenchModule.hpp"
 #include "ModelReadView.hpp"
+#include "SimulationView.hpp"
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
 #include <DockManager.h>
@@ -125,8 +126,16 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     const int index=int(id);
     if(m_modules[index]) return m_modules[index];
     auto* reader=id==ModuleId::ModelRead ? new ModelReadView : nullptr;
-    auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,reader,
-        reader ? reader->Navigation() : nullptr,reader ? reader->Inspector() : nullptr);
+    auto* simulation=id==ModuleId::Simulation ? new SimulationView(m_simulationService) : nullptr;
+    auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,reader ? static_cast<QWidget*>(reader) : simulation,
+        reader ? reader->Navigation() : simulation ? simulation->Navigation() : nullptr,reader ? reader->Inspector() : simulation ? simulation->Inspector() : nullptr);
+    if(simulation) {
+        simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());
+        connect(m_sclService,&SclAnalysisService::Changed,simulation,[this,simulation]{simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());});
+        connect(simulation,&SimulationView::ContextChanged,module,[module,simulation]{module->SetContextSummary(simulation->Context());});
+        module->SetContextSummary(simulation->Context());
+        m_serverList=simulation->Navigation();m_serverDock=module->Docks()->findDockWidget(QStringLiteral("服务器"));
+    }
     if(reader) {
         connect(reader,&ModelReadView::OpenScl,this,&MainWindow::OpenSclFile);
         connect(reader,&ModelReadView::ContextChanged,module,[module,reader]{module->SetContextSummary(reader->Context());});
@@ -138,8 +147,8 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     connect(module,&WorkbenchModule::OpenScl,this,&MainWindow::OpenSclFile);
     connect(module,&WorkbenchModule::ContextChanged,this,&MainWindow::RetranslateShell);
     connect(module,&WorkbenchModule::Appearance,this,[this]{findChild<QAction*>("ShowUiFoundations")->trigger();});
-    if(id==ModuleId::Simulation || id==ModuleId::Monitoring) {
-        const bool server=id==ModuleId::Simulation;
+    if(id==ModuleId::Monitoring) {
+        const bool server=false;
         auto* list=module->Endpoints();
         if(server) {m_serverList=list; m_serverDock=module->Docks()->findDockWidget(QStringLiteral("服务器"));}
         else {m_clientList=list; m_clientDock=module->Docks()->findDockWidget(QStringLiteral("客户端"));}
@@ -178,6 +187,7 @@ void MainWindow::RetranslateShell()
     if(m_module==ModuleId::Scl && snapshot) m_documentTitle->setText(m_documentTitle->text()+" · FILE"
         +(m_sclService->sourceChanged() ? " · "+UiShellText("源文件已变化") : QString()));
     if(m_module==ModuleId::ModelRead)m_documentTitle->setText("DEMO · "+UiShellText("模型读取"));
+    if(m_module==ModuleId::Simulation)m_documentTitle->setText("DEMO · SIM · "+UiShellText("IED 仿真"));
     if(m_layoutNotice->isVisible()) m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
     m_documentTitle->setToolTip(snapshot && m_module==ModuleId::Scl ? snapshot->path : m_documentTitle->text());
 }

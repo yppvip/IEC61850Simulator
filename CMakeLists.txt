@@ -21,6 +21,10 @@ set_target_properties(ModelReadCore PROPERTIES AUTORCC ON)
 target_include_directories(ModelReadCore PUBLIC src/core)
 target_link_libraries(ModelReadCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 
+add_library(SimulationCore STATIC src/core/TypedValue.cpp src/core/TypedValue.hpp src/core/SimulationService.cpp src/core/SimulationService.hpp)
+target_include_directories(SimulationCore PUBLIC src/core)
+target_link_libraries(SimulationCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+
 # Scope upstream's generic options to this dependency; ADS remains a DLL.
 function(AddHiredis)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
@@ -109,11 +113,14 @@ target_include_directories(UiFoundation PUBLIC src/core src/gui)
 target_link_libraries(UiFoundation PUBLIC Qt${QT_VERSION_MAJOR}::Widgets ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
 
 set(AppTarget IEC61850Simulator)
+set(SimulationGuiSources src/gui/SimulationView.cpp src/gui/SimulationView.hpp src/gui/TypedValueEditor.cpp src/gui/TypedValueEditor.hpp
+    src/core/SclSimulationSeed.cpp src/core/SclSimulationSeed.hpp)
 set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMmsNavigation.cpp
     src/gui/SclUnitButton.cpp src/gui/SclUnitButton.hpp
     src/gui/SclMmsEvidence.cpp
     src/gui/SclReferenceMenu.cpp src/gui/SclReferenceMenu.hpp)
 add_executable(${AppTarget}
+    ${SimulationGuiSources}
     src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
     src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
     ${SclMmsGuiSources}
@@ -168,6 +175,7 @@ target_link_libraries(${AppTarget}
         Qt${QT_VERSION_MAJOR}::Concurrent
         RedisClient
         ModelReadCore
+        SimulationCore
         UiFoundation
         SclEditCore
         ads::qtadvanceddocking-qt${QT_VERSION_MAJOR}
@@ -294,6 +302,11 @@ if(BUILD_TESTING)
 
     add_executable(SclFixtureBaselineTest tests/unit/SclFixtureBaselineTest.cpp)
     add_executable(ModelReadServiceTest tests/unit/ModelReadServiceTest.cpp)
+    add_executable(SimulationServiceTest tests/unit/SimulationServiceTest.cpp)
+    target_link_libraries(SimulationServiceTest PRIVATE SimulationCore Qt${QT_VERSION_MAJOR}::Test)
+    set_target_properties(SimulationServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME SimulationServiceTest COMMAND SimulationServiceTest -o -,txt)
+    set_tests_properties(SimulationServiceTest PROPERTIES TIMEOUT 30)
     target_link_libraries(ModelReadServiceTest PRIVATE ModelReadCore SclAnalysis Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
     set_target_properties(ModelReadServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     add_test(NAME ModelReadServiceTest COMMAND ModelReadServiceTest -o -,txt)
@@ -323,6 +336,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:${AppTarget}>/platforms"
             TIMEOUT 30)
         add_executable(MainWindowBaselineTest
+            ${SimulationGuiSources}
             src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
             src/gui/SclUnitEditView.cpp src/gui/SclUnitEditView.hpp
             ${SclMmsGuiSources}
@@ -343,7 +357,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"
@@ -368,6 +382,8 @@ if(BUILD_TESTING)
         set_tests_properties(Task12NavigationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12InspectorWorkflow COMMAND MainWindowBaselineTest InspectorWorkflow InspectorUnitsAndSheets -o -,txt)
         add_test(NAME Task12ModelReadWorkflow COMMAND MainWindowBaselineTest ModelReadWorkflow -o -,txt)
+        add_test(NAME Task12SimulationWorkflow COMMAND MainWindowBaselineTest SimulationWorkflow -o -,txt)
+        set_tests_properties(Task12SimulationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12ModelReadWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12InspectorWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)

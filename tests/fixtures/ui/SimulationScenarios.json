@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "stage": "T12.6",
+  "source": "self-authored DEMO",
+  "networkUsed": false,
+  "sizes": [[1280, 800], [1000, 640]],
+  "themes": ["dark", "light"],
+  "scales": [1, 1.25, 1.5, 2],
+  "capacity": {
+    "instances": 8,
+    "fieldsPerInstance": 200,
+    "fieldsPerPage": 50,
+    "batchRows": 200,
+    "replayBytes": 65536,
+    "replayPoints": 1000,
+    "replayDurationMs": 600000,
+    "replayPointsPerTick": 200,
+    "events": 5000,
+    "eventsPerPage": 100,
+    "sclImportWork": 100000
+  },
+  "demoFields": ["DEMO_BOOL", "DEMO_MODE", "DEMO_COUNTER", "DEMO_VALUE", "DEMO_QUALITY", "DEMO_TIME", "DEMO_UNKNOWN"],
+  "defaultForced": "DEMO_BOOL",
+  "softMaximum": { "DEMO_VALUE": 120 },
+  "replay": "tests/fixtures/ui/SimulationReplay.json",
+  "sclImport": "Object descriptors only; leaf types and runtime values unavailable, read-only and uninitialized.",
+  "unsupported": ["protocol services", "socket binding", "Ethernet publishing", "actual sampling timing", "scripts", "observation windows (T12.8)"]
+}
