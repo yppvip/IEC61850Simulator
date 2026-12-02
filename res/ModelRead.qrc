@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/demo">
+    <file alias="ModelReadSample.icd">demo/ModelReadSample.icd</file>
+  </qresource>
+</RCC>

@@ -26,7 +26,8 @@ const std::array<ModuleDefinition,6>& ModuleRegistry()
     }};
     return registry;
 }
-WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* parent)
+WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* parent,
+    QWidget* centerContent,QWidget* navigationContent,QWidget* inspectorContent)
     :QWidget(parent),m_definition(definition)
 {
     setObjectName(QString::fromLatin1(definition.key)+"Module");
@@ -66,17 +67,21 @@ WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* par
         item->setWidget(widget,ads::CDockWidget::ForceNoScrollArea); return item;
     };
     const auto key=QString::fromLatin1(definition.key);
-    m_center=dock(UiShellText(definition.title),key+"CenterDock",empty(definition.title,definition.description));
+    m_center=dock(UiShellText(definition.title),key+"CenterDock",centerContent ? centerContent : empty(definition.title,definition.description));
     m_center->setFeature(ads::CDockWidget::DockWidgetClosable,false);
     m_docks->addDockWidget(ads::CenterDockWidgetArea,m_center);
     auto* list=new QListWidget; list->setMinimumSize(0,0);
     if(definition.id==ModuleId::Simulation || definition.id==ModuleId::Monitoring) m_endpoints=list;
     else list->addItem(UiShellText("尚无条目"));
-    m_navigation=dock(UiShellText(definition.navigation),m_endpoints ? QString::fromUtf8(definition.navigation) : key+"NavigationDock",list);
+    if(navigationContent)delete list;
+    m_navigation=dock(UiShellText(definition.navigation),m_endpoints ? QString::fromUtf8(definition.navigation) : key+"NavigationDock",navigationContent ? navigationContent : list);
     m_navigation->setFeature(ads::CDockWidget::DockWidgetClosable,false);
     m_docks->addDockWidget(ads::LeftDockWidgetArea,m_navigation);
-    auto* note=new QLabel(UiShellText("检查器 · 尚无选择\n此模块功能尚未接入，没有在线数据。")); note->setWordWrap(true); note->setMargin(16);
-    m_inspector=dock(UiShellText("检查器"),key+"InspectorDock",note);
+    m_customInspector=bool(inspectorContent);
+    if(!inspectorContent) {
+        auto* note=new QLabel(UiShellText("检查器 · 尚无选择\n此模块功能尚未接入，没有在线数据。"));note->setWordWrap(true);note->setMargin(16);inspectorContent=note;
+    }
+    m_inspector=dock(UiShellText("检查器"),key+"InspectorDock",inspectorContent);
     m_docks->addDockWidget(ads::RightDockWidgetArea,m_inspector);
     ResponsiveDockController::DefaultColumns(m_navigation,m_center,m_inspector);
     m_default=m_docks->saveState(1);
@@ -98,6 +103,8 @@ WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* par
     });
 }
 WorkbenchModule::~WorkbenchModule() { SaveLayout(); delete m_docks; }
+QString WorkbenchModule::ContextSummary() const {return m_contextSummary.isEmpty() ? UiShellText("尚无活动对象 · 范围不适用") : m_contextSummary;}
+void WorkbenchModule::SetContextSummary(const QString& value) {m_contextSummary=value;emit ContextChanged();}
 void WorkbenchModule::SaveLayout()
 {
     if(!m_docks) return;
@@ -138,7 +145,7 @@ void WorkbenchModule::Retranslate()
     if(m_navigation) m_navigation->setWindowTitle(UiShellText(m_definition.navigation));
     if(m_inspector) {
         m_inspector->setWindowTitle(UiShellText("检查器"));
-        static_cast<QLabel*>(m_inspector->widget())->setText(UiShellText("检查器 · 尚无选择\n此模块功能尚未接入，没有在线数据。"));
+        if(!m_customInspector)static_cast<QLabel*>(m_inspector->widget())->setText(UiShellText("检查器 · 尚无选择\n此模块功能尚未接入，没有在线数据。"));
     }
     if(auto* categories=findChild<QListWidget*>("SettingsCategories")) {
         categories->item(0)->setText(UiShellText("外观与语言")); categories->item(1)->setText(UiShellText("布局"));

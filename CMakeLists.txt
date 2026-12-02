@@ -15,6 +15,12 @@ endif()
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
 
+add_library(ModelReadCore STATIC src/core/ConnectionProfile.hpp
+    src/core/ModelReadService.cpp src/core/ModelReadService.hpp res/ModelRead.qrc)
+set_target_properties(ModelReadCore PROPERTIES AUTORCC ON)
+target_include_directories(ModelReadCore PUBLIC src/core)
+target_link_libraries(ModelReadCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+
 # Scope upstream's generic options to this dependency; ADS remains a DLL.
 function(AddHiredis)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
@@ -121,6 +127,7 @@ add_executable(${AppTarget}
     src/core/RedisConfiguration.hpp
     src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp
     src/gui/MainWindow.hpp
+    src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
     src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
@@ -160,6 +167,7 @@ target_link_libraries(${AppTarget}
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Concurrent
         RedisClient
+        ModelReadCore
         UiFoundation
         SclEditCore
         ads::qtadvanceddocking-qt${QT_VERSION_MAJOR}
@@ -285,6 +293,11 @@ if(BUILD_TESTING)
     endif()
 
     add_executable(SclFixtureBaselineTest tests/unit/SclFixtureBaselineTest.cpp)
+    add_executable(ModelReadServiceTest tests/unit/ModelReadServiceTest.cpp)
+    target_link_libraries(ModelReadServiceTest PRIVATE ModelReadCore SclAnalysis Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
+    set_target_properties(ModelReadServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME ModelReadServiceTest COMMAND ModelReadServiceTest -o -,txt)
+    set_tests_properties(ModelReadServiceTest PROPERTIES TIMEOUT 30)
     target_link_libraries(SclFixtureBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(SclFixtureBaselineTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
     add_test(NAME SclFixtureBaselineTest COMMAND SclFixtureBaselineTest)
@@ -316,6 +329,7 @@ if(BUILD_TESTING)
             src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
             res/Application.qrc
             tests/integration/MainWindowBaselineTest.cpp
+            src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
@@ -329,7 +343,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"
@@ -353,6 +367,8 @@ if(BUILD_TESTING)
         add_test(NAME Task12NavigationWorkflow COMMAND MainWindowBaselineTest NavigationRoutes NavigationLenses NavigationIdentity NavigationStructure -o -,txt)
         set_tests_properties(Task12NavigationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12InspectorWorkflow COMMAND MainWindowBaselineTest InspectorWorkflow InspectorUnitsAndSheets -o -,txt)
+        add_test(NAME Task12ModelReadWorkflow COMMAND MainWindowBaselineTest ModelReadWorkflow -o -,txt)
+        set_tests_properties(Task12ModelReadWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12InspectorWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)
         set_tests_properties(Task12ShellWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)

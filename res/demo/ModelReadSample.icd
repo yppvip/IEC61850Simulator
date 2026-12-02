@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+  <Header id="IEC61850Simulator_DEMO" version="1" revision="1"/>
+  <Private type="IEC61850Simulator.DEMO">Frozen self-authored example. DEMO only; not read from the input address. Not a real device configuration.</Private>
+  <IED name="DEMO_IED" desc="DEMO frozen sample; not device readback">
+    <AccessPoint name="DEMO_AP">
+      <Server>
+        <LDevice inst="LD0">
+          <LN0 lnClass="LLN0" inst="" lnType="DEMO_LL">
+            <DataSet name="Events"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" fc="ST"/></DataSet>
+            <ReportControl name="DemoReport" rptID="DEMO_RPT" datSet="Events" confRev="1" buffered="false" indexed="false">
+              <TrgOps dchg="true" qchg="false" dupd="false" period="false" gi="true"/>
+              <OptFields seqNum="true" timeStamp="true" reasonCode="true" dataSet="true" dataRef="false" bufOvfl="false" entryID="false" confRev="true"/>
+            </ReportControl>
+          </LN0>
+          <LN prefix="" lnClass="GGIO" inst="1" lnType="DEMO_ST"/>
+        </LDevice>
+      </Server>
+    </AccessPoint>
+  </IED>
+  <DataTypeTemplates>
+    <LNodeType id="DEMO_LL" lnClass="LLN0"/>
+    <LNodeType id="DEMO_ST" lnClass="GGIO"><DO name="Ind1" type="DEMO_SPS"/></LNodeType>
+    <DOType id="DEMO_SPS" cdc="SPS"><DA name="stVal" bType="BOOLEAN" fc="ST" dchg="true"/></DOType>
+  </DataTypeTemplates>
+</SCL>
