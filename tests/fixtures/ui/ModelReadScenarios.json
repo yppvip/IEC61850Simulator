@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "stage": "T12.5",
+  "source": "DEMO",
+  "profileLifetime": "current-run-only",
+  "knownStepTotal": 7,
+  "profileLimit": 16,
+  "resultHistoryLimit": 8,
+  "networkUsed": false,
+  "sclSnapshotPublished": false,
+  "scenarios": [
+    {"key": "success", "terminal": "Disconnected", "complete": true},
+    {"key": "rejected", "terminal": "Failed", "complete": false},
+    {"key": "timeout", "terminal": "Failed", "complete": false},
+    {"key": "partial", "terminal": "Partial", "complete": false, "completedSteps": 4},
+    {"key": "difference", "terminal": "Disconnected", "complete": true, "categories": ["added", "missing", "field-different", "incomparable"]}
+  ],
+  "controls": ["pause", "resume", "cancel", "retry-with-new-session-id"],
+  "export": {
+    "fixture": "res/demo/ModelReadSample.icd",
+    "sha256": "55824251e4e55f663364c0713c6e83e69ef629310ebc77d6de8a9c8310cdac64",
+    "edition": "2007/B/4",
+    "namespace": "http://www.iec.ch/61850/2003/SCL",
+    "structure": true,
+    "datasets": true,
+    "reports": true,
+    "overwriteExisting": false,
+    "partialReportAllowed": true
+  },
+  "validation": ["ModelReadServiceTest", "Task12ModelReadWorkflow"],
+  "limits": "Frozen self-authored sample only; full XSD/CDC, vendor import, network reading, real differences and ICD generation are not implemented"
+}

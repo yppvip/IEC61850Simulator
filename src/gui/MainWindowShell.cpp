@@ -3,6 +3,7 @@
 #include "SclAnalysisService.hpp"
 #include "UiIcons.hpp"
 #include "WorkbenchModule.hpp"
+#include "ModelReadView.hpp"
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
 #include <DockManager.h>
@@ -40,6 +41,7 @@ void MainWindow::CreateDockLayout()
         m_workspacePages->addWidget(new QWidget);
         auto* context=new QLabel(UiShellText("尚无活动对象 · 范围不适用"));
         context->setObjectName(QString::fromLatin1(definition.key)+"Context"); context->setTextFormat(Qt::PlainText);
+        context->setWordWrap(true);context->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         m_contextPages->addWidget(context);
     }
 }
@@ -122,11 +124,19 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
 {
     const int index=int(id);
     if(m_modules[index]) return m_modules[index];
-    auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages);
+    auto* reader=id==ModuleId::ModelRead ? new ModelReadView : nullptr;
+    auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,reader,
+        reader ? reader->Navigation() : nullptr,reader ? reader->Inspector() : nullptr);
+    if(reader) {
+        connect(reader,&ModelReadView::OpenScl,this,&MainWindow::OpenSclFile);
+        connect(reader,&ModelReadView::ContextChanged,module,[module,reader]{module->SetContextSummary(reader->Context());});
+        module->SetContextSummary(reader->Context());
+    }
     auto* placeholder=m_workspacePages->widget(index);
     m_workspacePages->removeWidget(placeholder); delete placeholder;
     m_workspacePages->insertWidget(index,module); m_modules[index]=module;
     connect(module,&WorkbenchModule::OpenScl,this,&MainWindow::OpenSclFile);
+    connect(module,&WorkbenchModule::ContextChanged,this,&MainWindow::RetranslateShell);
     connect(module,&WorkbenchModule::Appearance,this,[this]{findChild<QAction*>("ShowUiFoundations")->trigger();});
     if(id==ModuleId::Simulation || id==ModuleId::Monitoring) {
         const bool server=id==ModuleId::Simulation;
@@ -150,7 +160,7 @@ void MainWindow::RetranslateShell()
         const int index=int(definition.id); auto* button=m_moduleButtons[index];
         button->setIcon(UiIcon(definition.icon)); button->setToolTip(UiShellText(definition.title)); button->setAccessibleName(UiShellText(definition.title));
         m_moduleActions[index]->setText(UiShellText(definition.title));
-        if(auto* label=qobject_cast<QLabel*>(m_contextPages->widget(index))) label->setText(UiShellText("尚无活动对象 · 范围不适用"));
+        if(auto* label=qobject_cast<QLabel*>(m_contextPages->widget(index))) label->setText(m_modules[index] ? m_modules[index]->ContextSummary() : UiShellText("尚无活动对象 · 范围不适用"));
     }
     m_moduleTitle->setText(UiShellText(ModuleRegistry()[int(m_module)].title));
     for(const auto& entry:{QPair<const char*,const char*>{"ModuleNavigation","导航"},{"ModuleInspector","详情"},{"ModuleTasks","任务"},{"ModuleCommands","命令"},
@@ -167,6 +177,7 @@ void MainWindow::RetranslateShell()
         : UiShellText(m_module==ModuleId::Settings ? "本地界面设置" : "功能待接入 · 无在线数据"));
     if(m_module==ModuleId::Scl && snapshot) m_documentTitle->setText(m_documentTitle->text()+" · FILE"
         +(m_sclService->sourceChanged() ? " · "+UiShellText("源文件已变化") : QString()));
+    if(m_module==ModuleId::ModelRead)m_documentTitle->setText("DEMO · "+UiShellText("模型读取"));
     if(m_layoutNotice->isVisible()) m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
     m_documentTitle->setToolTip(snapshot && m_module==ModuleId::Scl ? snapshot->path : m_documentTitle->text());
 }

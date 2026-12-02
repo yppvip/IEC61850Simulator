@@ -1,0 +1,293 @@
+#include "ModelReadView.hpp"
+#include "SclInspector.hpp"
+#include "SclTableInteraction.hpp"
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QSignalBlocker>
+#include <QStackedWidget>
+#include <QTableWidget>
+#include <QTextBrowser>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+namespace iec61850sim {
+namespace {
+QString T(const char* source) {return QCoreApplication::translate("iec61850sim::UiModelRead",source);}
+template<class Widget> Widget* Caption(Widget* widget,const char* source) {
+    widget->setProperty("ModelReadText",source);widget->setText(T(source));return widget;
+}
+QLabel* Label(const char* source) {
+    auto* label=Caption(new QLabel,source);label->setWordWrap(true);label->setTextFormat(Qt::PlainText);
+    label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);return label;
+}
+QLabel* FormLabel(const char* source) {
+    auto* label=Label(source);label->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
+    label->setMinimumWidth(176);label->setMaximumWidth(220);return label;
+}
+QPushButton* Button(const char* name,const char* source) {
+    auto* button=Caption(new QPushButton,source);button->setObjectName(name);button->setMinimumHeight(28);return button;
+}
+QWidget* Scroll(QWidget* content) {
+    auto* scroll=new QScrollArea;scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);
+    scroll->setMinimumSize(0,0);scroll->setWidget(content);return scroll;
+}
+void Configure(QTableWidget* table,const char* name) {
+    table->setObjectName(name);table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);table->setWordWrap(true);
+    table->setTextElideMode(Qt::ElideNone);table->verticalHeader()->setMinimumSectionSize(26);
+    table->horizontalHeader()->setStretchLastSection(true);table->setMinimumSize(0,100);
+    auto* interaction=new SclTableInteraction(table);interaction->SetModel(table->model());interaction->SetEnabled(true);
+}
+void Cell(QTableWidget* table,int row,int column,const QString& text) {
+    auto* item=new QTableWidgetItem(text);item->setData(SclTableInteraction::FullValueRole,text);table->setItem(row,column,item);
+}
+QString Reason(const QString& reason) {
+    if(reason=="demo-connecting-no-network")return T("正在准备本地演示会话，不执行网络连接。");
+    if(reason=="demo-reading")return T("正在执行本地演示步骤。");
+    if(reason=="demo-paused")return T("已暂停；继续或取消本次演示。");
+    if(reason=="demo-cancelling")return T("正在取消本次演示。");
+    if(reason=="demo-complete-disconnecting")return T("演示读取完成，正在断开短会话。");
+    if(reason=="demo-scripted-evidence")return T("本地合成步骤证据，无设备响应。");
+    if(reason=="demo-partial-script")return T("演示场景未取得此项。");
+    if(reason=="demo-rejected")return T("演示拒绝：由场景指定，不是网络诊断。");
+    if(reason=="demo-timeout")return T("演示超时：由场景指定，不等待或连接输入地址。");
+    if(reason=="demo-partial-no-scl-publication")return T("部分结果：未取得项保留，不发布 SCL 快照。");
+    if(reason=="demo-canceled-partial-retained")return T("已取消：保留本次演示的步骤与部分结果。");
+    if(reason=="demo-completed-disconnected")return T("读取完成，演示短会话已断开；结果只读保留。");
+    if(reason=="demo-option-combination-not-reviewed")return T("此选项组合没有已验证样例；可预览选项，禁止 ICD 导出。");
+    if(reason=="demo-incomplete-no-icd")return T("结果尚不完整；只能导出带 DEMO 来源的报告。");
+    if(reason=="demo-frozen-sample-not-device-readback")return T("冻结自建 ICD 样例；不是输入地址读回的工程。");
+    return reason;
+}
+}
+ModelReadView::ModelReadView(QWidget* parent):QWidget(parent),m_service(new ModelReadService(this)) {
+    setObjectName("ModelReadView");setMinimumSize(0,0);
+    auto* outer=new QVBoxLayout(this);outer->setContentsMargins(8,6,8,6);
+    outer->addWidget(Label("DEMO · 本地模型读取演示，不连接输入地址。"));
+    auto* pageButtons=new QHBoxLayout;outer->addLayout(pageButtons);
+    m_pages=new QStackedWidget(this);m_pages->setObjectName("ModelReadPages");
+    const char* pageTitles[]={"1 · 连接档案","2 · 演示读取","3 · 差异与导出"};
+    for(int i=0;i<3;++i) {
+        auto* button=Button(qPrintable("ModelReadPage"+QString::number(i+1)),pageTitles[i]);
+        pageButtons->addWidget(button);connect(button,&QPushButton::clicked,this,[this,i]{m_pages->setCurrentIndex(i);});
+    }
+    m_status=new QLabel;m_status->setObjectName("ModelReadStatus");m_status->setWordWrap(true);m_status->setTextFormat(Qt::PlainText);
+    m_status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);outer->addWidget(m_status);outer->addWidget(m_pages,1);
+    auto* formPage=new QWidget;auto* formColumn=new QVBoxLayout(formPage);auto* form=new QFormLayout;formColumn->addLayout(form);
+    form->setFormAlignment(Qt::AlignTop);form->setLabelAlignment(Qt::AlignLeft|Qt::AlignVCenter);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    m_profiles=new QComboBox;m_profiles->setObjectName("ModelReadProfiles");
+    ConnectionProfile profile;profile.name="DEMO_PROFILE_A";profile.host="192.0.2.10";m_profileData.append(profile);
+    profile.id=QUuid::createUuid();profile.name="DEMO_PROFILE_B";profile.host="demo.example.invalid";m_profileData.append(profile);
+    for(const auto& item:m_profileData)m_profiles->addItem(item.name);
+    m_name=new QLineEdit;m_name->setObjectName("ModelReadProfileName");m_name->setMaxLength(128);
+    m_host=new QLineEdit;m_host->setObjectName("ModelReadHost");m_host->setMaxLength(253);
+    m_port=new QSpinBox;m_port->setObjectName("ModelReadPort");m_port->setRange(1,65535);m_port->setValue(102);
+    m_timeout=new QSpinBox;m_timeout->setObjectName("ModelReadTimeout");m_timeout->setRange(100,60000);m_timeout->setValue(3000);m_timeout->setSuffix(" ms");
+    m_scenario=new QComboBox;m_scenario->setObjectName("ModelReadScenario");
+    m_comparison=new QLineEdit;m_comparison->setObjectName("ModelReadComparison");m_comparison->setReadOnly(true);
+    auto* comparisonRow=new QWidget;auto* comparisonLayout=new QHBoxLayout(comparisonRow);comparisonLayout->setContentsMargins(0,0,0,0);
+    auto* browse=Button("ModelReadBrowse","选择本地文件");auto* clear=Button("ModelReadClearComparison","清除");
+    comparisonLayout->addWidget(m_comparison,1);comparisonLayout->addWidget(browse);comparisonLayout->addWidget(clear);
+    form->addRow(FormLabel("档案（仅本次运行）"),m_profiles);form->addRow(FormLabel("档案名称"),m_name);
+    form->addRow(FormLabel("IP / 主机（不连接）"),m_host);form->addRow(FormLabel("端口（不连接）"),m_port);
+    form->addRow(FormLabel("超时配置（不执行网络计时）"),m_timeout);form->addRow(FormLabel("演示场景"),m_scenario);
+    form->addRow(FormLabel("可选本地比较文件"),comparisonRow);
+    formColumn->addWidget(Label("比较文件仅保留本地引用；差异为合成场景，不执行真实工程匹配算法。"));
+    auto* save=Button("ModelReadSaveProfile","保存为新档案");formColumn->addWidget(save,0,Qt::AlignLeft);
+    m_start=Button("ModelReadStart","开始演示读取");formColumn->addWidget(m_start,0,Qt::AlignLeft);
+    auto* openScl=Button("ModuleOpenScl","打开 SCL 文件");formColumn->addWidget(openScl,0,Qt::AlignLeft);formColumn->addStretch();
+    connect(openScl,&QPushButton::clicked,this,&ModelReadView::OpenScl);
+    const auto chooseProfile=[this](int i){if(i<0||i>=m_profileData.size())return;const auto& p=m_profileData[i];m_name->setText(p.name);m_host->setText(p.host);m_port->setValue(p.port);m_timeout->setValue(p.timeoutMs);};
+    connect(m_profiles,&QComboBox::currentIndexChanged,this,chooseProfile);chooseProfile(0);
+    connect(save,&QPushButton::clicked,this,[this]{
+        if(m_profileData.size()>=16 || m_name->text().trimmed().isEmpty() || m_host->text().trimmed().isEmpty()) {
+            m_status->setText(T("档案需名称与主机，最多保留 16 个档案。"));return;
+        }
+        ConnectionProfile p;p.name=m_name->text().trimmed();p.host=m_host->text().trimmed();p.port=m_port->value();p.timeoutMs=m_timeout->value();
+        m_profileData.append(p);m_profiles->addItem(p.name);m_profiles->setCurrentIndex(m_profileData.size()-1);
+    });
+    connect(browse,&QPushButton::clicked,this,[this]{const auto file=QFileDialog::getOpenFileName(this,T("选择本地文件"),{},"SCL (*.icd *.scd *.cid *.ccd)");if(!file.isEmpty())m_comparison->setText(file);});
+    connect(clear,&QPushButton::clicked,m_comparison,&QLineEdit::clear);
+    connect(m_start,&QPushButton::clicked,this,&ModelReadView::Start);
+    m_pages->addWidget(Scroll(formPage));
+
+    auto* progressPage=new QWidget;auto* progressLayout=new QVBoxLayout(progressPage);
+    m_progress=new QProgressBar;m_progress->setObjectName("ModelReadProgress");m_progress->setRange(0,7);progressLayout->addWidget(m_progress);
+    m_steps=new QTableWidget(7,4);Configure(m_steps,"ModelReadSteps");progressLayout->addWidget(m_steps,1);
+    auto* controls=new QHBoxLayout;
+    m_pause=Button("ModelReadPause","暂停");m_resume=Button("ModelReadResume","继续");m_cancel=Button("ModelReadCancel","取消");m_retry=Button("ModelReadRetry","重试同一场景");
+    for(auto* button:{m_pause,m_resume,m_cancel,m_retry})controls->addWidget(button);progressLayout->addLayout(controls);
+    connect(m_pause,&QPushButton::clicked,m_service,&ModelReadService::Pause);connect(m_resume,&QPushButton::clicked,m_service,&ModelReadService::Resume);
+    connect(m_cancel,&QPushButton::clicked,m_service,&ModelReadService::Cancel);
+    connect(m_retry,&QPushButton::clicked,this,[this]{m_viewedHistory=QUuid{};m_rendered.reset();m_inspection.clear();if(m_service->Retry())m_pages->setCurrentIndex(1);});
+    m_pages->addWidget(progressPage);
+
+    auto* resultPage=new QWidget;auto* resultLayout=new QVBoxLayout(resultPage);
+    resultLayout->addWidget(Label("合成目录与差异 · 未取得项不能作为完整工程证据。"));
+    m_catalogue=new QTreeWidget;m_catalogue->setObjectName("ModelReadCatalogue");m_catalogue->setColumnCount(3);
+    m_catalogue->setTextElideMode(Qt::ElideNone);m_catalogue->setMinimumSize(0,120);m_catalogue->setUniformRowHeights(false);
+    auto* treeInteraction=new SclTableInteraction(m_catalogue);treeInteraction->SetModel(m_catalogue->model());treeInteraction->SetEnabled(true);
+    m_catalogue->setMaximumHeight(240);resultLayout->addWidget(m_catalogue);
+    m_differences=new QTableWidget(0,4);Configure(m_differences,"ModelReadDifferences");m_differences->setMaximumHeight(180);resultLayout->addWidget(m_differences);
+    m_diffEmpty=Label("本场景没有合成差异；不表示真实工程一致。");resultLayout->addWidget(m_diffEmpty);
+    auto* exportForm=new QFormLayout;exportForm->setRowWrapPolicy(QFormLayout::WrapLongRows);resultLayout->addLayout(exportForm);
+    m_edition=new QComboBox;m_edition->setObjectName("ModelReadEdition");m_edition->addItems({"2007/B/4","2003/A"});
+    m_namespace=new QComboBox;m_namespace->setObjectName("ModelReadNamespace");m_namespace->addItems({"http://www.iec.ch/61850/2003/SCL","urn:demo:unsupported"});
+    exportForm->addRow(FormLabel("样例版本"),m_edition);exportForm->addRow(FormLabel("样例 namespace"),m_namespace);
+    auto* flags=new QHBoxLayout;m_structure=Caption(new QCheckBox,"结构");m_dataSets=Caption(new QCheckBox,"数据集");m_reports=Caption(new QCheckBox,"报告");
+    for(auto* flag:{m_structure,m_dataSets,m_reports}){flag->setChecked(true);flag->setMinimumHeight(28);flags->addWidget(flag);connect(flag,&QCheckBox::toggled,this,&ModelReadView::RefreshPreview);}
+    m_structure->setObjectName("ModelReadStructure");m_dataSets->setObjectName("ModelReadDataSets");m_reports->setObjectName("ModelReadReports");resultLayout->addLayout(flags);
+    connect(m_edition,&QComboBox::currentIndexChanged,this,&ModelReadView::RefreshPreview);connect(m_namespace,&QComboBox::currentIndexChanged,this,&ModelReadView::RefreshPreview);
+    m_exportState=new QLabel;m_exportState->setObjectName("ModelReadExportStatus");m_exportState->setWordWrap(true);m_exportState->setTextFormat(Qt::PlainText);
+    m_exportState->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);resultLayout->addWidget(m_exportState);
+    m_preview=new QPlainTextEdit;m_preview->setObjectName("ModelReadExportPreview");m_preview->setReadOnly(true);m_preview->setMinimumSize(0,160);
+    auto codeFont=qApp->font();codeFont.setFamily(QFontDatabase::systemFont(QFontDatabase::FixedFont).family());codeFont.setFixedPitch(true);
+    m_preview->setFont(codeFont);resultLayout->addWidget(m_preview);
+    m_export=Button("ModelReadExportSample","导出演示 ICD 样例");m_report=Button("ModelReadExportReport","导出演示报告");
+    resultLayout->addWidget(m_export,0,Qt::AlignLeft);resultLayout->addWidget(m_report,0,Qt::AlignLeft);
+    const auto exportFile=[this](bool sample) {
+        const auto selected=Viewed(); const auto options=Options();
+        const auto path=QFileDialog::getSaveFileName(this,sample ? T("导出演示 ICD 样例") : T("导出演示报告"),
+            sample ? "DEMO.ModelRead.icd" : "DEMO.ModelRead.json",sample ? "ICD (*.icd)" : "JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);
+        if(path.isEmpty())return;QString error;
+        const bool ok=sample ? ModelReadService::ExportSample(selected,options,path,&error) : ModelReadService::ExportReport(selected,path,&error);
+        m_exportState->setText(ok ? T("已导出演示文件（未覆盖已有文件）。")+'\n'+path : T("导出失败；原文件保持。")+'\n'+Reason(error));
+    };
+    connect(m_export,&QPushButton::clicked,this,[exportFile]{exportFile(true);});connect(m_report,&QPushButton::clicked,this,[exportFile]{exportFile(false);});
+    m_pages->addWidget(Scroll(resultPage));
+
+    m_navigation=new QListWidget;m_navigation->setObjectName("ModelReadResults");m_navigation->setMinimumSize(0,0);
+    connect(m_navigation,&QListWidget::currentRowChanged,this,[this](int row){
+        if(row<0)return;m_viewedHistory=m_navigation->item(row)->data(Qt::UserRole).toUuid();m_rendered.reset();m_inspection.clear();
+        m_pages->setCurrentIndex(m_viewedHistory.isNull() ? 0 : 2);Refresh();
+    });
+    m_inspectorPane=new QWidget;auto* inspectorLayout=new QVBoxLayout(m_inspectorPane);inspectorLayout->setContentsMargins(4,4,4,4);
+    m_identity=Label("DEMO · 尚无选择");m_identity->setObjectName("ModelReadIdentity");inspectorLayout->addWidget(m_identity);
+    m_scope=Label("仅本地演示会话；不适用于真实设备。");inspectorLayout->addWidget(m_scope);
+    m_inspector=new SclInspector;m_inspector->setObjectName("ModelReadInspector");inspectorLayout->addWidget(m_inspector,1);
+    m_properties=new QTextBrowser;m_evidence=new QTextBrowser;m_units=new QTextBrowser;m_source=new QPlainTextEdit;m_source->setReadOnly(true);
+    for(auto* browser:{m_properties,m_evidence,m_units})browser->setOpenLinks(false);
+    m_inspector->ShowContent(InspectorPage::Properties,m_properties);m_inspector->ShowContent(InspectorPage::Evidence,m_evidence);
+    m_inspector->ShowContent(InspectorPage::Source,m_source);m_inspector->ShowContent(InspectorPage::Units,m_units);
+    m_inspector->SetPage(InspectorPage::Properties);
+    connect(m_steps,&QTableWidget::currentCellChanged,this,[this](int row,int,int,int){
+        const auto s=Viewed();if(!s || row<0 || row>=s->steps.size())return;const auto& step=s->steps[row];
+        m_inspection="step:"+step.key;
+        Inspect(step.key,step.state+" / "+QString::number(step.elapsedMs)+" ms",Reason(step.reason));
+    });
+    connect(m_catalogue,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem* item){if(item){m_inspection="node:"+item->text(0);Inspect(item->text(0),item->text(1)+'\n'+item->text(2),T("来自冻结合成目录，未连接输入设备。"));}});
+    connect(m_differences,&QTableWidget::currentCellChanged,this,[this](int row,int,int,int){const auto s=Viewed();if(!s || row<0 || row>=s->differences.size())return;const auto& diff=s->differences[row];m_inspection="diff:"+diff.key;Inspect(diff.key,diff.kind+'\n'+diff.before+" → "+diff.after,T("合成差异；没有执行本地文件匹配。"));});
+    connect(m_service,&ModelReadService::Changed,this,[this]{emit ContextChanged();if(isVisible())Refresh();});
+    Retranslate();Refresh();
+}
+QWidget* ModelReadView::Navigation() const {return m_navigation;}
+ModelReadResult ModelReadView::Viewed() const {
+    for(const auto& result:m_service->History())if(result->id==m_viewedHistory)return result;
+    return m_service->Current();
+}
+QString ModelReadView::Context() const {
+    const auto s=m_service->Current();return "DEMO · "+ModelReadService::StateKey(s->state)
+        +(s->id.isNull()? QString() : " · "+s->profile.name+" · "+s->id.toString(QUuid::WithoutBraces));
+}
+void ModelReadView::Start() {
+    auto profile=m_profileData[m_profiles->currentIndex()];profile.name=m_name->text().trimmed();profile.host=m_host->text().trimmed();profile.port=m_port->value();profile.timeoutMs=m_timeout->value();
+    m_viewedHistory=QUuid{};m_rendered.reset();m_inspection.clear();
+    if(!m_service->Start(profile,ModelReadScenario(m_scenario->currentIndex()),m_comparison->text())) {
+        m_status->setText(T("无法开始：检查档案、本地文件或当前活动任务。"));return;
+    }
+    m_pages->setCurrentIndex(1);
+}
+ModelReadExportOptions ModelReadView::Options() const {
+    ModelReadExportOptions options;options.edition=m_edition->currentText();options.namespaceUri=m_namespace->currentText();
+    options.structure=m_structure->isChecked();options.dataSets=m_dataSets->isChecked();options.reports=m_reports->isChecked();return options;
+}
+void ModelReadView::RefreshPreview() {
+    if(!m_export)return;
+    const auto result=Viewed();const auto options=Options();const auto preview=ModelReadService::Preview(result,options);
+    m_export->setEnabled(preview.allowed);m_report->setEnabled(result && !result->id.isNull());
+    m_exportState->setText("DEMO · "+Reason(preview.reason)+QStringLiteral("\n%1 · %2 · %3 / %4 / %5\n%6: %7 · SHA-256: %8").arg(options.edition,options.namespaceUri)
+        .arg(options.structure).arg(options.dataSets).arg(options.reports).arg(T("样例节点数")).arg(preview.nodes).arg(QString::fromLatin1(preview.sha256)));
+    m_preview->setPlainText(preview.allowed ? QString::fromUtf8(preview.bytes) : QString::fromUtf8(ModelReadService::Report(result)));
+}
+void ModelReadView::Refresh() {
+    const auto session=Viewed();const auto current=m_service->Current();const bool active=m_service->Active();
+    m_start->setEnabled(!active);m_retry->setEnabled(!active&&!current->id.isNull());
+    m_pause->setEnabled(current->state==ModelReadState::Reading);m_resume->setEnabled(current->state==ModelReadState::Paused);
+    m_cancel->setEnabled(active&&current->state!=ModelReadState::Completed&&current->state!=ModelReadState::Cancelling);
+    for(auto* widget:QList<QWidget*>{m_profiles,m_name,m_host,m_port,m_timeout,m_scenario,m_comparison})widget->setEnabled(!active);
+    m_status->setText("DEMO · "+ModelReadService::StateKey(session->state)+" · "+Reason(session->reason)
+        +(session->startedUtc.isValid() ? '\n'+session->startedUtc.toOffsetFromUtc(8*3600).toString(Qt::ISODateWithMs)+" · "+session->id.toString(QUuid::WithoutBraces) : QString()));
+    if(m_rendered==session)return;m_rendered=session;
+    const QSignalBlocker stepsBlock(m_steps);
+    int done=0;
+    for(int i=0;i<7;++i) {
+        const ModelReadStep step=i<session->steps.size()?session->steps[i]:ModelReadStep{};
+        Cell(m_steps,i,0,step.key);Cell(m_steps,i,1,step.state);Cell(m_steps,i,2,step.state=="done" ? QString::number(step.elapsedMs)+" ms" : "—");Cell(m_steps,i,3,"DEMO · "+Reason(step.reason));
+        if(step.state=="done")++done;
+    }
+    m_progress->setValue(done);m_progress->setFormat("DEMO · %v / %m");
+    const QSignalBlocker catalogueBlock(m_catalogue),diffBlock(m_differences),navigationBlock(m_navigation);
+    const auto selectedNode=m_catalogue->currentItem()?m_catalogue->currentItem()->text(0):QString();
+    m_catalogue->clear();QHash<QString,QTreeWidgetItem*> parents;
+    for(const auto& node:session->nodes) {
+        auto* item=parents.contains(node.parent)?new QTreeWidgetItem(parents[node.parent]):new QTreeWidgetItem(m_catalogue);
+        item->setText(0,node.key);item->setText(1,node.kind);item->setText(2,"DEMO · "+node.value);
+        for(int c=0;c<3;++c)item->setData(c,SclTableInteraction::FullValueRole,item->text(c));
+        parents[node.key]=item;if(node.key==selectedNode)m_catalogue->setCurrentItem(item);
+    }
+    m_catalogue->expandAll();m_catalogue->setColumnWidth(0,260);m_catalogue->setColumnWidth(1,120);
+    m_differences->setRowCount(session->differences.size());
+    m_differences->setVisible(!session->differences.isEmpty());m_diffEmpty->setVisible(session->differences.isEmpty());
+    for(int i=0;i<session->differences.size();++i){const auto& d=session->differences[i];Cell(m_differences,i,0,d.key);Cell(m_differences,i,1,d.kind);Cell(m_differences,i,2,d.before);Cell(m_differences,i,3,d.after);}
+    m_navigation->clear();auto* profileItem=new QListWidgetItem(T("档案与新建读取"),m_navigation);profileItem->setData(Qt::UserRole,QUuid{});
+    for(const auto& history:m_service->History()) {
+        auto* item=new QListWidgetItem("DEMO · "+history->profile.name+'\n'+ModelReadService::StateKey(history->state),m_navigation);
+        item->setData(Qt::UserRole,history->id);item->setToolTip(history->id.toString());
+        if(history->id==m_viewedHistory)m_navigation->setCurrentItem(item);
+    }
+    bool inspected=false;
+    for(const auto& step:session->steps)if(m_inspection=="step:"+step.key){Inspect(step.key,step.state+" / "+QString::number(step.elapsedMs)+" ms",Reason(step.reason));inspected=true;}
+    for(const auto& node:session->nodes)if(m_inspection=="node:"+node.key){Inspect(node.key,node.kind+'\n'+node.value,T("来自冻结合成目录，未连接输入设备。"));inspected=true;}
+    for(const auto& diff:session->differences)if(m_inspection=="diff:"+diff.key){Inspect(diff.key,diff.kind+'\n'+diff.before+" → "+diff.after,T("合成差异；没有执行本地文件匹配。"));inspected=true;}
+    if(!inspected)Inspect(T("DEMO · 会话"),session->profile.name+'\n'+ModelReadService::StateKey(session->state),Reason(session->reason));RefreshPreview();
+}
+void ModelReadView::Inspect(const QString& identity,const QString& properties,const QString& evidence) {
+    const auto s=Viewed();m_identity->setText("DEMO · "+identity);m_properties->setPlainText(properties);
+    m_evidence->setPlainText("DEMO · "+evidence+'\n'+s->id.toString(QUuid::WithoutBraces)+'\n'+T("所有节点、差异与失败原因来自演示脚本，不代表设备响应。"));
+    m_source->setPlainText(T("未取得设备原文。导出预览只展示冻结自建样例，不提供假原文行号。"));
+    m_units->setPlainText(T("不适用：本期读取演示不交付信号单位证据。"));
+}
+void ModelReadView::Retranslate() {
+    m_scope->setText(T("仅本地演示会话；不适用于真实设备。"));
+    for(auto* widget:findChildren<QWidget*>()) {
+        const auto source=widget->property("ModelReadText").toByteArray();if(source.isEmpty())continue;
+        if(auto* label=qobject_cast<QLabel*>(widget))label->setText(T(source.constData()));
+        if(auto* button=qobject_cast<QAbstractButton*>(widget))button->setText(T(source.constData()));
+    }
+    const QSignalBlocker block(m_scenario);const int scenario=qMax(0,m_scenario->currentIndex());m_scenario->clear();
+    for(const auto* title:{"成功","拒绝","超时","部分结果","差异"})m_scenario->addItem(T(title));m_scenario->setCurrentIndex(scenario);
+    m_steps->setHorizontalHeaderLabels({T("步骤"),T("状态"),T("阶段耗时"),T("来源与原因")});
+    m_catalogue->setHeaderLabels({T("合成引用"),T("类型"),T("值与来源")});
+    m_differences->setHorizontalHeaderLabels({T("合成引用"),T("差异类型"),T("比较前（合成）"),T("比较后（合成）")});
+    m_rendered.reset();Refresh();
+}
+void ModelReadView::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::LanguageChange)Retranslate();}
+void ModelReadView::showEvent(QShowEvent* event){QWidget::showEvent(event);Refresh();}
+}

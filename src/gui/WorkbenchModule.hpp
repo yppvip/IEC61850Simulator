@@ -21,12 +21,15 @@ QString UiShellText(const char*);
 class WorkbenchModule final : public QWidget {
     Q_OBJECT
 public:
-    explicit WorkbenchModule(const ModuleDefinition&,QWidget* parent=nullptr);
+    explicit WorkbenchModule(const ModuleDefinition&,QWidget* parent=nullptr,
+        QWidget* centerContent=nullptr,QWidget* navigationContent=nullptr,QWidget* inspectorContent=nullptr);
     ~WorkbenchModule() override;
     ads::CDockManager* Docks() const { return m_docks; }
     ads::CDockWidget* Center() const { return m_center; }
     QListWidget* Endpoints() const { return m_endpoints; }
     ResponsiveDockController* Responsive() const { return m_responsive; }
+    QString ContextSummary() const;
+    void SetContextSummary(const QString& value);
     void ResetLayout();
     void SaveLayout();
     void OpenInspector();
@@ -35,6 +38,7 @@ public:
 signals:
     void OpenScl();
     void Appearance();
+    void ContextChanged();
 protected:
     void hideEvent(QHideEvent*) override;
     void showEvent(QShowEvent*) override;
@@ -48,6 +52,8 @@ private:
     ads::CDockWidget* m_inspector=nullptr;
     ResponsiveDockController* m_responsive=nullptr;
     QListWidget* m_endpoints=nullptr;
+    bool m_customInspector=false;
+    QString m_contextSummary;
     QByteArray m_default;
     bool m_defaultColumnsPending=true;
 };

@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "ModelReadView.hpp"
 #include "SclInspector.hpp"
 #include "SclWorkspace.hpp"
 #include "WorkbenchModule.hpp"
@@ -341,6 +342,8 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void ModelReadWorkflow_data();
+    void ModelReadWorkflow();
     void InspectorWorkflow_data();
     void InspectorWorkflow();
     void InspectorUnitsAndSheets_data();
@@ -3597,6 +3600,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12ShellWorkflow.hpp"
 #include "Task12NavigationWorkflow.hpp"
 #include "Task12InspectorWorkflow.hpp"
+#include "Task12ModelReadWorkflow.hpp"
 
 int main(int argc, char** argv)
 {
