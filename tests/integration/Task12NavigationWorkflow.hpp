@@ -20,6 +20,62 @@ inline bool Listed(SclMmsView* view, SclMmsQueryKind kind) {
 }
 }
 
+void MainWindowBaselineTest::NavigationStructure_data() {
+    QTest::addColumn<bool>("categoryNavigation");
+    QTest::newRow("category-leaves-members") << true;
+    QTest::newRow("selection-discards-report-origin") << false;
+}
+void MainWindowBaselineTest::NavigationStructure() {
+    if (!QCoreApplication::arguments().contains("NavigationStructure")) QSKIP("Separate T12.3 structure workflow");
+    using namespace Task12Navigation;
+    QFETCH(bool, categoryNavigation);
+    QTemporaryDir temporary; QVERIFY(temporary.isValid()); IsolateSettings(temporary.path());
+    MainWindow window; window.resize(1280,800); window.show();
+    auto* service = window.findChild<SclAnalysisService*>();
+    auto* mms = window.findChild<SclMmsView*>();
+    auto* tree = window.findChild<QTreeWidget*>("SclTaskTree");
+    auto* lens = window.findChild<QComboBox*>("SclNavigationKind");
+    service->Open(QStringLiteral(SCL_FIXTURE_DIR "/Task7Navigation.scd"));
+    QTRY_COMPARE(service->state(), SclAnalysisService::State::Ready);
+    auto* scope = window.findChild<QComboBox*>("SclBrowseScope");
+    const int publisher = scope->findText(QStringLiteral("Publisher"));
+    QVERIFY(publisher >= 0); scope->setCurrentIndex(publisher);
+    QVERIFY(QMetaObject::invokeMethod(scope,"activated",Q_ARG(int,publisher)));
+    tree->setCurrentItem(Entry(tree,"report-list")); QTRY_VERIFY(Listed(mms,SclMmsQueryKind::Reports));
+    mms->Table()->setCurrentIndex(mms->Table()->model()->index(1,0));
+    QTRY_VERIFY(mms->Selected() && mms->Fields()->isEnabled());
+    window.findChild<QPushButton*>("SclMmsOpen")->click(); QTRY_VERIFY(Listed(mms,SclMmsQueryKind::Members));
+    mms->Table()->setCurrentIndex(mms->Table()->model()->index(0,0));
+    QTRY_VERIFY(mms->Selected() && mms->Fields()->isEnabled());
+    const auto member = mms->Selected()->node;
+    lens->setCurrentIndex(1);
+    auto* members = window.findChild<QTableView*>("SclMembers");
+    QTRY_VERIFY(members->isVisible() && members->model()->rowCount() > 1);
+    if (categoryNavigation) {
+        // The category selector must perform the same scope cleanup as group navigation.
+        auto* category = window.findChild<QComboBox*>("SclStructureCategory");
+        category->setCurrentIndex(1);
+        QVERIFY(QMetaObject::invokeMethod(category,"activated",Q_ARG(int,1)));
+        QCOMPARE(members->model()->rowCount(),0);
+        QVERIFY(!window.findChild<QTabWidget*>("SclTables")->isTabVisible(3));
+        tree->setCurrentItem(Entry(tree,"members"));
+        QTRY_VERIFY(window.findChild<QWidget*>("SclNavigationGuide")->isVisible());
+    } else {
+        // An explicit different selection breaks the pair, even if the user
+        // subsequently returns to the original FCDA. It no longer has a report parent.
+        const auto other = members->model()->index(1,0).data(Qt::UserRole).toInt();
+        auto* structure = window.findChild<QTreeView*>("SclTree");
+        structure->setCurrentIndex(Task7Acceptance::StructureIndex(structure,*service->snapshot(),other));
+        structure->setCurrentIndex(Task7Acceptance::StructureIndex(structure,*service->snapshot(),member));
+        lens->setCurrentIndex(0);
+        QTRY_VERIFY(Listed(mms,SclMmsQueryKind::Signals) && mms->isVisible());
+        QCOMPARE(mms->CurrentLocation().request.target,member);
+        QCOMPARE(mms->CurrentLocation().request.report,Scl::NoNode);
+        QVERIFY(!mms->Selected());
+    }
+    Capture(window, categoryNavigation ? "category-members-cleared" : "structure-selection-unparented");
+}
+
 void MainWindowBaselineTest::NavigationRoutes_data() {
     QTest::addColumn<QSize>("size");
     QTest::newRow("wide") << QSize(1600,1000);
@@ -52,6 +108,7 @@ void MainWindowBaselineTest::NavigationRoutes() {
     Capture(window,QStringLiteral("%1-reports").arg(size.width()));
     open("instances"); QTRY_VERIFY(guide->isVisible());
     QVERIFY(window.findChild<QLabel*>("SclNavigationGuideText")->text().contains(QStringLiteral("请先")));
+    QVERIFY(scope->text().contains(QStringLiteral("AP / Server 不适用")));
     guideAction->click(); QTRY_VERIFY(Listed(mms,SclMmsQueryKind::Reports) && mms->isVisible());
     mms->Table()->setCurrentIndex(mms->Table()->model()->index(1,0));
     QTRY_VERIFY(mms->Fields()->isEnabled() && mms->Selected());

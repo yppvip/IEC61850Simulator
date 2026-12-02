@@ -91,7 +91,7 @@ void SclWorkspace::CreateNavigation(QWidget* pane, QVBoxLayout* layout) {
     layout->addWidget(m_applicableScope);
     auto* search = new QToolButton(pane);
     search->setObjectName("SclContextSearch");
-    search->setText(QStringLiteral("搜索与筛选 ▾"));
+    search->setText(QStringLiteral("搜索与筛选"));
     search->setPopupMode(QToolButton::InstantPopup);
     auto* menu = new QMenu(search); search->setMenu(menu);
     menu->addAction(QStringLiteral("工程全文 · 整个工程"), this, [this] {
@@ -162,6 +162,7 @@ void SclWorkspace::CompleteNavigation() {
     auto* layout = qobject_cast<QVBoxLayout*>(m_tables->parentWidget()->layout());
     layout->insertWidget(0, m_category);
     connect(m_category, &QComboBox::activated, this, [this](int index) {
+        m_lensOrigin.reset();
         const int tab = m_category->itemData(index).toInt();
         if (!m_tables->isTabVisible(tab)) {
             RememberView(); ShowNavigationGuide(QStringLiteral("empty:%1").arg(tab)); PushTaskHistory(); return;
@@ -276,7 +277,7 @@ void SclWorkspace::UpdateNavigationContext() {
     m_tasks->setEnabled(bool(m_snapshot)); m_navigationKind->setEnabled(bool(m_snapshot));
     QString scope = !m_snapshot ? QStringLiteral("尚无文档") : m_ied == Scl::NoNode ? QStringLiteral("整个工程")
         : QStringLiteral("IED %1").arg(m_snapshot->analysis.document->attribute(m_ied, "name"));
-    if (business && m_taskBrowser->IsMmsPage()) {
+    if (business && m_centerPages->currentWidget() == m_tableModes && m_taskBrowser->IsMmsPage()) {
         const auto request = m_taskBrowser->View()->MmsView()->CurrentLocation().request;
         if (request.kind == Kind::Search) scope = QStringLiteral("整个工程 · MMS 搜索");
         else {

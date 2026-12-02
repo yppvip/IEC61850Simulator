@@ -27,7 +27,7 @@ try {
             New-Item -ItemType Directory -Path $env:IEC61850_T123_OUTPUT | Out-Null
             $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=Join-Path $bin 'MainWindowBaselineTest.exe'
             $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
-            foreach($argument in @('NavigationRoutes','NavigationLenses','NavigationIdentity','-o',(Join-Path $env:IEC61850_T123_OUTPUT 'test.log,txt'))){$start.ArgumentList.Add($argument)}
+            foreach($argument in @('NavigationRoutes','NavigationLenses','NavigationIdentity','NavigationStructure','-o',(Join-Path $env:IEC61850_T123_OUTPUT 'test.log,txt'))){$start.ArgumentList.Add($argument)}
             $process=[Diagnostics.Process]::Start($start)
             try {
                 $stdout=$process.StandardOutput.ReadToEndAsync(); $stderr=$process.StandardError.ReadToEndAsync()

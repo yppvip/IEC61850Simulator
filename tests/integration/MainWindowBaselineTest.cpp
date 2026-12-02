@@ -343,6 +343,8 @@ private slots:
     void NavigationRoutes();
     void NavigationLenses();
     void NavigationIdentity();
+    void NavigationStructure_data();
+    void NavigationStructure();
     void ShellNavigation_data();
     void ShellNavigation();
     void ShellIsolation();

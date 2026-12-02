@@ -1850,6 +1850,7 @@ void SclWorkspace::Select(NodeId id, bool route, int finding, bool openSource, b
     if (!m_snapshot || id < 0 || size_t(id) >= m_snapshot->analysis.document->nodes.size())
         return;
     const bool changed = id != m_selected || finding != m_finding;
+    if (!m_restoring && (changed || route)) m_lensOrigin.reset();
     const bool refreshDetails = changed || m_showingFailure;
     const bool newHistory = changed || (openSource && m_inspector->currentIndex() != 2);
     if (newHistory)
@@ -2234,7 +2235,7 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
     if (show && remember && m_taskBrowser->IsMmsPage() && m_snapshot && (m_snapshot->mmsIndex.reports.contains(m_selected)
         || m_snapshot->browse.dataSetMembers.contains(m_selected) || m_snapshot->mmsIndex.memberReferences.contains(m_selected))) {
         auto* mms = m_taskBrowser->View()->MmsView();
-        if (!mms->Selected() || mms->Selected()->node != m_selected) mms->OpenNode(m_selected);
+        if (changed || !mms->Selected() || mms->Selected()->node != m_selected) mms->OpenNode(m_selected);
     } else if (show && remember && changed && !sameSignal && m_snapshot && IsSclMmsAttributeTarget(*m_snapshot, m_selected)) {
         m_taskBrowser->View()->SetPage(SclTaskPages::Mms);
         m_taskBrowser->View()->MmsView()->OpenAttributeTarget(m_selected, !m_inspectorDock->isClosed());
@@ -2488,12 +2489,17 @@ void SclWorkspace::SetMemberScope(NodeId dataSet)
 void SclWorkspace::OpenAdvancedPage(QWidget* page)
 {
     const int tab = m_tables->indexOf(page);
-    if (m_tables->currentWidget() == page || !m_tables->isTabVisible(tab))
+    if (!m_tables->isTabVisible(tab))
         return;
+    m_lensOrigin.reset();
+    if (m_tables->currentWidget() == page) return;
     RememberView();
     {
         const QScopedValueRollback<bool> guard(m_restoring, true);
         m_tables->setCurrentWidget(page);
+        // currentChanged deliberately skips navigation side effects while
+        // restoring. Explicit category/overview links must still leave members.
+        if (page != m_members && page != m_dataSets && tab != 0) SetMemberScope(NoNode);
     }
     LocateTableRow();
     if (m_searchMode->currentIndex() == 1)
