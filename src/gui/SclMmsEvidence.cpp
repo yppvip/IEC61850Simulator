@@ -8,7 +8,6 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <QWidgetAction>
 
 namespace iec61850sim {
 namespace {
@@ -19,7 +18,6 @@ QString Position(const SclEvidenceSource& source) {
 }
 
 void SclMmsView::SetupObjectEvidence(QVBoxLayout* layout) {
-    m_evidenceLayout = layout;
     m_relations.setObjectName("SclMmsDataSetSession");
     connect(&m_relations, &SclMmsQuerySession::Ready, this, &SclMmsView::ApplyDataSets);
     m_objectSummary = new QLabel(m_inspector); m_objectSummary->setObjectName("SclMmsObjectSummary");
@@ -38,18 +36,10 @@ void SclMmsView::SetupObjectEvidence(QVBoxLayout* layout) {
     m_typeSource = button(QStringLiteral("类型定义"),"SclMmsTypeSource",1,0);
     m_composition = button(QStringLiteral("查看地址组成"),"SclMmsComposition",1,1);
     layout->addLayout(sources);
-    m_objectCompact = new QToolButton(m_inspector); m_objectCompact->setObjectName("SclMmsObjectSources");
-    m_objectCompact->setText(QStringLiteral("对象来源 / 数据集证据与原文"));
-    m_objectCompact->setPopupMode(QToolButton::InstantPopup);
-    auto* menu = new QMenu(m_objectCompact); m_objectCompact->setMenu(menu);
-    auto* summary = new QWidgetAction(menu);
-    m_compactSummary = new QLabel(menu); m_compactSummary->setTextFormat(Qt::PlainText);
-    m_compactSummary->setWordWrap(true); m_compactSummary->setFixedWidth(360); m_compactSummary->setMargin(6);
-    summary->setDefaultWidget(m_compactSummary); menu->addAction(summary);
-    for (auto* b : {m_dataSetSource,m_instanceSource,m_typeSource,m_composition}) {
-        b->menu()->setTitle(b->text()); menu->addMenu(b->menu());
-    }
-    layout->addWidget(m_objectCompact); m_objectCompact->hide();
+    m_fieldEvidence=new QLabel(m_inspector); m_fieldEvidence->setObjectName("SclMmsFieldEvidence");
+    m_fieldEvidence->setTextFormat(Qt::PlainText); m_fieldEvidence->setWordWrap(true);
+    m_fieldEvidence->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_fieldEvidence->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); layout->addWidget(m_fieldEvidence);
     ResetObjectEvidence();
 }
 
@@ -57,8 +47,8 @@ void SclMmsView::ResetObjectEvidence() {
     if (m_unitButton) m_unitButton->Clear();
     m_relations.Cancel(); m_relationRequest = 0; m_dataSets.reset();
     if (!m_objectSummary) return;
-    m_objectSummary->clear();
-    m_compactSummary->clear(); m_objectCompact->setEnabled(false);
+    m_objectSummary->setText(QStringLiteral("请选择一条记录；尚未取得对象来源、覆盖或候选证据。"));
+    m_fieldEvidence->clear();
     for (auto* b : {m_dataSetSource,m_instanceSource,m_typeSource,m_composition}) {
         b->menu()->clear(); b->setEnabled(false);
     }
@@ -108,13 +98,21 @@ void SclMmsView::OpenDataSets(bool currentOnly) {
 
 void SclMmsView::RenderObjectEvidence() {
     if (!m_detail || !m_selected || m_detail->request.key != *m_selected || !m_snapshot) return;
+    QStringList fieldEvidence {QStringLiteral("字段解释与依据（同一文件快照）")};
+    for(const auto& field:m_detail->fields) fieldEvidence << field.label+QStringLiteral("：")
+        +(field.present ? QString() : QStringLiteral("未声明 / 未取得 · "))+field.explanation;
+    m_fieldEvidence->setText(fieldEvidence.join("\n\n"));
     const auto evidence = m_detail->objectEvidence;
-    if (!evidence || evidence->document != m_snapshot->analysis.document) return;
+    if (!evidence || evidence->document != m_snapshot->analysis.document) {
+        m_objectSummary->setText(QStringLiteral("不适用：当前记录没有对象来源 / 数据集覆盖投影。\n字段解释及离线限制如下；字段完整值在属性页，原文独立导航。")
+            +(m_detail->limitation.isEmpty() ? QString() : '\n'+m_detail->limitation));
+        return;
+    }
     const auto epoch = m_epoch;
     const auto key = *m_selected;
     const auto snapshot = m_snapshot;
     const auto current = [this,epoch,key,snapshot] {
-        return isVisible() && m_table->isEnabled() && m_fields->isVisible() && m_fields->isEnabled() && m_epoch == epoch
+        return isVisible() && m_table->isEnabled() && m_evidencePanel->isVisible() && m_fields->isEnabled() && m_epoch == epoch
             && m_snapshot == snapshot && m_selected && *m_selected == key;
     };
     for (auto* b : {m_dataSetSource,m_instanceSource,m_typeSource,m_composition}) {
@@ -173,7 +171,8 @@ void SclMmsView::RenderObjectEvidence() {
     m_objectSummary->setText(origin + " · CDC " + (evidence->cdc.isEmpty() ? QStringLiteral("未确定") : evidence->cdc)
         + (evidence->basicType.isEmpty() ? QString() : " / " + evidence->basicType) + QStringLiteral(" · 在线未验证\n") + coverage);
     m_objectSummary->setToolTip(evidence->limitation.toHtmlEscaped());
-    m_compactSummary->setText(m_objectSummary->text()); m_objectCompact->setEnabled(true);
+    if(!evidence->limitation.isEmpty()) m_objectSummary->setText(m_objectSummary->text()+'\n'+evidence->limitation);
+    if(m_detail->limited) m_objectSummary->setText(m_objectSummary->text()+QStringLiteral("\n受限：")+m_detail->limitation);
     const auto& instance = evidence->instance;
     const auto exact = instance.state == SclInstanceLocationState::Exact;
     sourceAction(m_instanceSource->menu(),exact ? QStringLiteral("精确实例配置")

@@ -269,6 +269,7 @@ void SclWorkspace::SwitchLens(bool business) {
 
 void SclWorkspace::UpdateNavigationContext() {
     if (m_closing || !m_applicableScope || !m_category) return;
+    RefreshInspectorContext();
     const bool business = m_tableModes->currentIndex() == 1;
     const QSignalBlocker block(m_navigationKind), category(m_category);
     m_navigationKind->setCurrentIndex(business ? 0 : 1);

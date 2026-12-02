@@ -12,6 +12,7 @@ class QTreeWidget;
 class QHideEvent;
 
 namespace iec61850sim {
+class SclSheetHeader;
 // All facts shown here belong to the locked original snapshot. The draft is
 // consumed only as an edit preview and never published to browse models.
 class SclUnitEditView final : public QWidget {
@@ -39,6 +40,7 @@ private:
     void UpdateActions();
     void SetBusy(bool);
     SclEditSession m_session;
+    SclSheetHeader* m_sheet;
     std::shared_ptr<const SclSnapshot> m_snapshot;
     std::shared_ptr<const SclUnitEvidence> m_evidence;
     std::shared_ptr<Scl::TaskControl> m_control;

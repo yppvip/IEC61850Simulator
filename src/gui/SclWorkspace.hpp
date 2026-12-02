@@ -4,6 +4,7 @@
 #include "SclDataSetView.hpp"
 #include "SclSearch.hpp"
 #include "SclTaskBrowser.hpp"
+#include "SclInspector.hpp"
 #include <QWidget>
 #include <optional>
 
@@ -16,6 +17,7 @@ class QCheckBox;
 class QTimer;
 class QVBoxLayout;
 class QTextBrowser;
+class QPlainTextEdit;
 class QToolButton;
 class QPushButton;
 class QTabWidget;
@@ -42,6 +44,7 @@ struct SclReferenceMenuContext;
 struct SclReferenceRequest;
 class SclOfflineCheckView;
 class SclUnitEditView;
+class SclUnitButton;
 class ResponsiveDockController;
 struct SclCheckLocation;
 
@@ -79,7 +82,7 @@ private:
         Scl::NodeId node;
         Scl::NodeId dataSet;
         int table;
-        int inspector;
+        InspectorPage inspector = InspectorPage::Properties;
         int finding;
         Scl::NodeId ied;
         bool taskView = false;
@@ -126,6 +129,9 @@ private:
     void UpdatePath();
     void UpdateReferencePath(const QModelIndex& index);
     void UpdateDetails();
+    void CreateInspectorContext(QWidget*, QVBoxLayout*);
+    void RefreshInspectorContext();
+    void SetInspectorUnits(std::shared_ptr<const SclUnitPresentation>, const QString& empty);
     void QueryAdvancedEvidence();
     void ApplyAdvancedEvidence();
     void RestoreAdvancedPosition(const Location&);
@@ -237,7 +243,15 @@ private:
     QPushButton* m_taskSwitch;
     bool m_preferTaskView = true;
     bool m_advancedInspectorVisible = true;
-    QTabWidget* m_inspector;
+    SclInspector* m_inspector;
+    QLabel *m_inspectorIdentity = nullptr, *m_inspectorScope = nullptr;
+    QToolButton* m_fullIdentityButton = nullptr;
+    QPlainTextEdit* m_fullIdentity = nullptr;
+    QTextBrowser *m_structureEvidence = nullptr, *m_signalBasis = nullptr, *m_unitDetails = nullptr;
+    QWidget* m_structureRelations = nullptr;
+    SclUnitButton* m_inspectorUnits = nullptr;
+    std::shared_ptr<const SclUnitPresentation> m_presentedUnits;
+    quint64 m_inspectorEpoch = 0;
     QLabel* m_summary;
     QLabel* m_scope;
     QWidget* m_scopeActions;

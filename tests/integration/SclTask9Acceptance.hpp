@@ -47,7 +47,7 @@ void MainWindowBaselineTest::SclTask9TraceWorkflow()
     auto* openSource = trace->findChild<QPushButton*>("SclTraceSource");
     auto* back = trace->findChild<QPushButton*>("SclTraceBack");
     auto* forward = window.findChild<QPushButton*>("SclForward");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* detailsToggle = window.findChild<QToolButton*>("SclToggleDetails");
     auto* detail = trace->findChild<QPlainTextEdit*>("SclTraceDetail");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
@@ -69,7 +69,7 @@ void MainWindowBaselineTest::SclTask9TraceWorkflow()
     QTRY_VERIFY(mms->Result() && mms->Result()->request.text == filter->text() && mms->Result()->rows.size() == 2);
     if (size.width() >= 1000) {
         if (!detailsToggle->isChecked()) detailsToggle->click();
-        inspector->setCurrentWidget(mms->Inspector());
+        inspector->SetPage(iec61850sim::InspectorPage::Properties);
     }
     auto* table = mms->Table();
     auto first = table->model()->index(0, 0);
@@ -126,7 +126,7 @@ void MainWindowBaselineTest::SclTask9TraceWorkflow()
     QTRY_VERIFY(table->isVisible() && table->isEnabled() && mms->Selected() == selected);
 
     if (size.width() >= 1000) {
-        inspector->setCurrentWidget(mms->Inspector());
+        inspector->SetPage(iec61850sim::InspectorPage::Properties);
         auto* fields = mms->Fields();
         const auto itemField = [&] {
             for (int row = 0; row < fields->model()->rowCount(); ++row)

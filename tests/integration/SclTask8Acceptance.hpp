@@ -189,7 +189,7 @@ void MainWindowBaselineTest::RunPhaseLocalAcceptance(bool verifyTrace)
     auto* filter = window.findChild<QLineEdit*>("SclMmsFilter");
     auto* status = window.findChild<QLabel*>("SclMmsStatus");
     auto* detailToggle = window.findChild<QToolButton*>("SclToggleDetails");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
     auto* sourceLabel = window.findChild<QLabel*>("SclSourceLabel");
     auto* sourceButton = window.findChild<QPushButton*>("SclMmsSource");
@@ -283,7 +283,7 @@ void MainWindowBaselineTest::RunPhaseLocalAcceptance(bool verifyTrace)
     QCOMPARE(mms->Result()->request.scope.ied, test->ied);
     if (searchLimited) QVERIFY(status->text().contains(QStringLiteral("结果不完整")));
     if (!detailToggle->isChecked()) detailToggle->click();
-    inspector->setCurrentWidget(mms->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
 
     for (const auto& key : {test->magnitude, test->angle}) {
         const int row = rowFor(key);

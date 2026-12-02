@@ -208,10 +208,12 @@ void ResponsiveDockController::Reset() {
 }
 void ResponsiveDockController::Open(ads::CDockWidget* dock)
 {
-    if(auto* focus=QApplication::focusWidget(); focus && !dock->isAncestorOf(focus)) m_returnFocus=focus;
+    auto* focus=QApplication::focusWidget();
+    const QPointer<QWidget> returnFocus=focus && !dock->isAncestorOf(focus) ? focus : m_returnFocus.data();
     dock->toggleView(true); dock->raise();
     if(auto* drawer=dock->autoHideDockContainer()) drawer->collapseView(false);
     dock->widget()->setFocus(Qt::ShortcutFocusReason);
+    m_returnFocus=returnFocus;
 }
 void ResponsiveDockController::OpenInspector() { Open(m_inspector); }
 void ResponsiveDockController::ToggleInspector()
@@ -224,7 +226,8 @@ void ResponsiveDockController::ToggleInspector()
 void ResponsiveDockController::OpenNavigation() { Open(m_navigation); }
 void ResponsiveDockController::Dismiss()
 {
+    const QPointer<QWidget> returnFocus=m_returnFocus;
     for(auto* dock:{m_inspector,m_navigation}) if(auto* drawer=dock->autoHideDockContainer()) drawer->collapseView(true);
-    if(m_returnFocus && m_returnFocus->isVisible()) m_returnFocus->setFocus(Qt::ShortcutFocusReason);
+    if(returnFocus && returnFocus->isVisible()) returnFocus->setFocus(Qt::ShortcutFocusReason);
 }
 }

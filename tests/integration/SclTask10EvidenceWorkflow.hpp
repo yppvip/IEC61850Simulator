@@ -30,7 +30,7 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
     auto* view = window.findChild<SclMmsView*>();
     auto* pages = window.findChild<SclTaskPages*>();
     auto* scope = window.findChild<QComboBox*>("SclTaskIed");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* toggle = window.findChild<QToolButton*>("SclToggleDetails");
     auto* summary = window.findChild<QLabel*>("SclMmsObjectSummary");
     auto* dataSource = window.findChild<QToolButton*>("SclMmsDataSetSource");
@@ -52,7 +52,7 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
     QVERIFY(QMetaObject::invokeMethod(scope,"activated",Q_ARG(int,scope->currentIndex())));
     pages->SetPage(SclTaskPages::Mms);
     if (!toggle->isChecked()) toggle->click();
-    inspector->setCurrentWidget(view->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     const auto query = [snapshot](SclMmsRequest request) {
         return QtConcurrent::run([snapshot,request] { return QuerySclMms(*snapshot,request,nullptr); });
     };
@@ -93,6 +93,7 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
             QCOMPARE(findField(QStringLiteral("MMS Item")).data().toString(),attribute.item);
             // Each source family actually navigates to its own snapshot anchor.
             for (auto* button : {dataSource,instanceSource,typeSource}) {
+                inspector->SetPage(InspectorPage::Evidence);
                 QAction* action = nullptr;
                 for (auto* candidate : button->menu()->actions())
                     if (candidate->isEnabled() && candidate->text().contains(QStringLiteral("标签起始行"))) { action = candidate; break; }
@@ -107,7 +108,7 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
                 QTRY_VERIFY(SclNavigationProbe::VisibleRect(source->viewport()).intersects(source->cursorRect()));
                 back->click();
                 QTRY_VERIFY(view->Table()->isEnabled() && view->Fields()->isEnabled() && view->Selected() == attribute.key
-                    && inspector->currentWidget() == view->Inspector());
+                    && inspector->CurrentPage() == InspectorPage::Evidence && view->EvidencePanel()->isVisible());
                 QTRY_VERIFY(SclNavigationProbe::VisibleRect(view->Table()->viewport()).intersects(view->Table()->visualRect(view->Table()->currentIndex())));
                 // Observe after pending wrap/ADS layout events as well.
                 QTest::qWait(80);
@@ -121,11 +122,13 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
             }
             // Full-value copy remains distinct from explicit original-source actions.
             const auto item = findField(QStringLiteral("MMS Item"));
+            inspector->SetPage(InspectorPage::Properties);
             view->Fields()->setCurrentIndex(item); view->Fields()->scrollTo(item);
             QTRY_VERIFY(SclNavigationProbe::VisibleRect(view->Fields()->viewport()).intersects(view->Fields()->visualRect(item)));
             QTest::mouseDClick(view->Fields()->viewport(),Qt::LeftButton,Qt::NoModifier,view->Fields()->visualRect(item).center());
             QCOMPARE(QApplication::clipboard()->text(),attribute.item);
             if (checked == 0) {
+                inspector->SetPage(InspectorPage::Evidence);
                 QAction* itemComposition = nullptr;
                 for (auto* action : composition->menu()->actions()) if (action->text().startsWith("MMS Item")) itemComposition = action;
                 QVERIFY(itemComposition); itemComposition->trigger();
@@ -141,8 +144,9 @@ void MainWindowBaselineTest::SclTask10EvidenceWorkflow()
             // Actions deliberately reject a hidden/disabled inspector. Returning
             // from the trace can deliver its list before the inspector layout;
             // wait for the same surface a user needs to open this menu.
-            QTRY_VERIFY(view->Fields()->isVisible() && view->Fields()->isEnabled()
-                && inspector->currentWidget() == view->Inspector());
+            inspector->SetPage(InspectorPage::Evidence);
+            QTRY_VERIFY(view->EvidencePanel()->isVisible() && view->Fields()->isEnabled()
+                && inspector->CurrentPage() == InspectorPage::Evidence);
             auto* all = dataSource->menu()->findChild<QAction*>("SclMmsAllDataSets"); QVERIFY(all); all->trigger();
             QTRY_VERIFY(view->Result() && view->Result()->request.kind == SclMmsQueryKind::DataSetRelations);
             QVERIFY(view->Result()->request.key == attribute.key);

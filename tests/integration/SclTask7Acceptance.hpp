@@ -86,7 +86,7 @@ void MainWindowBaselineTest::SclRelationshipNavigation()
     };
     auto* structure = window.findChild<QTreeView*>("SclTree");
     auto* sets = window.findChild<QTreeView*>("SclDataSets");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* links = window.findChild<QTableView*>("SclLinks");
     auto* candidates = window.findChild<QTableView*>("SclCandidates");
     auto* reference = window.findChild<QLabel*>("SclReferencePath");
@@ -104,7 +104,7 @@ void MainWindowBaselineTest::SclRelationshipNavigation()
     const auto sv = find("SampledValueControl", "SvA");
     select(dataSet);
     QTRY_COMPARE(sets->currentIndex().data(Qt::UserRole).toInt(), dataSet);
-    inspector->setCurrentIndex(1);
+    inspector->SetPage(iec61850sim::InspectorPage::Evidence);
     QVERIFY(summary->text().contains(QStringLiteral("包含 · 5 条")));
     usersButton->click();
     QTRY_COMPARE(users->count(), 4);
@@ -235,7 +235,7 @@ void MainWindowBaselineTest::SclTask7Cycles()
     auto* close = window.findChild<QAction*>("CloseScl");
     auto* users = window.findChild<QListWidget*>("SclDataSetUsersList");
     auto* dialog = window.findChild<QDialog*>("SclDataSetUsersDialog");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* raw = window.findChild<QPlainTextEdit*>("SclSource");
     QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly));
     const auto hash = QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex(); file.close();
@@ -259,7 +259,7 @@ void MainWindowBaselineTest::SclTask7Cycles()
         const auto first = sets->model()->index(0, 0, root);
         sets->setCurrentIndex(first);
         window.findChild<QPushButton*>("SclDataSetSource")->click();
-        QTRY_VERIFY(inspector->currentIndex() == 2 && !raw->toPlainText().isEmpty());
+        QTRY_VERIFY(inspector->CurrentPage() == iec61850sim::InspectorPage::Source && !raw->toPlainText().isEmpty());
         window.findChild<QPushButton*>("SclDataSetUsers")->click();
         QTRY_VERIFY(dialog->isVisible() && !dialog->findChild<QLabel*>()->text().startsWith(QStringLiteral("正在")));
         if (users->count())

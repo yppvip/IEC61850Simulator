@@ -165,7 +165,7 @@ void MainWindowBaselineTest::SclNavigationBaseline()
     auto* back = window.findChild<QPushButton*>("SclBack"); auto* forward = window.findChild<QPushButton*>("SclForward");
     auto* sourceButton = window.findChild<QPushButton*>("SclMmsSource");
     auto* sourceText = window.findChild<QPlainTextEdit*>("SclSource");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* filter = window.findChild<QLineEdit*>("SclMmsFilter");
     QVERIFY(service && pages && view && open && back && forward && sourceButton && sourceText && inspector && filter);
     QElapsedTimer load; load.start(); qint64 last = 0, heartbeatMax = 0;
@@ -194,11 +194,11 @@ void MainWindowBaselineTest::SclNavigationBaseline()
     const auto addresses = view->CurrentLocation();
     QVERIFY(Screenshot(window, "04-Addresses"));
     QVERIFY(sourceButton->isEnabled()); QTest::mouseClick(sourceButton, Qt::LeftButton);
-    QVERIFY(Await([&] { return inspector->currentIndex() == 2 && !sourceText->toPlainText().isEmpty()
+    QVERIFY(Await([&] { return inspector->CurrentPage() == iec61850sim::InspectorPage::Source && !sourceText->toPlainText().isEmpty()
         && sourceText->viewport()->rect().intersects(sourceText->cursorRect()); }));
     QVERIFY(Screenshot(window, "05-Source"));
     QTest::mouseClick(back, Qt::LeftButton);
-    QVERIFY(Await([&] { return inspector->currentWidget() == view->Inspector() && Settled(view, SclMmsQueryKind::Addresses); }));
+    QVERIFY(Await([&] { return (inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && view->Inspector()->isVisible()) && Settled(view, SclMmsQueryKind::Addresses); }));
     QJsonObject restoration{{"sourceBack", Restored(addresses, view)}};
     QTest::mouseClick(back, Qt::LeftButton); QVERIFY(Await([&] { return Settled(view, SclMmsQueryKind::Signals); }));
     restoration["addressBack"] = Restored(signalLocation, view);
@@ -227,9 +227,9 @@ void MainWindowBaselineTest::SclNavigationBaseline()
         view->Open(SclMmsQueryKind::Reports); QVERIFY(Await([&] { return Settled(view, SclMmsQueryKind::Reports); }));
         const auto step = [&](const QString& label, const std::function<void()>& action, SclMmsQueryKind kind, bool isSource = false) {
             QElapsedTimer timer; timer.start(); action();
-            const bool success = Await([&] { return isSource ? inspector->currentIndex() == 2 && !sourceText->toPlainText().isEmpty()
+            const bool success = Await([&] { return isSource ? inspector->CurrentPage() == iec61850sim::InspectorPage::Source && !sourceText->toPlainText().isEmpty()
                 && sourceText->viewport()->rect().intersects(sourceText->cursorRect())
-                : inspector->currentWidget() == view->Inspector() && Settled(view, kind); });
+                : (inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && view->Inspector()->isVisible()) && Settled(view, kind); });
             if (round >= 0) timings[label].append(timer.nsecsElapsed() / 1000);
             listApply = std::max(listApply, view->property("MmsListApplyUs").toLongLong());
             detailApply = std::max(detailApply, view->property("MmsDetailApplyUs").toLongLong());
@@ -320,7 +320,7 @@ void MainWindowBaselineTest::SclNavigationReview()
     int sequence = 0;
     QTimer capture; capture.setSingleShot(true); capture.setInterval(350);
     connect(view, &SclMmsView::Navigated, &capture, qOverload<>(&QTimer::start));
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     connect(inspector, &QTabWidget::currentChanged, &capture, qOverload<>(&QTimer::start));
     connect(window.findChild<QTabWidget*>("SclTables"), &QTabWidget::currentChanged, &capture, qOverload<>(&QTimer::start));
     connect(&capture, &QTimer::timeout, &window, [&] {

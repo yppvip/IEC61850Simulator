@@ -165,17 +165,7 @@ QString SclMmsView::PageLabel(const Location& location, bool selection) const {
 void SclMmsView::UpdateNavigation() {
     const bool shortWindow = window()->height() < 650;
     const bool narrow = width() < 600 || shortWindow;
-    if (m_objectCompact) {
-        if (shortWindow && m_fieldActions->indexOf(m_objectCompact) < 0) {
-            m_evidenceLayout->removeWidget(m_objectCompact); m_fieldActions->insertWidget(0,m_objectCompact);
-        } else if (!shortWindow && m_fieldActions->indexOf(m_objectCompact) >= 0) {
-            m_fieldActions->removeWidget(m_objectCompact); m_evidenceLayout->insertWidget(m_evidenceLayout->indexOf(m_fields),m_objectCompact);
-        }
-        m_fieldTitle->setVisible(!shortWindow);
-        m_objectCompact->setVisible(shortWindow);
-        m_objectSummary->setVisible(!shortWindow);
-        for (auto* b : {m_dataSetSource,m_instanceSource,m_typeSource,m_composition}) b->setVisible(!shortWindow);
-    }
+    m_fieldTitle->setVisible(!shortWindow);
     if (m_controlsLayout && m_pathLayout && shortWindow != m_compactPaths) {
         m_compactPaths = shortWindow;
         m_pathLayout->removeWidget(m_searchReturn); m_pathLayout->removeWidget(m_pathMenu);

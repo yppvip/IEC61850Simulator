@@ -19,6 +19,7 @@ namespace iec61850sim
 {
 struct SclReferenceTraceSelection;
 struct SclReferenceTraceLocation;
+class SclSheetHeader;
 
 class SclReferenceTraceView final : public QWidget
 {
@@ -67,6 +68,7 @@ private:
     QFutureWatcher<SclReferenceTrace>* m_worker;
     QComboBox* m_choices;
     QLabel* m_title;
+    SclSheetHeader* m_sheet;
     QLabel* m_status;
     QPushButton* m_expand;
     QPushButton* m_source;

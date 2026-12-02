@@ -1,4 +1,6 @@
 #include "MainWindow.hpp"
+#include "SclInspector.hpp"
+#include "SclWorkspace.hpp"
 #include "WorkbenchModule.hpp"
 #include "ResponsiveDockController.hpp"
 #include <AutoHideDockContainer.h>
@@ -115,7 +117,7 @@ void CheckWorkspaceFlow(iec61850sim::MainWindow& window)
     auto* findings = window.findChild<QTableView*>("SclFindings");
     auto* tree = window.findChild<QTreeView*>("SclTree");
     auto* tabs = window.findChild<QTabWidget*>("SclTables");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
     auto* properties = window.findChild<QTextBrowser*>("SclProperties");
     auto* sourceLabel = window.findChild<QLabel*>("SclSourceLabel");
@@ -150,7 +152,7 @@ void CheckWorkspaceFlow(iec61850sim::MainWindow& window)
     reports->setCurrentIndex(reportIndex);
     QCOMPARE(selected(), report);
     QVERIFY(properties->toPlainText().contains(QStringLiteral("rptID")));
-    inspector->setCurrentIndex(1);
+    inspector->SetPage(iec61850sim::InspectorPage::Evidence);
 
     const auto dataSet = links->model()->index(0, 0).data(Qt::UserRole).toInt();
     QVERIFY(dataSet > 0);
@@ -190,7 +192,7 @@ void CheckWorkspaceFlow(iec61850sim::MainWindow& window)
         tree->setCurrentIndex(tree->currentIndex().parent());
     QCOMPARE(selected(), type);
     QVERIFY(analysis.document->nodes[type].name.endsWith("Type"));
-    inspector->setCurrentIndex(2);
+    inspector->SetPage(iec61850sim::InspectorPage::Source);
     const auto& node = analysis.document->nodes[type];
     const auto original = analysis.source->line(node.source.line).text.trimmed();
     QVERIFY(!original.isEmpty() && source->toPlainText().contains(original.left(900)));
@@ -339,6 +341,10 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void InspectorWorkflow_data();
+    void InspectorWorkflow();
+    void InspectorUnitsAndSheets_data();
+    void InspectorUnitsAndSheets();
     void NavigationRoutes_data();
     void NavigationRoutes();
     void NavigationLenses();
@@ -621,7 +627,7 @@ void MainWindowBaselineTest::SclTaskViewFlow()
     auto* preview = window.findChild<QPlainTextEdit*>("SclSource");
     auto* switchView = window.findChild<QPushButton*>("SclTaskViewSwitch");
     auto* back = window.findChild<QPushButton*>("SclBack");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     QVERIFY(service && pages && filter && detail && source && preview && switchView && back && inspector);
     service->Open(QStringLiteral(SCL_FIXTURE_DIR "/Task4Signals.scd"));
     QTRY_VERIFY(service->state() == Service::State::Ready);
@@ -830,7 +836,7 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     window.show();
     auto* service = window.findChild<SclAnalysisService*>();
     auto* pages = window.findChild<SclTaskPages*>(); auto* mms = window.findChild<SclMmsView*>();
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector"); auto* source = window.findChild<QPlainTextEdit*>("SclSource");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector"); auto* source = window.findChild<QPlainTextEdit*>("SclSource");
     auto* open = window.findChild<QPushButton*>("SclMmsOpen");
     auto* sourceButton = window.findChild<QPushButton*>("SclMmsSource");
     auto* back = window.findChild<QPushButton*>("SclBack");
@@ -871,12 +877,12 @@ void MainWindowBaselineTest::SclMmsWorkbench()
     QSignalSpy copied(QApplication::clipboard(), &QClipboard::dataChanged);
     QTest::mouseDClick(fields->viewport(), Qt::LeftButton, Qt::NoModifier, fields->visualRect(value).center());
     QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("CustomReport01")); QTRY_COMPARE(copied.count(), 1);
-    QCOMPARE(inspector->currentWidget(), mms->Inspector()); QCOMPARE(mms->Selected()->node, report);
+    QVERIFY(inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && mms->Inspector()->isVisible()); QCOMPARE(mms->Selected()->node, report);
     sourceButton->click(); QCOMPARE(inspector->currentIndex(), 2);
     QTRY_VERIFY(source->toPlainText().contains("CustomReport01"));
     QVERIFY(source->viewport()->rect().intersects(source->cursorRect()));
     capture("Source");
-    back->click(); QTRY_COMPARE(inspector->currentWidget(), mms->Inspector());
+    back->click(); QTRY_VERIFY(inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && mms->Inspector()->isVisible());
     QTRY_VERIFY(mms->Selected() && mms->Selected()->node == report);
     QTRY_VERIFY(open->isEnabled());
     if (!mms->Selected()) { table->setCurrentIndex(table->model()->index(0,0)); QTRY_VERIFY(mms->Selected() && fields->isEnabled()); }
@@ -1106,7 +1112,7 @@ void MainWindowBaselineTest::SclMmsLocalAcceptance()
         QTRY_VERIFY(mms->Result() && mms->Result()->request.kind == SclMmsQueryKind::Reports);
         QTRY_VERIFY(mms->Fields()->model()->rowCount() > 0);
         auto* table = mms->Table(); auto* details = mms->findChild<SclMmsQuerySession*>("SclMmsDetailsSession");
-        auto* preview = window.findChild<QPlainTextEdit*>("SclSource"); auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+        auto* preview = window.findChild<QPlainTextEdit*>("SclSource"); auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
         auto* sourceButton = window.findChild<QPushButton*>("SclMmsSource"); auto* back = window.findChild<QPushButton*>("SclBack");
         QVERIFY(details && preview && inspector && sourceButton && back);
         for (int item = 1; item <= std::min(24, table->model()->rowCount() - 1); ++item) {
@@ -1122,7 +1128,7 @@ void MainWindowBaselineTest::SclMmsLocalAcceptance()
                 QTRY_VERIFY(sourceButton->isEnabled()); action.restart(); sourceButton->click(); QApplication::processEvents();
                 QVERIFY(!preview->toPlainText().isEmpty()); QVERIFY(preview->viewport()->rect().intersects(preview->cursorRect()));
                 sourceUs << action.nsecsElapsed() / 1000;
-                back->click(); QTRY_VERIFY(table->isEnabled() && inspector->currentWidget() == mms->Inspector());
+                back->click(); QTRY_VERIFY(table->isEnabled() && (inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && mms->Inspector()->isVisible()));
                 QTRY_VERIFY(mms->Fields()->model()->rowCount() > 0);
                 listApplyUs = std::max(listApplyUs, mms->property("MmsListApplyUs").toLongLong());
             }
@@ -1168,7 +1174,7 @@ void MainWindowBaselineTest::SclMmsBaseline()
     auto* members = window.findChild<QTableView*>("SclMembers");
     auto* tree = window.findChild<QTreeView*>("SclTree");
     auto* tabs = window.findChild<QTabWidget*>("SclTables");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* properties = window.findChild<QTextBrowser*>("SclProperties");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
     QVERIFY(service && reports && members && tree && tabs && inspector && properties && source);
@@ -1243,7 +1249,7 @@ void MainWindowBaselineTest::SclMmsBaseline()
         QCOMPARE(tree->currentIndex().data(Qt::UserRole).toInt(), target);
         QCOMPARE(reports->currentIndex().data(Qt::UserRole).toInt(), target);
         elapsed.restart();
-        inspector->setCurrentIndex(2);
+        inspector->SetPage(iec61850sim::InspectorPage::Source);
         const auto activation = elapsed.nsecsElapsed();
         QApplication::processEvents();
         QVERIFY(!source->toPlainText().isEmpty());
@@ -1252,7 +1258,7 @@ void MainWindowBaselineTest::SclMmsBaseline()
         if (sourceElapsed > 100'000'000)
             qInfo() << "MMS slow source step" << i << "activation ms" << activation / 1e6
                     << "dispatch ms" << (sourceElapsed - activation) / 1e6;
-        inspector->setCurrentIndex(0);
+        inspector->SetPage(iec61850sim::InspectorPage::Properties);
         QTest::qWait(16);
     }
     std::sort(navigation.begin(), navigation.end());
@@ -1301,7 +1307,7 @@ void MainWindowBaselineTest::SclNativeTiming()
     auto* service = window.findChild<Service*>();
     auto* tree = window.findChild<QTreeView*>("SclTree");
     auto* tabs = window.findChild<QTabWidget*>("SclTables");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     QVERIFY(service && tree && tabs && inspector);
     const auto loadStart = clock.elapsed();
     service->Open(path);
@@ -1702,7 +1708,7 @@ void MainWindowBaselineTest::SclLocalAcceptance()
     auto* tabs = window.findChild<QTabWidget*>("SclTables");
     auto* tree = window.findChild<QTreeView*>("SclTree");
     auto* reports = window.findChild<QTableView*>("SclReports");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     QVERIFY(reports->model()->rowCount() >= 2);
     tabs->setCurrentWidget(reports);
     reports->setCurrentIndex(reports->model()->index(0, 0));
@@ -1710,7 +1716,7 @@ void MainWindowBaselineTest::SclLocalAcceptance()
     reports->setCurrentIndex(reports->model()->index(1, 0));
     const auto second = tree->currentIndex();
     QVERIFY(first.isValid() && second.isValid() && first != second);
-    inspector->setCurrentIndex(2);
+    inspector->SetPage(iec61850sim::InspectorPage::Source);
     const auto overview = tabs->widget(0);
     tabs->setCurrentWidget(overview);
     tree->setCurrentIndex(first);
@@ -2038,7 +2044,7 @@ void MainWindowBaselineTest::SclAdvancedDataSets()
     auto* mode = window.findChild<QComboBox*>("SclDataSetMode");
     auto* order = window.findChild<QComboBox*>("SclDataSetOrder");
     auto* scope = window.findChild<QComboBox*>("SclBrowseScope");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* page = sets->parentWidget();
     const auto selected = [&] { return tree->currentIndex().data(Qt::UserRole).toInt(); };
     const auto root = [&] { return sets->model()->index(0, 0); };
@@ -2378,7 +2384,7 @@ void MainWindowBaselineTest::SclWorkspaceFlow()
     QDir().mkpath(QString::fromUtf8(BASELINE_ARTIFACT_DIR));
     QVERIFY(window.grab().save(QString::fromUtf8(BASELINE_ARTIFACT_DIR) + QStringLiteral("/SclWorkspace.png")));
     auto* details = window.findChild<QToolButton*>("ModuleInspector");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* tables = window.findChild<QTabWidget*>("SclTables");
     QVERIFY(details && inspector && tables && details->isVisible());
     window.resize(760,640); QCoreApplication::processEvents();
@@ -2404,7 +2410,7 @@ void MainWindowBaselineTest::SclReferenceDetails()
     window.show();
     auto* service = window.findChild<Service*>();
     auto* tabs = window.findChild<QTabWidget*>("SclTables");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* reports = window.findChild<QTableView*>("SclReports");
     auto* candidates = window.findChild<QTableView*>("SclCandidates");
     auto* tree = window.findChild<QTreeView*>("SclTree");
@@ -2434,7 +2440,7 @@ void MainWindowBaselineTest::SclReferenceDetails()
     QCOMPARE(tree->currentIndex(), owner);
     tabs->setCurrentWidget(reports);
     reports->setCurrentIndex(reports->model()->index(0, 0));
-    inspector->setCurrentIndex(1);
+    inspector->SetPage(iec61850sim::InspectorPage::Evidence);
     QVERIFY(reference->text().contains(QStringLiteral("已解析")));
     const auto* links = window.findChild<QTableView*>("SclLinks");
     const auto* dataSets = window.findChild<QTreeView*>("SclDataSets");
@@ -2467,7 +2473,7 @@ void MainWindowBaselineTest::SclReferenceDetails()
     QTRY_COMPARE(service->state(), Service::State::Ready);
     tabs->setCurrentWidget(reports);
     reports->setCurrentIndex(reports->model()->index(0, 0));
-    inspector->setCurrentIndex(1);
+    inspector->SetPage(iec61850sim::InspectorPage::Evidence);
     QVERIFY(reference->text().contains(QStringLiteral("有歧义")));
     QCOMPARE(candidates->model()->rowCount(), 2);
     QVERIFY(lastColumn(links).data().toString().isEmpty());
@@ -3160,7 +3166,7 @@ void MainWindowBaselineTest::SclTask8AttributeWorkflow()
     auto* filter = window.findChild<QLineEdit*>("SclMmsFilter");
     auto* open = window.findChild<QPushButton*>("SclMmsOpen");
     auto* back = window.findChild<QPushButton*>("SclMmsBack");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* toggle = window.findChild<QToolButton*>("SclToggleDetails");
     auto* status = window.findChild<QLabel*>("SclMmsStatus");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
@@ -3235,7 +3241,7 @@ void MainWindowBaselineTest::SclTask8AttributeWorkflow()
     const auto phaseIdentity = mms->Result()->rows[1].key;
     const auto server = mms->Result()->rows[1].addressScope.server;
     if (!toggle->isChecked()) toggle->click();
-    inspector->setCurrentWidget(mms->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     table->setCurrentIndex(phase);
     table->scrollTo(phase);
     QTRY_VERIFY(open->isEnabled() && cellVisible(table, phase));
@@ -3347,9 +3353,9 @@ void MainWindowBaselineTest::SclTask8AttributeWorkflow()
         const auto missingMember = snapshot->browse.memberRows[snapshot->browse.dataSetMembers.value(missingSet).first];
         structure->setCurrentIndex(Task7Acceptance::StructureIndex(structure, *snapshot, missingMember));
         if (!toggle->isChecked()) toggle->click();
-        inspector->setCurrentIndex(1);
+        inspector->SetPage(iec61850sim::InspectorPage::Evidence);
         auto* links = window.findChild<QTableView*>("SclLinks");
-        auto* relationScroll = qobject_cast<QScrollArea*>(inspector->widget(1));
+        auto* relationScroll = qobject_cast<QScrollArea*>(inspector->PageStack(iec61850sim::InspectorPage::Evidence)->currentWidget());
         QVERIFY(relationScroll);
         QTRY_VERIFY(links && links->isVisible() && links->model()->rowCount() == 1 && links->viewport()->height() > 0);
         const auto reference = links->model()->index(0, 1);
@@ -3412,7 +3418,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
     auto* filter = window.findChild<QLineEdit*>("SclMmsFilter");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
     auto* toggle = window.findChild<QToolButton*>("SclToggleDetails");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     QVERIFY(service && mms && tasks && scope && filter && source && toggle && inspector);
     service->Open(sample.fileName());
     QTRY_COMPARE(service->state(), SclAnalysisService::State::Ready);
@@ -3454,7 +3460,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
     QCOMPARE(QApplication::clipboard()->text(), magItem);
 
     if (!toggle->isChecked()) toggle->click();
-    inspector->setCurrentWidget(mms->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     auto* fields = mms->Fields();
     const auto itemField = [&] {
         for (int row = 0; row < fields->model()->rowCount(); ++row)
@@ -3590,6 +3596,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 
 #include "Task12ShellWorkflow.hpp"
 #include "Task12NavigationWorkflow.hpp"
+#include "Task12InspectorWorkflow.hpp"
 
 int main(int argc, char** argv)
 {

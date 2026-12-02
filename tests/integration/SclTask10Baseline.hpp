@@ -29,7 +29,7 @@ void MainWindowBaselineTest::SclTask10Baseline()
     auto* mms = window.findChild<SclMmsView*>();
     auto* pages = window.findChild<SclTaskPages*>();
     auto* scope = window.findChild<QComboBox*>("SclTaskIed");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* toggle = window.findChild<QToolButton*>("SclToggleDetails");
     auto* sourceButton = window.findChild<QPushButton*>("SclMmsSource");
     auto* source = window.findChild<QPlainTextEdit*>("SclSource");
@@ -53,7 +53,7 @@ void MainWindowBaselineTest::SclTask10Baseline()
     QVERIFY(QMetaObject::invokeMethod(scope, "activated", Q_ARG(int, scope->currentIndex())));
     pages->SetPage(SclTaskPages::Mms);
     if (!toggle->isChecked()) toggle->click();
-    inspector->setCurrentWidget(mms->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     const auto fieldIndex = [&](const QString& label) {
         auto* model = mms->Fields()->model();
         for (int i = 0; i < model->rowCount(); ++i)
@@ -152,7 +152,7 @@ void MainWindowBaselineTest::SclTask10Baseline()
             QTRY_VERIFY(SclNavigationProbe::VisibleRect(source->viewport()).intersects(source->cursorRect()));
             entry["sourceLabel"] = sourceLabel->text();
             QElapsedTimer returnTime; returnTime.start(); back->click();
-            QTRY_VERIFY(mms->Table()->isEnabled() && inspector->currentWidget() == mms->Inspector() && mms->Selected() == row.key);
+            QTRY_VERIFY(mms->Table()->isEnabled() && (inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && mms->Inspector()->isVisible()) && mms->Selected() == row.key);
             returns.append(returnTime.nsecsElapsed() / 1000);
             const auto currentVisible = [&] {
                 const auto index = mms->Table()->currentIndex();
@@ -273,7 +273,7 @@ void MainWindowBaselineTest::SclTask10Baseline()
         {"dataSet", dataSet}, {"dataSetLine", int(doc.nodes[dataSet].source.line)}, {"rawDoName", attr(member,"doName")},
         {"rawDaName", attr(member,"daName")}, {"item",memberRow->item}, {"cells",memberCells}, {"fields",memberFields},
         {"sourceLabel", sourceLabel->text()}};
-    back->click(); QTRY_VERIFY(mms->Table()->isEnabled() && inspector->currentWidget() == mms->Inspector());
+    back->click(); QTRY_VERIFY(mms->Table()->isEnabled() && (inspector->CurrentPage() == iec61850sim::InspectorPage::Properties && mms->Inspector()->isVisible()));
     const auto memberArtifact = qEnvironmentVariable("IEC61850_T100_SCREENSHOT");
     if (!memberArtifact.isEmpty()) QVERIFY(window.grab().save(memberArtifact + "-member.png"));
     // Inspect actual advanced data-set and object table column contracts.

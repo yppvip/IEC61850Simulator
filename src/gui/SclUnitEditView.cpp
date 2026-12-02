@@ -1,4 +1,5 @@
 #include "SclUnitEditView.hpp"
+#include "SclSheetHeader.hpp"
 #include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
@@ -28,8 +29,8 @@ SclUnitEditView::SclUnitEditView(QWidget* parent):QWidget(parent),m_session(this
 {
     setObjectName("SclUnitEdit"); setMinimumSize(0,0); setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
     auto* root=new QVBoxLayout(this);
-    auto* back=new QPushButton(QStringLiteral("返回查阅"),this); back->setObjectName("SclEditBack");
-    root->addWidget(back,0,Qt::AlignLeft);
+    m_sheet=new SclSheetHeader(QStringLiteral("单位修订"),"SclEditBack",this);
+    root->addWidget(m_sheet); auto* back=m_sheet->BackButton();
     connect(back,&QPushButton::clicked,this,&SclUnitEditView::ReturnToSource);
     auto* scroll=new QScrollArea(this); scroll->setWidgetResizable(true); scroll->setMinimumSize(0,0); root->addWidget(scroll);
     auto* body=new QWidget(scroll); auto* layout=new QVBoxLayout(body); scroll->setWidget(body);
@@ -154,7 +155,15 @@ void SclUnitEditView::Validate()
     if(m_session.Apply(std::move(command),true)) { ++m_applied; m_total=m_applied; m_status->setText(QStringLiteral("后台影响分析、候选重建与验证中…")); SetBusy(true); }
     else m_status->setText(QStringLiteral("修订未接受（目标身份或 64 次历史预算），请重新进入修订页。"));
 }
-void SclUnitEditView::SetBusy(bool busy) { m_busy=busy; UpdateActions(); }
+void SclUnitEditView::SetBusy(bool busy) {
+    m_busy=busy;
+    m_sheet->SetSource(m_snapshot ? QStringLiteral("FILE · %1 · %2 · %3").arg(QFileInfo(m_snapshot->path).fileName(),
+        m_evidence ? m_evidence->objectPath : QString(),m_evidence ? m_evidence->attributePath : QString())
+        : QStringLiteral("FILE · 尚未锁定对象"));
+    m_sheet->SetStatus(busy ? QStringLiteral("后台处理中 · 原文件只读")
+        : QStringLiteral("提案为未应用建议 · SCL 副本受构建及工程约束限制"));
+    UpdateActions();
+}
 void SclUnitEditView::UpdateActions()
 {
     const bool ready=m_prepared && !m_busy;

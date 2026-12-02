@@ -1,4 +1,5 @@
 #include "SclMmsView.hpp"
+#include <QScrollArea>
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
 #include "SclUnitButton.hpp"
@@ -170,7 +171,6 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_inspector = new QWidget(this); m_inspector->setObjectName("SclMmsInspector");
     auto* fieldsLayout = new QVBoxLayout(m_inspector); fieldsLayout->setContentsMargins(4, 4, 4, 4);
     auto* fieldActions = new QHBoxLayout;
-    m_fieldActions = fieldActions;
     m_fieldTitle = new QLabel(QStringLiteral("选择一个 MMS 对象以查看字段与依据"), m_inspector);
     m_fieldTitle->setObjectName("SclMmsSelection"); m_fieldTitle->setTextFormat(Qt::PlainText);
     m_fieldTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -183,7 +183,12 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     connect(m_unitButton,&SclUnitButton::OpenTrace,this,[this](auto selection) {
         if (const auto handler = m_fieldInteraction->TraceHandler()) handler(std::move(selection));
     });
-    SetupObjectEvidence(fieldsLayout);
+    auto* evidenceScroll = new QScrollArea(m_inspector); evidenceScroll->setWidgetResizable(true);
+    evidenceScroll->setFrameShape(QFrame::NoFrame); evidenceScroll->setMinimumSize(0,0);
+    evidenceScroll->setObjectName("SclMmsEvidence"); m_evidencePanel=evidenceScroll;
+    auto* evidenceBody=new QWidget(evidenceScroll); evidenceScroll->setWidget(evidenceBody);
+    auto* evidenceLayout=new QVBoxLayout(evidenceBody); evidenceLayout->setContentsMargins(6,6,6,6);
+    SetupObjectEvidence(evidenceLayout); evidenceLayout->addStretch(); evidenceScroll->hide();
     m_fields = new QTableView(m_inspector); m_fields->setObjectName("SclMmsFields");
     m_fieldModel = new SclMmsTableModel(this); m_fieldModel->headers = {QStringLiteral("字段"), QStringLiteral("完整值"), QStringLiteral("解释 / 来源")};
     auto* fieldInteraction = configure(m_fields, m_fieldModel); m_fieldInteraction = fieldInteraction; m_fields->setColumnWidth(1, 300);
@@ -279,6 +284,30 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_request.kind = SclMmsQueryKind::Reports;
 }
 SclMmsView::~SclMmsView() { Cancel(); }
+std::shared_ptr<const SclUnitPresentation> SclMmsView::Units() const {
+    return isVisible() && m_table->isEnabled() && m_fields->isEnabled() && m_detail && m_selected
+        && m_detail->request.key==*m_selected ? m_detail->units : nullptr;
+}
+QString SclMmsView::SelectionTitle() const {
+    if(!m_selected || !m_snapshot) return QStringLiteral("请选择一条 MMS 记录");
+    const auto& key=*m_selected;
+    const auto* row=SelectedRow();
+    QString title=QStringLiteral("对象 #%1").arg(key.node);
+    if(key.node>=0 && key.node<int(m_snapshot->analysis.document->nodes.size())) {
+        const auto& doc=*m_snapshot->analysis.document;
+        title=doc.nodes[key.node].name+QStringLiteral(" #%1").arg(key.node);
+        const auto name=doc.attribute(key.node,"name"); if(!name.isEmpty()) title+=" · "+name;
+    }
+    if(row && !row->objectReference.isEmpty()) title=row->objectReference;
+    else if(row && !row->objectPath.isEmpty()) title+=" · "+row->objectPath;
+    if(!key.field.isEmpty() && title!=key.field && !title.endsWith('.'+key.field)) title+=" · "+key.field;
+    if(key.ordinal>0) title+=QStringLiteral(" · 成员 #%1").arg(key.ordinal);
+    const auto fc=!key.fc.isEmpty() ? key.fc : row ? row->fc : QString();
+    if(!fc.isEmpty()) title+=" · FC "+fc;
+    if(key.arrayDeclaration!=Scl::NoNode) title+=key.arrayIndex<0 ? QStringLiteral(" · 未选数组元素")
+        : QStringLiteral(" · 数组[%1]").arg(key.arrayIndex);
+    return title;
+}
 void SclMmsView::Cancel() {
     ++m_epoch; m_delay.stop(); m_list.Cancel(); m_details.Cancel();
     ResetObjectEvidence();

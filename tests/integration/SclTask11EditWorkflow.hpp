@@ -29,7 +29,7 @@ void MainWindowBaselineTest::SclTask11EditWorkflow()
     MainWindow window; window.resize(size); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto* service=window.findChild<SclAnalysisService*>(); auto* view=window.findChild<SclMmsView*>();
     auto* pages=window.findChild<SclTaskPages*>(); auto* scope=window.findChild<QComboBox*>("SclTaskIed");
-    auto* inspector=window.findChild<QTabWidget*>("SclInspector"); auto* toggle=window.findChild<QToolButton*>("SclToggleDetails");
+    auto* inspector=window.findChild<iec61850sim::SclInspector*>("SclInspector"); auto* toggle=window.findChild<QToolButton*>("SclToggleDetails");
     auto* units=window.findChild<SclUnitButton*>("SclMmsUnits"); auto* edit=window.findChild<SclUnitEditView*>();
     QVERIFY(service && view && pages && scope && inspector && toggle && units && edit);
     service->Open(source); QTRY_COMPARE_WITH_TIMEOUT(service->state(),SclAnalysisService::State::Ready,90000);
@@ -38,7 +38,7 @@ void MainWindowBaselineTest::SclTask11EditWorkflow()
     for(auto n:original->browse.ieds) if(doc.attribute(n,"name")== (external.isEmpty() ? "UnitIED" : "PL2201A")) ied=n;
     QVERIFY(ied!=NoNode); scope->setCurrentIndex(scope->findData(ied));
     QVERIFY(QMetaObject::invokeMethod(scope,"activated",Q_ARG(int,scope->currentIndex())));
-    pages->SetPage(SclTaskPages::Mms); if(!toggle->isChecked()) toggle->click(); inspector->setCurrentWidget(view->Inspector());
+    pages->SetPage(SclTaskPages::Mms); if(!toggle->isChecked()) toggle->click(); inspector->SetPage(iec61850sim::InspectorPage::Properties);
     SclMmsRequest request; request.kind=SclMmsQueryKind::Signals; request.scope.ied=ied; request.presentation=true;
     request.text=external.isEmpty() ? "PhV.phsA" : "LinLenKm";
     auto future=QtConcurrent::run([original,request] { return QuerySclMms(*original,request,nullptr); });

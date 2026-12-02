@@ -1,4 +1,6 @@
 #include "SclReferenceTraceView.hpp"
+#include "SclSheetHeader.hpp"
+#include <QFileInfo>
 #include "SclUnitEvidence.hpp"
 #include "SclReferenceMenu.hpp"
 
@@ -89,7 +91,8 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
         row->addWidget(action);
         return action;
     };
-    auto* back = button(tools, QStringLiteral("返回来源"), "SclTraceBack");
+    m_sheet=new SclSheetHeader(QStringLiteral("引用组成"),"SclTraceBack",this);
+    layout->addWidget(m_sheet); auto* back=m_sheet->BackButton();
     m_treeMode = button(tools, QStringLiteral("证据树"), "SclTraceSwitch");
     m_treeMode->setCheckable(true);
     m_fit = button(tools, QStringLiteral("适应视图"), "SclTraceFit");
@@ -142,11 +145,10 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
     auto* actions = new QHBoxLayout();
     m_expand = button(actions, QStringLiteral("展开所选"), "SclTraceExpand");
     m_source = button(actions, QStringLiteral("查看原文"), "SclTraceSource");
-    m_status = new QLabel(this);
+    m_status = m_sheet->StatusLabel();
     m_status->setObjectName("SclTraceStatus");
     m_status->setWordWrap(true);
     m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    actions->addWidget(m_status, 1);
     layout->addLayout(actions);
 
     connect(back, &QPushButton::clicked, this, &SclReferenceTraceView::ReturnToSource);
@@ -460,10 +462,12 @@ void SclReferenceTraceView::FirstLayer()
 
 void SclReferenceTraceView::Refresh()
 {
+    m_sheet->SetSource(m_location ? QStringLiteral("FILE · %1 · DERIVED 引用证据").arg(QFileInfo(m_location->selection->snapshot->path).fileName())
+        : QStringLiteral("FILE · 尚未选择来源"));
     const QSignalBlocker blocked(m_tree);
     m_tree->clear();
     m_title->clear();
-    m_status->clear();
+    m_sheet->SetStatus(QStringLiteral("只读引用证据 · FILE / DERIVED · 在线未验证"));
     if (m_location) {
         const auto& selection = *m_location->selection;
         const auto kind = selection.values.front().kind;

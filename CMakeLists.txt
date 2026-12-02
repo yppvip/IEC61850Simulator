@@ -123,6 +123,8 @@ add_executable(${AppTarget}
     src/gui/MainWindow.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
+    src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
+    src/gui/SclSheetHeader.cpp src/gui/SclSheetHeader.hpp
     src/gui/SclReferenceTraceView.cpp src/gui/SclReferenceTraceView.hpp
     src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp
     src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
@@ -318,6 +320,8 @@ if(BUILD_TESTING)
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
             src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/MainWindow.hpp src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
+            src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
+            src/gui/SclSheetHeader.cpp src/gui/SclSheetHeader.hpp
             src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
             src/gui/SclSearchSession.cpp src/gui/SclSearchSession.hpp src/gui/SclWorkspaceSearch.cpp
             src/gui/SclSourcePreview.cpp src/gui/SclSourcePreview.hpp src/gui/SclWorkspaceTopology.cpp src/gui/SclWorkspaceEvidence.cpp)
@@ -348,6 +352,8 @@ if(BUILD_TESTING)
         set_tests_properties(SclLayoutWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12NavigationWorkflow COMMAND MainWindowBaselineTest NavigationRoutes NavigationLenses NavigationIdentity NavigationStructure -o -,txt)
         set_tests_properties(Task12NavigationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_test(NAME Task12InspectorWorkflow COMMAND MainWindowBaselineTest InspectorWorkflow InspectorUnitsAndSheets -o -,txt)
+        set_tests_properties(Task12InspectorWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)
         set_tests_properties(Task12ShellWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME SclObjectEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10EvidenceWorkflow -o -,txt)

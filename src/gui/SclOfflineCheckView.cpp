@@ -1,4 +1,6 @@
 #include "SclOfflineCheckView.hpp"
+#include "SclSheetHeader.hpp"
+#include <QFileInfo>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QHideEvent>
@@ -18,10 +20,8 @@ SclOfflineCheckView::SclOfflineCheckView(QWidget* parent) : QWidget(parent), m_q
     setObjectName("SclOfflineCheck"); setMinimumSize(0,0);
     setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
     auto* outer = new QVBoxLayout(this);
-    auto* actions = new QHBoxLayout;
-    auto* back = new QPushButton(QStringLiteral("后退"),this); back->setObjectName("SclCheckBack");
-    actions->addWidget(back); actions->addWidget(new QLabel(QStringLiteral("对象引用 / MMS Item 离线校核"),this)); actions->addStretch();
-    outer->addLayout(actions); connect(back,&QPushButton::clicked,this,&SclOfflineCheckView::Back);
+    m_sheet=new SclSheetHeader(QStringLiteral("对象引用 / MMS Item 离线校核"),"SclCheckBack",this);
+    outer->addWidget(m_sheet); connect(m_sheet->BackButton(),&QPushButton::clicked,this,&SclOfflineCheckView::Back);
     m_scroll = new QScrollArea(this); m_scroll->setWidgetResizable(true); outer->addWidget(m_scroll);
     auto* body = new QWidget; auto* layout = new QVBoxLayout(body); m_scroll->setWidget(body);
     auto* form = new QFormLayout;
@@ -119,6 +119,7 @@ void SclOfflineCheckView::Run() {
     if (!m_snapshot) return;
     Cancel(); m_result.reset(); m_sourceNode = Scl::NoNode; Render();
     m_evidence->setPlainText(QStringLiteral("正在后台校核当前快照…"));
+    m_sheet->SetStatus(QStringLiteral("后台校核中 · 同快照 · 未验证在线设备"));
     SclMmsRequest request; request.kind = SclMmsQueryKind::OfflineCheck; request.check = Input();
     request.identityDocument = m_snapshot->analysis.document; m_request = m_query.Query(request);
     emit Changed();
@@ -132,6 +133,10 @@ bool SclOfflineCheckView::Restore(std::shared_ptr<SclCheckLocation> location) {
     Render(); m_scroll->verticalScrollBar()->setValue(location->scroll); return true;
 }
 void SclOfflineCheckView::Render() {
+    m_sheet->SetSource(m_snapshot ? QStringLiteral("FILE · %1 · 只读工程模型").arg(QFileInfo(m_snapshot->path).fileName())
+        : QStringLiteral("FILE · 尚无文档"));
+    m_sheet->SetStatus(!m_result ? QStringLiteral("尚未执行 · 修改输入使旧结果失效")
+        : m_result->limited ? QStringLiteral("受限结果 · 不能判定完整符合") : QStringLiteral("离线结果已交付 · 在线及完整标准未验证"));
     ++m_epoch; m_candidates->clear();
     m_open->setEnabled(false); m_inspect->setVisible(false); m_candidates->hide(); m_choose->hide();
     if (!m_result || !m_result->check) {

@@ -13,8 +13,10 @@ void SclWorkspace::QueryAdvancedEvidence()
 {
     m_advancedEvidence->Cancel(); m_advancedEvidenceId = 0;
     if (!m_snapshot || m_selected == Scl::NoNode || !isVisible() || m_tableModes->currentIndex() != 0
-        || m_inspectorDock->isClosed() || m_inspector->currentWidget() != m_properties) return;
+        || m_inspectorDock->isClosed() || m_inspector->CurrentPage() == InspectorPage::Source) return;
+    m_structureEvidence->setPlainText(QStringLiteral("当前对象不适用类型/单位投影；引用与使用方见上方实际声明。"));
     if (!m_snapshot->browse.objects.contains(m_selected)) return;
+    m_structureEvidence->setPlainText(QStringLiteral("正在后台取得同快照的类型、来源与单位证据…"));
     SclMmsScope scope; scope.ied = m_ied;
     if (m_allTemplates->isChecked() && m_snapshot->browse.iedOwners[m_selected] == Scl::NoNode) scope.ied = Scl::NoNode;
     m_advancedEvidence->SetContext(m_snapshot,scope);
@@ -86,5 +88,7 @@ void SclWorkspace::ApplyAdvancedEvidence()
     const auto scroll = m_properties->verticalScrollBar()->value();
     m_properties->setHtml(html + m_propertyHtml);
     m_properties->verticalScrollBar()->setValue(scroll);
+    m_structureEvidence->setHtml(html);
+    RefreshInspectorContext();
 }
 }

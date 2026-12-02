@@ -1,4 +1,13 @@
 {
+  "属性": "Properties",
+  "依据": "Evidence",
+  "原文": "Source",
+  "单位": "Units",
+  "请选择一条记录；当前尚未取得内容。": "Select a record. No content is available yet.",
+  "引用组成": "Reference composition",
+  "对象引用 / MMS Item 离线校核": "Object reference / MMS Item check",
+  "单位修订": "Unit revision",
+  "返回来源": "Return to source",
   "界面基础组件": "Interface foundations",
   "主题": "Theme",
   "深色": "Dark",

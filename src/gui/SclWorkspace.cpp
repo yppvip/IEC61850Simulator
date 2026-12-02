@@ -831,7 +831,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     connect(m_unitEdit,&SclUnitEditView::OpenCopy,this,&SclWorkspace::OpenUnitCopy);
     connect(m_unitEdit,&SclUnitEditView::OpenEvidence,this,[this](int node) {
         if(m_centerPages->currentWidget()!=m_unitEdit || !m_snapshot || node<0 || node>=int(m_snapshot->analysis.document->nodes.size())) return;
-        m_editSource=node; m_inspectorDock->toggleView(true); m_inspector->setCurrentIndex(2); RefreshSourcePreview();
+        m_editSource=node; m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Source); RefreshSourcePreview();
     });
     auto* checkButton = new QPushButton(QStringLiteral("离线校核"),this);
     checkButton->setObjectName("SclOpenOfflineCheck");
@@ -859,7 +859,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     });
     connect(m_offlineCheck,&SclOfflineCheckView::OpenSource,this,[this](int node) {
         if (!m_snapshot || m_centerPages->currentWidget() != m_offlineCheck) return;
-        m_inspectorDock->toggleView(true); m_inspector->setCurrentWidget(m_source->parentWidget());
+        m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Source);
         // Source is the existing inspector; the check page stays the current history entry.
         m_sourceDirty = true;
         Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[node].source,
@@ -900,9 +900,11 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     empty->hide();
     m_tables->setObjectName("SclTables");
     m_tables->setUsesScrollButtons(true);
-    m_inspector = new QTabWidget(this);
-    m_inspector->setMinimumSize(0, 0); m_inspector->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-    m_inspector->setObjectName("SclInspector");
+    auto* inspectorPane = new QWidget(this);
+    auto* inspectorLayout = new QVBoxLayout(inspectorPane); inspectorLayout->setContentsMargins(4,4,4,4);
+    m_inspector = new SclInspector(inspectorPane);
+    CreateInspectorContext(inspectorPane,inspectorLayout);
+    inspectorLayout->addWidget(m_inspector,1);
     const auto dock = [this](const QString& title, const char* name, QWidget* widget,
         ads::CDockWidget::eInsertMode mode = ads::CDockWidget::AutoScrollArea) {
         auto* result = new ads::CDockWidget(m_docks, title);
@@ -915,7 +917,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_tableDock = dock(QStringLiteral("概览与数据"), "SclTableDock", m_centerPages, ads::CDockWidget::ForceNoScrollArea);
     m_tableDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     auto* tableArea = m_docks->addDockWidget(ads::CenterDockWidgetArea, m_tableDock);
-    m_inspectorDock = dock(QStringLiteral("属性与依据"), "SclInspectorDock", m_inspector);
+    m_inspectorDock = dock(QStringLiteral("检查器"), "SclInspectorDock", inspectorPane);
     m_docks->addDockWidget(ads::RightDockWidgetArea, m_inspectorDock, tableArea);
     auto* navigationPane = new QWidget(this);
     auto* navigationLayout = new QVBoxLayout(navigationPane);
@@ -983,7 +985,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         else
         {
             m_inspectorDock->toggleView(true);
-            m_inspector->setCurrentIndex(1);
+            m_inspector->SetPage(InspectorPage::Evidence);
         }
     });
     m_overviewTopology = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon),
@@ -1212,7 +1214,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         if (ok && link.isRelative())
             Select(id, true, -1, true);
     });
-    m_inspector->addTab(m_properties, QStringLiteral("属性"));
+    m_inspector->ShowContent(InspectorPage::Properties,m_properties);
     m_advancedEvidence = new SclMmsQuerySession(this);
     m_advancedEvidence->setObjectName("SclAdvancedEvidenceSession");
     connect(m_advancedEvidence,&SclMmsQuerySession::Ready,this,&SclWorkspace::ApplyAdvancedEvidence);
@@ -1323,7 +1325,12 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     relationScroll->setFrameShape(QFrame::NoFrame);
     relationScroll->setWidgetResizable(true);
     relationScroll->setWidget(relations);
-    m_inspector->addTab(relationScroll, QStringLiteral("引用与使用方"));
+    m_structureEvidence = new QTextBrowser(relations); m_structureEvidence->setObjectName("SclStructureEvidence");
+    m_structureEvidence->setMinimumSize(0,100); m_structureEvidence->setOpenLinks(false);
+    relationsLayout->addWidget(m_structureEvidence);
+    connect(m_structureEvidence,&QTextBrowser::anchorClicked,m_properties,&QTextBrowser::anchorClicked);
+    m_inspector->ShowContent(InspectorPage::Evidence,relationScroll);
+    m_structureRelations=relationScroll;
 
     auto* sourcePage = new QWidget(m_inspector);
     auto* sourceLayout = new QVBoxLayout(sourcePage);
@@ -1345,7 +1352,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_source->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     sourceLayout->addWidget(m_sourceLabel);
     sourceLayout->addWidget(m_source, 1);
-    m_inspector->addTab(sourcePage, QStringLiteral("原文"));
+    m_inspector->ShowContent(InspectorPage::Source,sourcePage);
     m_signalInspector = new QWidget(m_inspector);
     auto* signalLayout = new QVBoxLayout(m_signalInspector);
     auto* signalActions = new QHBoxLayout;
@@ -1372,14 +1379,18 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     signalDetail->setOpenLinks(false);
     signalDetail->setMinimumSize(0, 0);
     signalLayout->addWidget(signalDetail);
-    const int signalTab = m_inspector->addTab(m_signalInspector, QStringLiteral("所选信号"));
-    m_inspector->setTabVisible(signalTab, false);
+    m_inspector->ShowContent(InspectorPage::Properties,m_signalInspector);
+    m_signalBasis=new QTextBrowser(m_inspector); m_signalBasis->setObjectName("SclSignalEvidence");
+    m_signalBasis->setOpenLinks(false); m_signalBasis->setMinimumSize(0,0);
+    connect(m_signalBasis,&QTextBrowser::anchorClicked,signalDetail,&QTextBrowser::anchorClicked);
+    m_inspector->ShowContent(InspectorPage::Evidence,m_signalBasis);
     auto* mmsView = m_taskBrowser->View()->MmsView();
-    const int mmsTab = m_inspector->addTab(mmsView->Inspector(), QStringLiteral("MMS 字段与依据"));
-    m_inspector->setTabVisible(mmsTab, false);
+    m_inspector->ShowContent(InspectorPage::Properties,mmsView->Inspector());
+    m_inspector->ShowContent(InspectorPage::Evidence,mmsView->EvidencePanel());
     connect(mmsView, &SclMmsView::BeforeNavigate, this, &SclWorkspace::RememberView);
     connect(mmsView, &SclMmsView::Navigated, this, &SclWorkspace::PushTaskHistory);
     connect(mmsView, &SclMmsView::LocationUpdated, this, &SclWorkspace::RememberView);
+    connect(mmsView, &SclMmsView::LocationUpdated, this, &SclWorkspace::RefreshInspectorContext);
     connect(mmsView, &SclMmsView::HistoryRequested, this, &SclWorkspace::Navigate);
     connect(mmsView, &SclMmsView::LocationUpdated, this, &SclWorkspace::BalanceMmsPanels, Qt::QueuedConnection);
     connect(mmsView, &SclMmsView::GeometryChanged, this, &SclWorkspace::BalanceMmsPanels, Qt::QueuedConnection);
@@ -1390,7 +1401,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     connect(m_inspectorDock,&ads::CDockWidget::viewToggled,this,[this] { QueryAdvancedEvidence(); });
     connect(mmsView, &SclMmsView::RestoreInspector, this, [this, mmsView](bool visible) {
         m_inspectorDock->toggleView(visible);
-        if (visible) m_inspector->setCurrentWidget(mmsView->Inspector());
+        RefreshInspectorContext();
     });
     connect(mmsView, &SclMmsView::SelectedNode, this, [this](int node) {
         // History has already restored this XML node; avoid rebuilding its scope twice.
@@ -1405,13 +1416,13 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_signalEvidence = label; RefreshSourcePreview(); RememberView();
     });
     connect(mmsView, &SclMmsView::ShowInspector, this, [this, mmsView] {
-        m_inspectorDock->toggleView(true); m_inspector->setCurrentWidget(mmsView->Inspector());
+        m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Properties);
     });
     connect(mmsView, &SclMmsView::ExportIssues, this, &SclWorkspace::SaveIssues);
-    const auto showMms = [this, mmsView, mmsTab] {
+    const auto showMms = [this] {
         const bool visible = m_tableModes->currentIndex() == 1 && m_taskBrowser->IsMmsPage();
-        m_inspector->setTabVisible(mmsTab, visible);
-        if (visible && !m_restoring) { m_inspectorDock->toggleView(true); m_inspector->setCurrentWidget(mmsView->Inspector()); }
+        RefreshInspectorContext();
+        if (visible && !m_restoring) { m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Properties); }
     };
     connect(m_taskBrowser, &SclTaskBrowser::SignalPageChanged, this, showMms);
     connect(m_tableModes, &QStackedWidget::currentChanged, this, showMms);
@@ -1422,7 +1433,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             QApplication::clipboard()->setText(path);
     });
     connect(returnSignal, &QPushButton::clicked, this, [this] {
-        m_inspector->setCurrentWidget(m_signalInspector);
+        m_inspector->SetPage(InspectorPage::Properties);
         m_taskBrowser->LocateSignal();
     });
     connect(signalDetail, &QTextBrowser::anchorClicked, this, [this](const QUrl& url) {
@@ -1443,16 +1454,18 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         copySignal->setEnabled(!path.isEmpty());
         returnSignal->setVisible(!path.isEmpty() && m_tableModes->currentIndex() == 1);
         signalDetail->setHtml(html);
+        m_signalBasis->setHtml(html);
+        RefreshInspectorContext();
         RefreshSourcePreview();
     });
-    const auto showSignalTab = [this, signalTab, returnSignal] {
+    const auto showSignalTab = [this, returnSignal] {
         const bool show = m_tableModes->currentIndex() == 1 && m_taskBrowser->IsSignalPage();
-        m_inspector->setTabVisible(signalTab, show);
+        RefreshInspectorContext();
         returnSignal->setVisible(show && !m_taskBrowser->SignalPath().isEmpty());
         if (show && !m_restoring)
         {
             m_inspectorDock->toggleView(true);
-            m_inspector->setCurrentWidget(m_signalInspector);
+            m_inspector->SetPage(InspectorPage::Properties);
         }
         RefreshSourcePreview();
     };
@@ -1461,7 +1474,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         if (m_tableModes->currentIndex() == 1)
         {
             m_signalEvidence.clear();
-            m_inspector->setCurrentWidget(m_signalInspector);
+            m_inspector->SetPage(InspectorPage::Properties);
             RememberView();
         }
     });
@@ -1558,6 +1571,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             .arg(result->limited ? QStringLiteral("（状态计数为已发现下界）") : QString{}));
     });
     connect(m_inspector, &QTabWidget::currentChanged, this, [this] {
+        RefreshInspectorContext();
         RefreshSourcePreview();
         QueryAdvancedEvidence();
         RememberView();
@@ -1577,8 +1591,8 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_showingFailure = false;
         m_sourceDirty = false;
         m_inspectorDock->toggleView(true);
-        if (m_inspector->currentIndex() == 2) RefreshSourcePreview();
-        else m_inspector->setCurrentIndex(2);
+        if (m_inspector->CurrentPage() == InspectorPage::Source) RefreshSourcePreview();
+        else m_inspector->SetPage(InspectorPage::Source);
     });
     for (auto* interaction : findChildren<SclTableInteraction*>())
         interaction->SetReferenceTraceHandler([this](auto selection) { OpenReferenceTrace(std::move(selection)); });
@@ -1602,12 +1616,13 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             m_inspectorDock->toggleView(false);
         });
     CompleteNavigation();
+    RefreshInspectorContext();
     UpdateTabVisibility();
     connect(m_failedSource, &QPushButton::clicked, this, [this] {
         m_showingFailure = true;
         m_sourceDirty = true;
         m_inspectorDock->toggleView(true);
-        m_inspector->setCurrentIndex(2);
+        m_inspector->SetPage(InspectorPage::Source);
         RefreshSourcePreview();
     });
 }
@@ -1777,7 +1792,7 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
     for (auto* model : m_models)
         model->Reset(m_snapshot);
     m_tables->setCurrentIndex(0);
-    m_inspector->setCurrentIndex(0);
+    m_inspector->SetPage(InspectorPage::Properties);
     Preview(nullptr, {}, {});
     if (!m_snapshot)
     {
@@ -1852,7 +1867,7 @@ void SclWorkspace::Select(NodeId id, bool route, int finding, bool openSource, b
     const bool changed = id != m_selected || finding != m_finding;
     if (!m_restoring && (changed || route)) m_lensOrigin.reset();
     const bool refreshDetails = changed || m_showingFailure;
-    const bool newHistory = changed || (openSource && m_inspector->currentIndex() != 2);
+    const bool newHistory = changed || (openSource && m_inspector->CurrentPage() != InspectorPage::Source);
     if (newHistory)
         RememberView();
     if (!m_restoring && route) LeaveReferenceTrace();
@@ -1890,7 +1905,7 @@ void SclWorkspace::Select(NodeId id, bool route, int finding, bool openSource, b
         else
             UpdateOverview();
         if (openSource)
-            m_inspector->setCurrentIndex(2);
+            m_inspector->SetPage(InspectorPage::Source);
         RefreshSourcePreview();
         if (route)
         {
@@ -1917,6 +1932,7 @@ void SclWorkspace::Select(NodeId id, bool route, int finding, bool openSource, b
             m_tables->setCurrentWidget(m_tables->isTabVisible(m_tables->indexOf(page)) ? page : m_tables->widget(0));
         }
     }
+    RefreshInspectorContext();
     if (restoring)
         return;
     UpdateTopologyControls();
@@ -2134,7 +2150,7 @@ void SclWorkspace::RememberView()
     {
         const auto link = m_links->currentIndex();
         const auto candidate = m_candidates->currentIndex();
-        m_history[m_historyIndex] = {m_selected, m_dataSet, m_tables->currentIndex(), m_inspector->currentIndex(),
+        m_history[m_historyIndex] = {m_selected, m_dataSet, m_tables->currentIndex(), m_inspector->CurrentPage(),
             m_finding, m_ied, m_tableModes->currentIndex() == 1, m_taskBrowser->CurrentLocation(),
             !m_inspectorDock->isClosed(), m_signalEvidence, m_dataSets->CurrentLocation(),
             m_dataSets->CurrentUsers(), m_relationship,
@@ -2273,7 +2289,7 @@ void SclWorkspace::BalanceMmsPanels()
     if (m_closing || !isVisible() || !m_snapshot || m_tableModes->currentIndex() != 1
         || !m_taskBrowser->IsMmsPage() || m_inspectorDock->isClosed()) return;
     auto* view = m_taskBrowser->View()->MmsView();
-    const bool source = m_inspector->currentIndex() == 2 && m_source->isVisible();
+    const bool source = m_inspector->CurrentPage() == InspectorPage::Source && m_source->isVisible();
     if (!view->Table()->isVisible() || (!source && !view->Fields()->isVisible())) return;
     // A scaled desktop can constrain a nominally normal window while leaving
     // the inspector with only its header. Use the actual viewport as evidence.
@@ -2352,6 +2368,7 @@ void SclWorkspace::Navigate(int direction)
         const QScopedValueRollback<bool> restoring(m_restoring,true);
         m_historyIndex = next; SetIedScope(location.ied);
         if (m_offlineCheck->Restore(location.check)) m_centerPages->setCurrentWidget(m_offlineCheck);
+        m_inspector->SetPage(location.inspector); RefreshInspectorContext(); RefreshSourcePreview();
         m_inspectorDock->toggleView(location.inspectorVisible); UpdateHistoryButtons(); return;
     }
     if (m_centerPages->currentWidget() == m_offlineCheck) m_centerPages->setCurrentWidget(m_tableModes);
@@ -2362,7 +2379,7 @@ void SclWorkspace::Navigate(int direction)
         m_historyIndex = next;
         LeaveReferenceTrace();
         m_inspectorDock->toggleView(location.inspectorVisible);
-        m_inspector->setCurrentIndex(location.inspector);
+        m_inspector->SetPage(location.inspector);
         if (location.inspectorVisible && sizes.size() == 2 && TraceSplitterSizes().size() == 2)
             m_docks->setSplitterSizes(m_tableDock->dockAreaWidget(), sizes);
         RefreshSourcePreview();
@@ -2375,7 +2392,7 @@ void SclWorkspace::Navigate(int direction)
         m_historyIndex = next;
         m_centerPages->setCurrentWidget(m_referenceTrace);
         m_inspectorDock->toggleView(location.inspectorVisible);
-        m_inspector->setCurrentIndex(location.inspector);
+        m_inspector->SetPage(location.inspector);
         RefreshSourcePreview();
         UpdateHistoryButtons();
         return;
@@ -2401,14 +2418,14 @@ void SclWorkspace::Navigate(int direction)
             static_cast<SclTableModel*>(m_routeTables.back()->model())->SetIed(location.allTemplates ? NoNode : location.ied);
         }
         Select(location.node, false, location.finding, location.taskView
-            && location.task.page == SclTaskPages::Signals && !location.task.inputs && location.inspector == 2);
+            && location.task.page == SclTaskPages::Signals && !location.task.inputs && location.inspector == InspectorPage::Source);
         SetMemberScope(location.dataSet);
         ShowTaskView(location.taskView);
         m_tables->setCurrentIndex(location.table);
         UpdateTabVisibility();
         m_inspectorDock->toggleView(location.inspectorVisible);
         m_taskBrowser->RestoreLocation(location.task);
-        m_inspector->setCurrentIndex(location.inspector);
+        m_inspector->SetPage(location.inspector);
         const auto* relations = static_cast<SclTableModel*>(m_links->model());
         const int reference = relations->RowForReference(location.reference);
         if (reference >= 0)
@@ -2695,6 +2712,7 @@ void SclWorkspace::UpdateDetails()
         m_propertyHtml = html;
     }
     QueryAdvancedEvidence();
+    RefreshInspectorContext();
     {
         const SclTiming timing("Links Reset");
         auto* model = static_cast<SclTableModel*>(m_links->model());
@@ -2811,7 +2829,7 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
 void SclWorkspace::RefreshSourcePreview()
 {
     if(m_centerPages->currentWidget()==m_unitEdit) {
-        if(m_snapshot && m_inspector->currentIndex()==2 && m_editSource>=0 && m_editSource<int(m_snapshot->analysis.document->nodes.size())) {
+        if(m_snapshot && m_inspector->CurrentPage()==InspectorPage::Source && m_editSource>=0 && m_editSource<int(m_snapshot->analysis.document->nodes.size())) {
             Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[m_editSource].source,QStringLiteral("单位修订依据 · 原文件标签起始位置"));
             QTimer::singleShot(0,this,&SclWorkspace::BalanceTraceSource);
         }
@@ -2820,7 +2838,7 @@ void SclWorkspace::RefreshSourcePreview()
     if (m_centerPages->currentWidget() == m_offlineCheck) {
         const auto id = m_offlineCheck->OpenedSource();
         m_structureTitle->hide();
-        if (m_snapshot && m_inspector->currentIndex() == 2 && id >= 0
+        if (m_snapshot && m_inspector->CurrentPage() == InspectorPage::Source && id >= 0
             && id < int(m_snapshot->analysis.document->nodes.size())) {
             Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[id].source,
                 QStringLiteral("离线校核依据（标签起始位置）"));
@@ -2830,7 +2848,7 @@ void SclWorkspace::RefreshSourcePreview()
     }
     if (IsReferenceTrace()) {
         const auto id = m_referenceTrace->OpenedEvidence();
-        if (m_snapshot && m_inspector->currentIndex() == 2 && id >= 0
+        if (m_snapshot && m_inspector->CurrentPage() == InspectorPage::Source && id >= 0
             && id < int(m_snapshot->analysis.document->nodes.size())) {
             Preview(m_snapshot->analysis.source.get(), m_snapshot->analysis.document->nodes[id].source,
                 QFileInfo(m_snapshot->path).fileName());
@@ -2860,7 +2878,7 @@ void SclWorkspace::RefreshSourcePreview()
             ? QStringLiteral("结构浏览 · %1 %2").arg(node.name, name)
             : QStringLiteral("%1 → %2").arg(m_taskBrowser->SignalPath(), m_signalEvidence));
     }
-    if (!m_sourceDirty || m_inspector->currentIndex() != 2 || m_inspector->isHidden())
+    if (!m_sourceDirty || m_inspector->CurrentPage() != InspectorPage::Source || m_inspector->isHidden())
         return;
     m_sourceDirty = false;
     if (m_showingFailure)
@@ -2878,7 +2896,7 @@ void SclWorkspace::RefreshSourcePreview()
 
 void SclWorkspace::BalanceTraceSource()
 {
-    if (m_inspector->currentIndex() != 2 || !m_source->isVisible()) return;
+    if (m_inspector->CurrentPage() != InspectorPage::Source || !m_source->isVisible()) return;
     const auto sizes = TraceSplitterSizes();
     if (sizes.size() == 2) {
         const auto total = sizes[0] + sizes[1];

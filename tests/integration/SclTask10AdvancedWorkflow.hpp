@@ -29,7 +29,7 @@ void MainWindowBaselineTest::SclTask10AdvancedWorkflow()
     auto* service = window.findChild<SclAnalysisService*>(); auto* mms = window.findChild<SclMmsView*>();
     auto* objects = window.findChild<QTableView*>("SclObjects"); auto* members = window.findChild<QTableView*>("SclMembers");
     auto* tree = window.findChild<QTreeView*>("SclTree"); auto* sets = window.findChild<QTreeView*>("SclDataSets");
-    auto* tabs = window.findChild<QTabWidget*>("SclTables"); auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* tabs = window.findChild<QTabWidget*>("SclTables"); auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* properties = window.findChild<QTextBrowser*>("SclProperties");
     auto* evidence = window.findChild<SclMmsQuerySession*>("SclAdvancedEvidenceSession");
     auto* scope = window.findChild<QComboBox*>("SclBrowseScope");
@@ -72,7 +72,7 @@ void MainWindowBaselineTest::SclTask10AdvancedWorkflow()
         return QModelIndex{};
     };
     auto index = indexFor(objects,target); QVERIFY(index.isValid()); objects->setCurrentIndex(index); objects->scrollTo(index);
-    inspector->setCurrentWidget(properties);
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     QTRY_VERIFY(evidence->result() && evidence->result()->request.target == target && evidence->result()->objectEvidence);
     QCOMPARE(index.siblingAtColumn(7).data().toString(),expected->cdc);
     QCOMPARE(index.siblingAtColumn(9).data().toString(),expected->objectPath);

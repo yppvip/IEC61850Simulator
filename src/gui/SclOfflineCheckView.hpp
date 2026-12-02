@@ -4,6 +4,7 @@
 
 class QComboBox; class QLineEdit; class QTextBrowser; class QPushButton; class QScrollArea;
 namespace iec61850sim {
+class SclSheetHeader;
 struct SclCheckLocation {
     std::shared_ptr<const SclSnapshot> snapshot;
     SclCheckInput input;
@@ -48,5 +49,6 @@ private:
     QTextBrowser* m_evidence;
     QPushButton *m_open, *m_inspect, *m_choose;
     QScrollArea* m_scroll;
+    SclSheetHeader* m_sheet;
 };
 }

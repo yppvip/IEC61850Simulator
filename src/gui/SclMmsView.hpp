@@ -33,6 +33,10 @@ public:
     explicit SclMmsView(QWidget* parent = nullptr);
     ~SclMmsView() override;
     QWidget* Inspector() const { return m_inspector; }
+    QWidget* EvidencePanel() const { return m_evidencePanel; }
+    std::shared_ptr<const SclUnitPresentation> Units() const;
+    quint64 ContextRevision() const { return m_epoch; }
+    QString SelectionTitle() const;
     void SetContext(std::shared_ptr<const SclSnapshot>, Scl::NodeId);
     void Open(SclMmsQueryKind);
     bool OpenRelated(SclMmsQueryKind);
@@ -113,10 +117,7 @@ private:
     std::shared_ptr<const SclMmsResult> m_dataSets;
     quint64 m_relationRequest = 0;
     QLabel* m_objectSummary = nullptr;
-    QLabel* m_compactSummary = nullptr;
-    QToolButton* m_objectCompact = nullptr;
-    QVBoxLayout* m_evidenceLayout = nullptr;
-    QHBoxLayout* m_fieldActions = nullptr;
+    QLabel* m_fieldEvidence = nullptr;
     SclUnitButton* m_unitButton = nullptr;
     QToolButton *m_dataSetSource = nullptr, *m_instanceSource = nullptr, *m_typeSource = nullptr, *m_composition = nullptr;
     SclTableInteraction *m_tableInteraction = nullptr, *m_fieldInteraction = nullptr;
@@ -124,6 +125,7 @@ private:
     SclMmsTableModel *m_model, *m_fieldModel;
     QTableView *m_table, *m_fields;
     QWidget* m_inspector;
+    QWidget* m_evidencePanel = nullptr;
     QLabel *m_title, *m_status, *m_fieldTitle;
     QComboBox* m_route;
     QLineEdit* m_filter;

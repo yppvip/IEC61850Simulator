@@ -29,7 +29,7 @@ void MainWindowBaselineTest::SclTask11UnitWorkflow()
     auto* pages = window.findChild<SclTaskPages*>();
     auto* browser = window.findChild<SclTaskBrowser*>();
     auto* scope = window.findChild<QComboBox*>("SclTaskIed");
-    auto* inspector = window.findChild<QTabWidget*>("SclInspector");
+    auto* inspector = window.findChild<iec61850sim::SclInspector*>("SclInspector");
     auto* toggle = window.findChild<QToolButton*>("SclToggleDetails");
     auto* units = window.findChild<SclUnitButton*>("SclMmsUnits");
     auto* signalUnits = window.findChild<SclUnitButton*>("SclSignalUnits");
@@ -52,7 +52,7 @@ void MainWindowBaselineTest::SclTask11UnitWorkflow()
     QVERIFY(QMetaObject::invokeMethod(scope,"activated",Q_ARG(int,scope->currentIndex())));
     pages->SetPage(SclTaskPages::Mms);
     if (!toggle->isChecked()) toggle->click();
-    inspector->setCurrentWidget(view->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     const auto query = [snapshot](SclMmsRequest r) {
         r.presentation = true;
         return QtConcurrent::run([snapshot,r] { return QuerySclMms(*snapshot,r,nullptr); });
@@ -125,7 +125,7 @@ void MainWindowBaselineTest::SclTask11UnitWorkflow()
     QTRY_VERIFY(SclNavigationProbe::Visible(table) && SclNavigationProbe::Visible(fields));
     const auto returnVisibleUs = returnTimer.nsecsElapsed()/1000;
     QCOMPARE(view->CurrentLocation().field,before.field);
-    inspector->setCurrentWidget(view->Inspector());
+    inspector->SetPage(iec61850sim::InspectorPage::Properties);
     auto* sources = units->menu()->actions()[2]->menu(); QVERIFY(sources && !sources->actions().isEmpty());
     QSignalSpy opened(units,&SclUnitButton::OpenEvidence);
     sources->actions().front()->trigger(); QTRY_COMPARE(opened.size(),1);
