@@ -35,7 +35,7 @@ struct MonitoringSignal {
 };
 struct MonitoringEvent {quint64 sequence=0;QUuid session;QDateTime utc;QString action,detail;};
 struct ObservationDraft {
-    QUuid id,session,profile;QString source="DEMO_MONITOR",fingerprint,ied,key,card,state="PendingCanvas";
+    QUuid id,session,profile,targetCard;QString source="DEMO_MONITOR",fingerprint,ied,key,card,state="PendingCanvas";
     int canvas=0;QDateTime createdUtc;
 };
 // Procedural frozen catalogue: full finite directory; no device, socket or write capability.
@@ -71,6 +71,8 @@ signals:
     void Changed();
     void SamplesChanged(const QUuid&);
 private:
+    friend class ObservationService;
+    bool CompleteDraft(const QUuid& draft,const QUuid& card);
     void Tick();
     void Store(MonitoringSession);
     void Log(const QUuid&,const QString&,const QString& detail={});

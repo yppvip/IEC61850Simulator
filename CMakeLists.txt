@@ -31,6 +31,9 @@ target_link_libraries(ModelReadCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION
 add_library(SimulationCore STATIC src/core/TypedValue.cpp src/core/TypedValue.hpp src/core/SimulationService.cpp src/core/SimulationService.hpp)
 target_include_directories(SimulationCore PUBLIC src/core)
 target_link_libraries(SimulationCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+add_library(ObservationCore STATIC src/core/ObservationService.cpp src/core/ObservationService.hpp)
+target_include_directories(ObservationCore PUBLIC src/core)
+target_link_libraries(ObservationCore PUBLIC SimulationCore MonitoringCore)
 
 # Scope upstream's generic options to this dependency; ADS remains a DLL.
 function(AddHiredis)
@@ -121,6 +124,7 @@ target_link_libraries(UiFoundation PUBLIC Qt${QT_VERSION_MAJOR}::Widgets ads::qt
 
 set(AppTarget IEC61850Simulator)
 set(MonitoringGuiSources src/gui/MonitoringView.cpp src/gui/MonitoringView.hpp)
+set(ObservationGuiSources src/gui/ObservationView.cpp src/gui/ObservationView.hpp src/core/SclObservationCatalogue.cpp src/core/SclObservationCatalogue.hpp)
 set(SimulationGuiSources src/gui/SimulationView.cpp src/gui/SimulationView.hpp src/gui/TypedValueEditor.cpp src/gui/TypedValueEditor.hpp
     src/core/SclSimulationSeed.cpp src/core/SclSimulationSeed.hpp)
 set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMmsNavigation.cpp
@@ -128,6 +132,7 @@ set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMm
     src/gui/SclMmsEvidence.cpp
     src/gui/SclReferenceMenu.cpp src/gui/SclReferenceMenu.hpp)
 add_executable(${AppTarget}
+    ${ObservationGuiSources}
     ${MonitoringGuiSources}
     ${SimulationGuiSources}
     src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
@@ -186,6 +191,7 @@ target_link_libraries(${AppTarget}
         ModelReadCore
         SimulationCore
         MonitoringCore
+        ObservationCore
         UiFoundation
         SclEditCore
         ads::qtadvanceddocking-qt${QT_VERSION_MAJOR}
@@ -311,6 +317,12 @@ if(BUILD_TESTING)
     endif()
 
     add_executable(SclFixtureBaselineTest tests/unit/SclFixtureBaselineTest.cpp)
+    add_executable(ObservationServiceTest tests/unit/ObservationServiceTest.cpp src/core/SclObservationCatalogue.cpp src/core/SclObservationCatalogue.hpp)
+    target_link_libraries(ObservationServiceTest PRIVATE ObservationCore SclApplication Qt${QT_VERSION_MAJOR}::Test)
+    target_compile_definitions(ObservationServiceTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
+    set_target_properties(ObservationServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME ObservationServiceTest COMMAND ObservationServiceTest -o -,txt)
+    set_tests_properties(ObservationServiceTest PROPERTIES TIMEOUT 30)
     add_executable(MonitoringServiceTest tests/unit/MonitoringServiceTest.cpp)
     target_link_libraries(MonitoringServiceTest PRIVATE MonitoringCore ModelReadCore Qt${QT_VERSION_MAJOR}::Test)
     set_target_properties(MonitoringServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
@@ -351,6 +363,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:${AppTarget}>/platforms"
             TIMEOUT 30)
         add_executable(MainWindowBaselineTest
+            ${ObservationGuiSources}
             ${MonitoringGuiSources}
             ${SimulationGuiSources}
             src/gui/UiComponentGallery.cpp src/gui/UiComponentGallery.hpp
@@ -373,7 +386,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore MonitoringCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"
@@ -399,6 +412,8 @@ if(BUILD_TESTING)
         add_test(NAME Task12InspectorWorkflow COMMAND MainWindowBaselineTest InspectorWorkflow InspectorUnitsAndSheets -o -,txt)
         add_test(NAME Task12ModelReadWorkflow COMMAND MainWindowBaselineTest ModelReadWorkflow -o -,txt)
         add_test(NAME Task12MonitoringWorkflow COMMAND MainWindowBaselineTest MonitoringWorkflow -o -,txt)
+        add_test(NAME Task12ObservationWorkflow COMMAND MainWindowBaselineTest ObservationWorkflow -o -,txt)
+        set_tests_properties(Task12ObservationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12MonitoringWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12SimulationWorkflow COMMAND MainWindowBaselineTest SimulationWorkflow -o -,txt)
         set_tests_properties(Task12SimulationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)

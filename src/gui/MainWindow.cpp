@@ -3,6 +3,8 @@
 #include "SimulationService.hpp"
 #include "SimulationView.hpp"
 #include "MonitoringView.hpp"
+#include "ObservationView.hpp"
+#include "SclObservationCatalogue.hpp"
 #include "SclWorkspace.hpp"
 #include "AppSettings.hpp"
 #include "ThemeManager.hpp"
@@ -70,6 +72,8 @@ MainWindow::MainWindow(QWidget* parent)
     m_monitoringService = new MonitoringService(this);
     m_sclService = new SclAnalysisService(this);
     m_simulationService = new SimulationService(this);
+    m_observationService = new ObservationService(m_simulationService,m_monitoringService,this);
+    m_observationFileBridge=new SclObservationBridge(m_sclService,m_observationService,m_observationService);
     CreateMenus();
     const auto appearanceTitle=[] {return QCoreApplication::translate("iec61850sim::UiShell","基础组件与外观");};
     auto* appearance=menuBar()->addAction(appearanceTitle());
@@ -114,9 +118,14 @@ MainWindow::MainWindow(QWidget* parent)
 
 MainWindow::~MainWindow()
 {
+    // MDI focus changes during Dock teardown must not retranslate modules
+    // whose derived members have already been destroyed.
+    for(auto* module:m_modules)if(module)disconnect(module,nullptr,this,nullptr);
+    m_modules.fill(nullptr);
     // Dock destruction callbacks use m_detailDocks. Destroy the manager while
     // derived-class members are still alive, before QObject deletes children.
     delete m_dockManager;
+    delete m_observationService;
 }
 
 void MainWindow::CreateMenus()

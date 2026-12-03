@@ -6,6 +6,9 @@
 #include "ModelReadView.hpp"
 #include "SimulationView.hpp"
 #include "MonitoringView.hpp"
+#include "ObservationView.hpp"
+#include "SclObservationCatalogue.hpp"
+#include <QShortcut>
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
 #include <DockManager.h>
@@ -93,6 +96,7 @@ void MainWindow::CreateShell()
     m_returnMonitoring=context->findChild<QToolButton*>("ReturnToMonitoring");m_returnMonitoring->hide();
     action("ModuleTasks","任务",[this]{ShowTasks();}); action("ModuleCommands","命令",[this]{ShowCommands();});
     column->addWidget(context);
+    auto* saveObservation=new QShortcut(QKeySequence::Save,this);connect(saveObservation,&QShortcut::activated,this,[this]{if(m_module==ModuleId::Observation)if(auto* view=findChild<ObservationView*>())view->SaveCurrent();});
     m_dockManager=new ads::CDockManager(content); m_dockManager->setObjectName("ApplicationDockManager"); column->addWidget(m_dockManager,1);
     m_workspacePages=new QStackedWidget; m_workspacePages->setObjectName("ModuleHost");
     m_workspaceDock=new ads::CDockWidget(m_dockManager,QStringLiteral("工作区"));
@@ -120,11 +124,11 @@ void MainWindow::ResetDockLayout()
 void MainWindow::SelectModule(ModuleId id)
 {
     if(id!=ModuleId::Scl) EnsureModule(id);
-    if(id!=ModuleId::Simulation)m_returnMonitoring->setProperty("ReturnPending",false);
+    if(id!=ModuleId::Simulation&&id!=ModuleId::Observation)m_returnMonitoring->setProperty("ReturnPending",false);
     m_module=id; const int index=int(id);
     m_workspacePages->setCurrentIndex(index); m_contextPages->setCurrentIndex(index);
     m_moduleButtons[index]->setChecked(true); RetranslateShell();
-    m_returnMonitoring->setVisible(id==ModuleId::Simulation&&m_returnMonitoring->property("ReturnPending").toBool());
+    m_returnMonitoring->setVisible((id==ModuleId::Simulation||id==ModuleId::Observation)&&m_returnMonitoring->property("ReturnPending").toBool());
 }
 WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
 {
@@ -133,9 +137,11 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     auto* reader=id==ModuleId::ModelRead ? new ModelReadView(nullptr,m_profiles) : nullptr;
     auto* simulation=id==ModuleId::Simulation ? new SimulationView(m_simulationService) : nullptr;
     auto* monitoring=id==ModuleId::Monitoring ? new MonitoringView(m_monitoringService,m_profiles) : nullptr;
-    QWidget* center=reader?static_cast<QWidget*>(reader):simulation?static_cast<QWidget*>(simulation):monitoring;
-    QWidget* navigation=reader?reader->Navigation():simulation?simulation->Navigation():monitoring?monitoring->Navigation():nullptr;
-    QWidget* inspector=reader?reader->Inspector():simulation?simulation->Inspector():monitoring?monitoring->Inspector():nullptr;
+    auto* observation=id==ModuleId::Observation ? new ObservationView(m_observationService,m_profiles) : nullptr;
+    if(observation)connect(observation,&ObservationView::VisibilityChanged,m_observationFileBridge,&SclObservationBridge::SetEnabled);
+    QWidget* center=reader?static_cast<QWidget*>(reader):simulation?static_cast<QWidget*>(simulation):monitoring?static_cast<QWidget*>(monitoring):observation;
+    QWidget* navigation=reader?reader->Navigation():simulation?simulation->Navigation():monitoring?monitoring->Navigation():observation?observation->Navigation():nullptr;
+    QWidget* inspector=reader?reader->Inspector():simulation?simulation->Inspector():monitoring?monitoring->Inspector():observation?observation->Inspector():nullptr;
     auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,center,navigation,inspector);
     if(simulation) {
         simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());
@@ -155,12 +161,15 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     connect(module,&WorkbenchModule::OpenScl,this,&MainWindow::OpenSclFile);
     connect(module,&WorkbenchModule::ContextChanged,this,&MainWindow::RetranslateShell);
     connect(module,&WorkbenchModule::Appearance,this,[this]{findChild<QAction*>("ShowUiFoundations")->trigger();});
+    if(observation){connect(observation,&ObservationView::ContextChanged,module,[module,observation]{module->SetContextSummary(observation->Context());});connect(observation,&ObservationView::RequestInspector,module,&WorkbenchModule::OpenInspector);module->SetContextSummary(observation->Context());}
     if(monitoring) {
+        monitoring->SetObservationService(m_observationService);
         m_clientList=monitoring->Navigation();m_clientDock=module->Docks()->findDockWidget(QStringLiteral("客户端"));
         module->SetContextSummary(monitoring->Context());
         connect(monitoring,&MonitoringView::ContextChanged,module,[module,monitoring]{module->SetContextSummary(monitoring->Context());});
         connect(monitoring,&MonitoringView::RequestInspector,module,&WorkbenchModule::OpenInspector);
         connect(monitoring,&MonitoringView::OpenSimulation,this,[this]{m_returnMonitoring->setProperty("ReturnPending",true);SelectModule(ModuleId::Simulation);});
+        connect(monitoring,&MonitoringView::OpenObservation,this,[this](const QUuid& card){m_returnMonitoring->setProperty("ReturnPending",true);SelectModule(ModuleId::Observation);if(auto* view=findChild<ObservationView*>())view->RevealCard(card);});
     }
     if(module->Docks() && !module->Docks()->property("LayoutFallback").toString().isEmpty()) {
         m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
@@ -193,6 +202,7 @@ void MainWindow::RetranslateShell()
         +(m_sclService->sourceChanged() ? " · "+UiShellText("源文件已变化") : QString()));
     if(m_module==ModuleId::ModelRead)m_documentTitle->setText("DEMO · "+UiShellText("模型读取"));
     if(m_module==ModuleId::Monitoring)m_documentTitle->setText("DEMO · MON · "+UiShellText("数据监控"));
+    if(m_module==ModuleId::Observation)m_documentTitle->setText("FILE / DEMO · "+UiShellText("观测台"));
     if(m_module==ModuleId::Simulation)m_documentTitle->setText("DEMO · SIM · "+UiShellText("IED 仿真"));
     if(m_layoutNotice->isVisible()) m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
     m_documentTitle->setToolTip(snapshot && m_module==ModuleId::Scl ? snapshot->path : m_documentTitle->text());

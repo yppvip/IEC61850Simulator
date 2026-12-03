@@ -2,6 +2,10 @@
 #include "ModelReadView.hpp"
 #include "SimulationView.hpp"
 #include "MonitoringView.hpp"
+#include "ObservationView.hpp"
+#include <QMdiArea>
+#include <QMdiSubWindow>
+#include <QStyleOptionTitleBar>
 #include "TypedValueEditor.hpp"
 #include "SclInspector.hpp"
 #include "SclWorkspace.hpp"
@@ -35,6 +39,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDialog>
+#include <QFileDialog>
 #include <QDesktopServices>
 #include <QFile>
 #include <QGraphicsView>
@@ -345,6 +350,8 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void ObservationWorkflow_data();
+    void ObservationWorkflow();
     void MonitoringWorkflow_data();
     void MonitoringWorkflow();
     void SimulationWorkflow_data();
@@ -3612,6 +3619,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12ModelReadWorkflow.hpp"
 #include "Task12SimulationWorkflow.hpp"
 #include "Task12MonitoringWorkflow.hpp"
+#include "Task12ObservationWorkflow.hpp"
 
 int main(int argc, char** argv)
 {

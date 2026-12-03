@@ -24,6 +24,8 @@ namespace iec61850sim
 class SclAnalysisService;
 class SimulationService;
 class MonitoringService;
+class ObservationService;
+class SclObservationBridge;
 class ConnectionProfileStore;
 class SclWorkspace;
 class MainWindow final : public QMainWindow
@@ -66,6 +68,8 @@ private:
     SclAnalysisService* m_sclService = nullptr;
     SimulationService* m_simulationService = nullptr;
     MonitoringService* m_monitoringService = nullptr;
+    ObservationService* m_observationService = nullptr;
+    SclObservationBridge* m_observationFileBridge = nullptr;
     ConnectionProfileStore* m_profiles = nullptr;
     QToolButton* m_returnMonitoring = nullptr;
     SclWorkspace* m_sclWorkspace = nullptr;

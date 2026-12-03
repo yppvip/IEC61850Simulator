@@ -3,6 +3,7 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QLocale>
+#include <algorithm>
 namespace iec61850sim {
 MonitoringService::MonitoringService(QObject* parent):QObject(parent) {setObjectName("MonitoringService");m_timer.setInterval(250);connect(&m_timer,&QTimer::timeout,this,&MonitoringService::Tick);}
 QString MonitoringService::StateKey(MonitoringState state){static const char* keys[]={"Idle","Connecting","Connected","Reconnecting","Disconnected","Faulted"};return keys[int(state)];}
@@ -65,6 +66,7 @@ QUuid MonitoringService::AddDraft(const QUuid& id,const QString& key,int canvas,
     const auto s=Find(id);const int row=RowForKey(key);if(!s||row<0||canvas<0||canvas>=6||!QStringList{"numeric","trend","status","table"}.contains(card)||m_drafts.size()>=64)return {};
     ObservationDraft d;d.id=QUuid::createUuid();d.session=id;d.profile=s->profile.id;d.fingerprint=s->fingerprint;d.ied=Signal(s,row).ied;d.key=key;d.canvas=canvas;d.card=card;d.createdUtc=QDateTime::currentDateTimeUtc();m_drafts.append(d);Log(id,"observation-draft-pending-canvas",d.id.toString()+";"+key);emit Changed();return d.id;
 }
+bool MonitoringService::CompleteDraft(const QUuid& id,const QUuid& card){if(card.isNull())return false;for(auto& d:m_drafts)if(d.id==id&&d.state=="PendingCanvas"&&Find(d.session)){d.targetCard=card;d.state="Bound";Log(d.session,"observation-card-created",card.toString());emit Changed();return true;}return false;}
 void MonitoringService::Tick() {
     bool active=false;for(int i=0;i<m_sessions.size();++i){auto n=*m_sessions[i];bool changed=false;
         if(n.state==MonitoringState::Connecting){n.state=n.rejectStart?MonitoringState::Faulted:MonitoringState::Connected;n.reason=n.rejectStart?"demo-initial-rejected":"demo-connected-no-network";n.transitionUtc=QDateTime::currentDateTimeUtc();Log(n.id,n.reason);changed=true;}
@@ -85,7 +87,7 @@ QVector<MonitoringEvent> MonitoringService::Events(const QUuid& id,const QString
 }
 QByteArray MonitoringService::Export(const QUuid& id) const {
     QJsonArray events,drafts;for(int page=0;page<50;++page){const auto rows=Events(id,{},page);for(const auto& e:rows)events.append(QJsonObject{{"sequence",qint64(e.sequence)},{"session",e.session.toString()},{"utc",e.utc.toString(Qt::ISODateWithMs)},{"source","DEMO_MONITOR"},{"action",e.action},{"detail",e.detail}});if(rows.size()<100)break;}
-    for(const auto& d:m_drafts)if(id.isNull()||d.session==id)drafts.append(QJsonObject{{"id",d.id.toString()},{"session",d.session.toString()},{"profile",d.profile.toString()},{"source",d.source},{"fingerprint",d.fingerprint},{"ied",d.ied},{"key",d.key},{"canvas",d.canvas},{"card",d.card},{"state",d.state},{"createdUtc",d.createdUtc.toString(Qt::ISODateWithMs)}});
-    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO_MONITOR"},{"networkUsed",false},{"cardsCreated",false},{"locale",QLocale().name()},{"displayOffset","+08:00"},{"droppedEvents",qint64(m_dropped)},{"events",events},{"drafts",drafts}}).toJson(QJsonDocument::Indented);
+    for(const auto& d:m_drafts)if(id.isNull()||d.session==id)drafts.append(QJsonObject{{"id",d.id.toString()},{"session",d.session.toString()},{"profile",d.profile.toString()},{"source",d.source},{"fingerprint",d.fingerprint},{"ied",d.ied},{"key",d.key},{"canvas",d.canvas},{"card",d.card},{"state",d.state},{"targetCard",d.targetCard.toString()},{"createdUtc",d.createdUtc.toString(Qt::ISODateWithMs)}});
+    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO_MONITOR"},{"networkUsed",false},{"cardsCreated",std::any_of(m_drafts.cbegin(),m_drafts.cend(),[&](const auto& d){return (id.isNull()||id==d.session)&&!d.targetCard.isNull();})},{"locale",QLocale().name()},{"displayOffset","+08:00"},{"droppedEvents",qint64(m_dropped)},{"events",events},{"drafts",drafts}}).toJson(QJsonDocument::Indented);
 }
 }

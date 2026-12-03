@@ -5,6 +5,7 @@
 class QMenu;class QModelIndex;class QListWidget;class QComboBox;class QLineEdit;class QCheckBox;class QLabel;class QPushButton;class QTabWidget;class QTableWidget;
 namespace iec61850sim {
 class SclInspector;class SclTableInteraction;
+class ObservationService;
 class MonitoringView final:public QWidget {
     Q_OBJECT
 public:
@@ -15,10 +16,12 @@ public:
     QString SelectedKey() const {return m_key;}
     QString Context() const;
     void CreateDemo(const QString& name={});
+    void SetObservationService(ObservationService* service){m_observation=service;}
 signals:
     void ContextChanged();
     void OpenSimulation();
     void RequestInspector();
+    void OpenObservation(const QUuid& card);
 protected:
     void changeEvent(QEvent*) override;
     void showEvent(QShowEvent*) override;
@@ -35,6 +38,7 @@ private:
     void Retranslate();
     void Feedback(const char*);
     MonitoringService* m_service;
+    ObservationService* m_observation=nullptr;QUuid m_lastObservationCard;
     ConnectionProfileStore* m_profilesStore;
     MonitoringQuery* m_query;
     QUuid m_session;
