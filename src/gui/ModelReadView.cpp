@@ -76,7 +76,7 @@ QString Reason(const QString& reason) {
     return reason;
 }
 }
-ModelReadView::ModelReadView(QWidget* parent):QWidget(parent),m_service(new ModelReadService(this)) {
+ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):QWidget(parent),m_service(new ModelReadService(this)),m_profileStore(profiles?profiles:new ConnectionProfileStore(this)) {
     setObjectName("ModelReadView");setMinimumSize(0,0);
     auto* outer=new QVBoxLayout(this);outer->setContentsMargins(8,6,8,6);
     outer->addWidget(Label("DEMO · 本地模型读取演示，不连接输入地址。"));
@@ -93,8 +93,7 @@ ModelReadView::ModelReadView(QWidget* parent):QWidget(parent),m_service(new Mode
     form->setFormAlignment(Qt::AlignTop);form->setLabelAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     m_profiles=new QComboBox;m_profiles->setObjectName("ModelReadProfiles");
-    ConnectionProfile profile;profile.name="DEMO_PROFILE_A";profile.host="192.0.2.10";m_profileData.append(profile);
-    profile.id=QUuid::createUuid();profile.name="DEMO_PROFILE_B";profile.host="demo.example.invalid";m_profileData.append(profile);
+    m_profileData=m_profileStore->Profiles();
     for(const auto& item:m_profileData)m_profiles->addItem(item.name);
     m_name=new QLineEdit;m_name->setObjectName("ModelReadProfileName");m_name->setMaxLength(128);
     m_host=new QLineEdit;m_host->setObjectName("ModelReadHost");m_host->setMaxLength(253);
@@ -116,12 +115,13 @@ ModelReadView::ModelReadView(QWidget* parent):QWidget(parent),m_service(new Mode
     connect(openScl,&QPushButton::clicked,this,&ModelReadView::OpenScl);
     const auto chooseProfile=[this](int i){if(i<0||i>=m_profileData.size())return;const auto& p=m_profileData[i];m_name->setText(p.name);m_host->setText(p.host);m_port->setValue(p.port);m_timeout->setValue(p.timeoutMs);};
     connect(m_profiles,&QComboBox::currentIndexChanged,this,chooseProfile);chooseProfile(0);
+    connect(m_profileStore,&ConnectionProfileStore::Changed,this,[this]{const QSignalBlocker block(m_profiles);const int selected=m_profiles->currentIndex();m_profileData=m_profileStore->Profiles();m_profiles->clear();for(const auto& p:m_profileData)m_profiles->addItem(p.name);m_profiles->setCurrentIndex(selected);});
     connect(save,&QPushButton::clicked,this,[this]{
         if(m_profileData.size()>=16 || m_name->text().trimmed().isEmpty() || m_host->text().trimmed().isEmpty()) {
             m_status->setText(T("档案需名称与主机，最多保留 16 个档案。"));return;
         }
         ConnectionProfile p;p.name=m_name->text().trimmed();p.host=m_host->text().trimmed();p.port=m_port->value();p.timeoutMs=m_timeout->value();
-        m_profileData.append(p);m_profiles->addItem(p.name);m_profiles->setCurrentIndex(m_profileData.size()-1);
+        if(m_profileStore->Add(p).isNull()){m_status->setText(T("档案需名称与主机，最多保留 16 个档案。"));return;}m_profiles->setCurrentIndex(m_profileData.size()-1);
     });
     connect(browse,&QPushButton::clicked,this,[this]{const auto file=QFileDialog::getOpenFileName(this,T("选择本地文件"),{},"SCL (*.icd *.scd *.cid *.ccd)");if(!file.isEmpty())m_comparison->setText(file);});
     connect(clear,&QPushButton::clicked,m_comparison,&QLineEdit::clear);

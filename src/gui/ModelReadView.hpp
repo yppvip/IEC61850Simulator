@@ -1,5 +1,6 @@
 #pragma once
 #include "ModelReadService.hpp"
+#include "ConnectionProfileStore.hpp"
 #include <QWidget>
 class QListWidget;
 class QComboBox;
@@ -19,7 +20,7 @@ class SclInspector;
 class ModelReadView final : public QWidget {
     Q_OBJECT
 public:
-    explicit ModelReadView(QWidget* parent=nullptr);
+    explicit ModelReadView(QWidget* parent=nullptr,ConnectionProfileStore* profiles=nullptr);
     QWidget* Navigation() const;
     QWidget* Inspector() const { return m_inspectorPane; }
     ModelReadService* Service() const { return m_service; }
@@ -39,6 +40,7 @@ private:
     ModelReadResult Viewed() const;
     ModelReadExportOptions Options() const;
     ModelReadService* m_service;
+    ConnectionProfileStore* m_profileStore;
     QListWidget* m_navigation;
     QWidget* m_inspectorPane;
     SclInspector* m_inspector;

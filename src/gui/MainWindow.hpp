@@ -23,6 +23,8 @@ namespace iec61850sim
 {
 class SclAnalysisService;
 class SimulationService;
+class MonitoringService;
+class ConnectionProfileStore;
 class SclWorkspace;
 class MainWindow final : public QMainWindow
 {
@@ -63,6 +65,9 @@ private:
     QListWidget* m_clientList = nullptr;
     SclAnalysisService* m_sclService = nullptr;
     SimulationService* m_simulationService = nullptr;
+    MonitoringService* m_monitoringService = nullptr;
+    ConnectionProfileStore* m_profiles = nullptr;
+    QToolButton* m_returnMonitoring = nullptr;
     SclWorkspace* m_sclWorkspace = nullptr;
     QStackedWidget* m_workspacePages = nullptr;
     QStackedWidget* m_contextPages = nullptr;

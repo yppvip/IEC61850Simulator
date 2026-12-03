@@ -2,6 +2,7 @@
 #include "SclAnalysisService.hpp"
 #include "SimulationService.hpp"
 #include "SimulationView.hpp"
+#include "MonitoringView.hpp"
 #include "SclWorkspace.hpp"
 #include "AppSettings.hpp"
 #include "ThemeManager.hpp"
@@ -65,6 +66,8 @@ MainWindow::MainWindow(QWidget* parent)
     setWindowIcon(UiIcon("app"));
     resize(1280, 800);
 
+    m_profiles = new ConnectionProfileStore(this);
+    m_monitoringService = new MonitoringService(this);
     m_sclService = new SclAnalysisService(this);
     m_simulationService = new SimulationService(this);
     CreateMenus();
@@ -332,13 +335,8 @@ void MainWindow::CreateClient()
 {
     SelectModule(ModuleId::Monitoring);
     const QString name = QStringLiteral("客户端 %1").arg(++m_clientCount);
-    const QString identifier = QStringLiteral("client-%1").arg(m_clientCount);
-    auto* item = new QListWidgetItem(QStringLiteral("%1  [占位 · 未运行]").arg(name), m_clientList);
-    item->setData(Qt::UserRole, identifier);
-    m_clientList->setCurrentItem(item);
-    ShowDetail(identifier, name, QStringLiteral("客户端"));
-    statusBar()->showMessage(QStringLiteral("已创建 %1。").arg(name));
-    qInfo(UiLog) << "已创建客户端：" << identifier;
+    findChild<MonitoringView*>()->CreateDemo(name);
+    statusBar()->showMessage(QStringLiteral("DEMO · 已请求创建 %1，只读演示会话未启动网络。").arg(name));
 }
 
 void MainWindow::ShowDetail(const QString& identifier, const QString& title, const QString& type)

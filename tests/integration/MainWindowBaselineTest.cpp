@@ -1,6 +1,7 @@
 #include "MainWindow.hpp"
 #include "ModelReadView.hpp"
 #include "SimulationView.hpp"
+#include "MonitoringView.hpp"
 #include "TypedValueEditor.hpp"
 #include "SclInspector.hpp"
 #include "SclWorkspace.hpp"
@@ -344,6 +345,8 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void MonitoringWorkflow_data();
+    void MonitoringWorkflow();
     void SimulationWorkflow_data();
     void SimulationWorkflow();
     void ModelReadWorkflow_data();
@@ -2899,16 +2902,13 @@ void MainWindowBaselineTest::ListsAndDetails()
     const auto serverId=servers->currentItem()->data(Qt::UserRole).toUuid();
     QVERIFY(!serverId.isNull());
     auto* simService=window.findChild<iec61850sim::SimulationService*>();QVERIFY(simService->Find(serverId));
-    QCOMPARE(clients->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("client-1"));
+    const auto clientId=clients->currentItem()->data(Qt::UserRole).toUuid();QVERIFY(!clientId.isNull());
     auto* simulation=window.findChild<ads::CDockManager*>("SimulationDockManager");
     auto* monitoring=window.findChild<ads::CDockManager*>("MonitoringDockManager");
-    auto* detail = monitoring->findDockWidget(QStringLiteral("客户端 1"));
-    QVERIFY(detail);
-    auto* label = qobject_cast<QLabel*>(detail->widget());
-    QVERIFY(label);
-    QVERIFY(label->text().contains(QStringLiteral("名称：客户端 1")));
+    auto* detail=window.findChild<iec61850sim::MonitoringView*>();QVERIFY(detail&&detail->isVisible());QCOMPARE(detail->SelectedSession(),clientId);
+    auto* monitorService=window.findChild<iec61850sim::MonitoringService*>();QVERIFY(monitorService->Find(clientId)->state==iec61850sim::MonitoringState::Idle);
     QCOMPARE(simulation->dockWidgetsMap().size(), 3);
-    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 3);
     QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("客户端 1")));
     // Selection activates the existing detail instead of adding a duplicate.
     window.findChild<QAction*>("ShowSimulation")->trigger();
@@ -2920,14 +2920,14 @@ void MainWindowBaselineTest::ListsAndDetails()
     QVERIFY(serverDetail && serverDetail->isVisible());
     QCOMPARE(serverDetail->SelectedInstance(),serverId);
     QCOMPARE(simulation->dockWidgetsMap().size(), 3);
-    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 3);
     QVERIFY(trigger(QStringLiteral("新建服务器")));
     QCOMPARE(servers->count(), 2);
     QCOMPARE(clients->count(), 1);
     QCOMPARE(simulation->dockWidgetsMap().size(), 3);
     QCOMPARE(simService->Instances().size(),2);
     QVERIFY(simService->Instances()[0]->id!=simService->Instances()[1]->id);
-    QCOMPARE(monitoring->dockWidgetsMap().size(), 4);
+    QCOMPARE(monitoring->dockWidgetsMap().size(), 3);
     QDir().mkpath(QString::fromUtf8(BASELINE_ARTIFACT_DIR));
     QVERIFY(window.grab().save(QString::fromUtf8(BASELINE_ARTIFACT_DIR) + QStringLiteral("/MainWindow.png")));
     window.close();
@@ -3611,6 +3611,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12InspectorWorkflow.hpp"
 #include "Task12ModelReadWorkflow.hpp"
 #include "Task12SimulationWorkflow.hpp"
+#include "Task12MonitoringWorkflow.hpp"
 
 int main(int argc, char** argv)
 {
