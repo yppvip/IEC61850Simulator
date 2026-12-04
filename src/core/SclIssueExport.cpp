@@ -1,4 +1,5 @@
 #include "SclIssueExport.hpp"
+#include "AppSettings.hpp"
 
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -67,7 +68,7 @@ bool Write(QSaveFile& file, const QByteArray& bytes)
 bool WriteJson(QSaveFile& file, const SclSnapshot& snapshot)
 {
     const auto& analysis = snapshot.analysis;
-    auto metadata = Json({{"fileName", QFileInfo(snapshot.path).fileName()},
+    auto metadata = Json({{"locale",DisplayLocale()},{"displayOffset",DisplayOffsetMetadata()},{"fileName", QFileInfo(snapshot.path).fileName()},
                           {"sha256", QString::fromLatin1(analysis.sha256)}, {"ruleSetVersion", analysis.ruleSetVersion},
                           {"mmsRuleSetVersion", snapshot.mms.ruleSetVersion}, {"mmsComplete", snapshot.mms.complete},
                           {"mmsResourceLimited", snapshot.mms.resourceLimited}, {"mmsLimitation", snapshot.mms.limitation}});
@@ -114,6 +115,8 @@ bool WriteCsv(QSaveFile& file, const SclSnapshot& snapshot)
         return false;
     if (!Write(file, Csv({"metadata", name, hash, snapshot.mms.ruleSetVersion, {}, snapshot.mms.complete ? "complete" : "blocked",
         {}, snapshot.mms.resourceLimited ? "true" : "false", {}, {}, {}, {}, {}, snapshot.mms.limitation, {}, {}}))) return false;
+    // Additional metadata row preserves the existing CSV columns and machine values.
+    if (!Write(file,Csv({"metadata",name,hash,version,"ui-presentation",{},{},{},{},{},{},{},{},QString::fromUtf8(Json({{"locale",DisplayLocale()},{"displayOffset",DisplayOffsetMetadata()}})),{},{}})))return false;
     for (int source = 0; source < 2; ++source)
     for (const auto& rule : source ? snapshot.mms.coverage : analysis.coverage)
         if (!Write(file, Csv({"coverage", name, hash, source ? snapshot.mms.ruleSetVersion : version, rule.id, CoverageName(rule.state),

@@ -1,3 +1,5 @@
+#include <QDir>
+#include "AppSettings.hpp"
 #include "ModelReadView.hpp"
 #include "SclInspector.hpp"
 #include "SclTableInteraction.hpp"
@@ -28,7 +30,7 @@
 #include <QVBoxLayout>
 namespace iec61850sim {
 namespace {
-QString T(const char* source) {return QCoreApplication::translate("iec61850sim::UiModelRead",source);}
+QString T(const char* source) {return UiTimeCaption(QCoreApplication::translate("iec61850sim::UiModelRead",source));}
 template<class Widget> Widget* Caption(Widget* widget,const char* source) {
     widget->setProperty("ModelReadText",source);widget->setText(T(source));return widget;
 }
@@ -98,7 +100,7 @@ ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):Q
     m_name=new QLineEdit;m_name->setObjectName("ModelReadProfileName");m_name->setMaxLength(128);
     m_host=new QLineEdit;m_host->setObjectName("ModelReadHost");m_host->setMaxLength(253);
     m_port=new QSpinBox;m_port->setObjectName("ModelReadPort");m_port->setRange(1,65535);m_port->setValue(102);
-    m_timeout=new QSpinBox;m_timeout->setObjectName("ModelReadTimeout");m_timeout->setRange(100,60000);m_timeout->setValue(3000);m_timeout->setSuffix(" ms");
+    m_timeout=new QSpinBox;m_timeout->setObjectName("ModelReadTimeout");m_timeout->setRange(100,60000);m_timeout->setValue(UiOption("network.timeoutMs").toInt());m_timeout->setSuffix(" ms");
     m_scenario=new QComboBox;m_scenario->setObjectName("ModelReadScenario");
     m_comparison=new QLineEdit;m_comparison->setObjectName("ModelReadComparison");m_comparison->setReadOnly(true);
     auto* comparisonRow=new QWidget;auto* comparisonLayout=new QHBoxLayout(comparisonRow);comparisonLayout->setContentsMargins(0,0,0,0);
@@ -165,7 +167,7 @@ ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):Q
     const auto exportFile=[this](bool sample) {
         const auto selected=Viewed(); const auto options=Options();
         const auto path=QFileDialog::getSaveFileName(this,sample ? T("导出演示 ICD 样例") : T("导出演示报告"),
-            sample ? "DEMO.ModelRead.icd" : "DEMO.ModelRead.json",sample ? "ICD (*.icd)" : "JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);
+            QDir(UiOption("storage.exportDirectory").toString()).filePath(sample ? "DEMO.ModelRead.icd" : "DEMO.ModelRead.json"),sample ? "ICD (*.icd)" : "JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);
         if(path.isEmpty())return;QString error;
         const bool ok=sample ? ModelReadService::ExportSample(selected,options,path,&error) : ModelReadService::ExportReport(selected,path,&error);
         m_exportState->setText(ok ? T("已导出演示文件（未覆盖已有文件）。")+'\n'+path : T("导出失败；原文件保持。")+'\n'+Reason(error));
@@ -233,7 +235,7 @@ void ModelReadView::Refresh() {
     m_cancel->setEnabled(active&&current->state!=ModelReadState::Completed&&current->state!=ModelReadState::Cancelling);
     for(auto* widget:QList<QWidget*>{m_profiles,m_name,m_host,m_port,m_timeout,m_scenario,m_comparison})widget->setEnabled(!active);
     m_status->setText("DEMO · "+ModelReadService::StateKey(session->state)+" · "+Reason(session->reason)
-        +(session->startedUtc.isValid() ? '\n'+session->startedUtc.toOffsetFromUtc(8*3600).toString(Qt::ISODateWithMs)+" · "+session->id.toString(QUuid::WithoutBraces) : QString()));
+        +(session->startedUtc.isValid() ? '\n'+DisplayDateTime(session->startedUtc)+" · "+session->id.toString(QUuid::WithoutBraces) : QString()));
     if(m_rendered==session)return;m_rendered=session;
     const QSignalBlocker stepsBlock(m_steps);
     int done=0;

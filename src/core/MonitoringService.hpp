@@ -62,6 +62,7 @@ public:
     const QVector<ObservationDraft>& Drafts() const {return m_drafts;}
     QVector<MonitoringEvent> Events(const QUuid&,const QString& filter,int page,int count=100) const;
     quint64 DroppedEvents() const {return m_dropped;}
+    QVector<MonitoringEvent> EventSnapshot() const {return m_events;}
     QByteArray Export(const QUuid&) const;
     static QString StateKey(MonitoringState);
     static QString SignalKey(int row);

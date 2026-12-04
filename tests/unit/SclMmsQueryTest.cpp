@@ -1003,6 +1003,8 @@ private slots:
         const auto jsonPath = temp.filePath("issues.json"), csvPath = temp.filePath("issues.csv");
         QCOMPARE(ExportSclIssues(*s, jsonPath, IssueFormat::Json), QString());
         QCOMPARE(ExportSclIssues(*s, csvPath, IssueFormat::Csv), QString());
+        {QFile metadataFile(jsonPath);QVERIFY(metadataFile.open(QIODevice::ReadOnly));const auto metadata=QJsonDocument::fromJson(metadataFile.readAll()).object();QVERIFY(metadata.contains("locale")&&metadata.contains("displayOffset"));}
+        {QFile metadataFile(csvPath);QVERIFY(metadataFile.open(QIODevice::ReadOnly));QVERIFY(metadataFile.readAll().contains("ui-presentation"));}
         QFile json(jsonPath); QVERIFY(json.open(QIODevice::ReadOnly));
         const auto object = QJsonDocument::fromJson(json.readAll()).object();
         QCOMPARE(object.value("mmsRuleSetVersion").toString(), QStringLiteral("mms-0.1"));

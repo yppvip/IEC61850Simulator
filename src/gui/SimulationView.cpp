@@ -1,3 +1,5 @@
+#include <QDir>
+#include "AppSettings.hpp"
 #include "SimulationView.hpp"
 #include "TypedValueEditor.hpp"
 #include "SclInspector.hpp"
@@ -101,7 +103,7 @@ SimulationView::SimulationView(SimulationService* service,QWidget* parent):QWidg
     m_log=new QTableWidget(0,5);Configure(m_log,"SimLog");m_log->setColumnWidth(0,210);m_log->setColumnWidth(2,240);logLayout->addWidget(m_log,1);m_logInfo=Note("");logLayout->addWidget(m_logInfo);
     auto* logButtons=new QHBoxLayout;auto* logPrevious=Button("SimLogPrevious","上一页");auto* logNext=Button("SimLogNext","下一页");auto* exportLog=Button("SimExportLog","导出演示日志");for(auto* b:{logPrevious,logNext,exportLog})logButtons->addWidget(b);logLayout->addLayout(logButtons);
     connect(m_logFilter,&QLineEdit::textChanged,this,[this]{m_logPage=0;RefreshLog();});connect(logPrevious,&QPushButton::clicked,this,[this]{if(m_logPage>0)--m_logPage;RefreshLog();});connect(logNext,&QPushButton::clicked,this,[this]{++m_logPage;RefreshLog();});
-    connect(exportLog,&QPushButton::clicked,this,[this]{const auto bytes=m_service->ExportEvents(m_selected,m_logFilter->text());const auto path=QFileDialog::getSaveFileName(this,SimulationText("导出演示日志"),"DEMO.Simulation.json","JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);if(path.isEmpty())return;QFile f(path);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly)){SetFeedback(f.errorString());return;}if(f.write(bytes)!=bytes.size()||!f.flush()){f.close();f.remove();SetFeedback("导出失败，原文件未覆盖。");return;}SetFeedback("已导出 DEMO 日志：",path);});
+    connect(exportLog,&QPushButton::clicked,this,[this]{const auto bytes=m_service->ExportEvents(m_selected,m_logFilter->text());const auto path=QFileDialog::getSaveFileName(this,SimulationText("导出演示日志"),QDir(UiOption("storage.exportDirectory").toString()).filePath("DEMO.Simulation.json"),"JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);if(path.isEmpty())return;QFile f(path);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly)){SetFeedback(f.errorString());return;}if(f.write(bytes)!=bytes.size()||!f.flush()){f.close();f.remove();SetFeedback("导出失败，原文件未覆盖。");return;}SetFeedback("已导出 DEMO 日志：",path);});
     m_pages->addTab(logs,{});connect(m_pages,&QTabWidget::currentChanged,this,[this]{Refresh();});
 
     m_navigation=new QListWidget;m_navigation->setObjectName("SimInstances");m_navigation->setWordWrap(true);m_navigation->setTextElideMode(Qt::ElideNone);m_navigation->setMinimumSize(0,0);
@@ -184,7 +186,7 @@ void SimulationView::RefreshData() {
     const auto s=m_service->Find(m_selected);QVector<SimulationField> rows;
     if(s)for(const auto& field:s->seed.fields)if(m_filter->text().isEmpty()||(field.key+' '+field.description+' '+field.spec.bType).contains(m_filter->text(),Qt::CaseInsensitive))rows.append(field);
     const int pages=qMax(1,int((rows.size()+49)/50));m_page=qBound(0,m_page,pages-1);const QSignalBlocker block(m_data);const int begin=m_page*50,end=qMin(begin+50,int(rows.size()));m_data->setRowCount(end-begin);
-    for(int i=begin;i<end;++i){const auto& f=rows[i];const QStringList cells{f.key,f.description,f.spec.bType,f.initialized?f.value:SimulationText("未初始化"),f.quality,f.timestampUtc.isValid()?f.timestampUtc.toOffsetFromUtc(28800).toString(Qt::ISODateWithMs):SimulationText("未取得"),f.unit,f.lastSource,f.forced?"FORCED":"—",QString::number(f.revision),s->state==SimulationState::Running?"DEMO running":"DEMO stopped / stale"};for(int c=0;c<cells.size();++c)Cell(m_data,i-begin,c,cells[c]);if(f.key==m_field)m_data->setCurrentCell(i-begin,0);}
+    for(int i=begin;i<end;++i){const auto& f=rows[i];const QStringList cells{f.key,f.description,f.spec.bType,f.initialized?f.value:SimulationText("未初始化"),f.quality,f.timestampUtc.isValid()?DisplayDateTime(f.timestampUtc):SimulationText("未取得"),f.unit,f.lastSource,f.forced?"FORCED":"—",QString::number(f.revision),s->state==SimulationState::Running?"DEMO running":"DEMO stopped / stale"};for(int c=0;c<cells.size();++c)Cell(m_data,i-begin,c,cells[c]);if(f.key==m_field)m_data->setCurrentCell(i-begin,0);}
     if(m_field.isEmpty()){m_data->setCurrentCell(-1,-1);m_data->clearSelection();}
     m_pageInfo->setText(QStringLiteral("DEMO · %1 / %2 · %3").arg(m_page+1).arg(pages).arg(rows.size()));
 }
@@ -203,7 +205,7 @@ void SimulationView::ApplyBatch() {
     const auto results=m_service->CommitBatch(m_selected,m_batchCommands);m_batchResults->setRowCount(results.size());int row=0;
     for(const auto& r:results){Cell(m_batchResults,row,0,r.key);Cell(m_batchResults,row,1,r.applied?"APPLIED":"REJECTED");Cell(m_batchResults,row,2,r.actual);Cell(m_batchResults,row++,3,r.reason);}m_batchCommands.clear();m_batchApply->setEnabled(false);
 }
-void SimulationView::RefreshLog(){const auto rows=m_service->Events(m_selected,m_logFilter->text(),m_logPage);const QSignalBlocker block(m_log);m_log->setRowCount(rows.size());for(int i=0;i<rows.size();++i){const auto& e=rows[i];const QStringList cells{e.utc.toOffsetFromUtc(28800).toString(Qt::ISODateWithMs),"DEMO",e.action,e.key,e.detail};for(int c=0;c<cells.size();++c)Cell(m_log,i,c,cells[c]);}m_logInfo->setText(QStringLiteral("DEMO · page %1 · %2 · dropped %3 / capacity 5000").arg(m_logPage+1).arg(rows.size()).arg(m_service->DroppedEvents()));}
+void SimulationView::RefreshLog(){const auto rows=m_service->Events(m_selected,m_logFilter->text(),m_logPage);const QSignalBlocker block(m_log);m_log->setRowCount(rows.size());for(int i=0;i<rows.size();++i){const auto& e=rows[i];const QStringList cells{DisplayDateTime(e.utc),"DEMO",e.action,e.key,e.detail};for(int c=0;c<cells.size();++c)Cell(m_log,i,c,cells[c]);}m_logInfo->setText(QStringLiteral("DEMO · page %1 · %2 · dropped %3 / capacity 5000").arg(m_logPage+1).arg(rows.size()).arg(m_service->DroppedEvents()));}
 void SimulationView::SetSclContext(std::shared_ptr<const SclSnapshot> snapshot,bool changed) {
     if(m_scl==snapshot&&m_sourceChanged==changed)return;++m_contextGeneration;if(m_cancelImport)m_cancelImport->store(true);m_scl=std::move(snapshot);m_sourceChanged=changed;
     const QSignalBlocker block(m_ieds);m_ieds->clear();if(m_scl)for(const auto ied:m_scl->browse.ieds){if(m_ieds->count()>=200)break;m_ieds->addItem(m_scl->analysis.document->attribute(ied,"name"),ied);}

@@ -1,3 +1,5 @@
+#include "UiLiveTranslations.hpp"
+#include "UiText.hpp"
 #include "SclWorkspace.hpp"
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
@@ -121,14 +123,14 @@ QString LinkState(Scl::LinkState state)
 {
     switch (state)
     {
-    case Scl::LinkState::Resolved: return QStringLiteral("已解析");
-    case Scl::LinkState::Missing: return QStringLiteral("找不到目标");
-    case Scl::LinkState::Ambiguous: return QStringLiteral("有歧义");
-    case Scl::LinkState::Unbound: return QStringLiteral("未绑定");
-    case Scl::LinkState::External: return QStringLiteral("文件外");
-    case Scl::LinkState::Unsupported: return QStringLiteral("未覆盖");
-    case Scl::LinkState::Blocked: return QStringLiteral("前置条件失败");
-    case Scl::LinkState::Partial: return QStringLiteral("部分绑定");
+    case Scl::LinkState::Resolved: return UiText("已解析");
+    case Scl::LinkState::Missing: return UiText("找不到目标");
+    case Scl::LinkState::Ambiguous: return UiText("有歧义");
+    case Scl::LinkState::Unbound: return UiText("未绑定");
+    case Scl::LinkState::External: return UiText("文件外");
+    case Scl::LinkState::Unsupported: return UiText("未覆盖");
+    case Scl::LinkState::Blocked: return UiText("前置条件失败");
+    case Scl::LinkState::Partial: return UiText("部分绑定");
     }
     return {};
 }
@@ -139,20 +141,20 @@ QString RelationshipName(const SclSnapshot& snapshot, const Scl::Reference& ref,
     switch (ref.kind)
     {
     case Scl::LinkKind::ControlDataSet:
-        if (!incoming) return QStringLiteral("使用的数据集");
-        if (node.name == "ReportControl") return QStringLiteral("被报告使用");
-        if (node.name == "SampledValueControl") return QStringLiteral("被 SV 使用");
+        if (!incoming) return UiText("使用的数据集");
+        if (node.name == "ReportControl") return UiText("被报告使用");
+        if (node.name == "SampledValueControl") return UiText("被 SV 使用");
         if (node.name == "GSEControl")
-            return Attribute(snapshot, ref.source, "type") == "GSSE" ? QStringLiteral("被 GSSE 使用")
-                : QStringLiteral("被 GOOSE 使用");
-        return QStringLiteral("被控制块使用");
+            return Attribute(snapshot, ref.source, "type") == "GSSE" ? UiText("被 GSSE 使用")
+                : UiText("被 GOOSE 使用");
+        return UiText("被控制块使用");
     case Scl::LinkKind::Fcda:
-        return incoming ? QStringLiteral("引用同一模板定义的 FCDA") : QStringLiteral("成员引用目标");
+        return incoming ? UiText("引用同一模板定义的 FCDA") : UiText("成员引用目标");
     case Scl::LinkKind::LogicalNodeType:
     case Scl::LinkKind::MemberType:
-        return incoming ? QStringLiteral("类型模板复用") : QStringLiteral("引用的类型模板");
+        return incoming ? UiText("类型模板复用") : UiText("引用的类型模板");
     default:
-        return incoming ? QStringLiteral("使用方") : QStringLiteral("引用");
+        return incoming ? UiText("使用方") : UiText("引用");
     }
 }
 
@@ -160,9 +162,9 @@ QString Severity(Scl::Severity severity)
 {
     switch (severity)
     {
-    case Scl::Severity::Error: return QStringLiteral("错误");
-    case Scl::Severity::Warning: return QStringLiteral("警告");
-    case Scl::Severity::Info: return QStringLiteral("提示");
+    case Scl::Severity::Error: return UiText("错误");
+    case Scl::Severity::Warning: return UiText("警告");
+    case Scl::Severity::Info: return UiText("提示");
     }
     return {};
 }
@@ -173,22 +175,22 @@ QStringList Headers(Table table)
 {
     switch (table)
     {
-    case Table::Reports: return {QStringLiteral("报告"), QStringLiteral("所属位置"), QStringLiteral("原始 rptID"),
-        QStringLiteral("datSet"), QStringLiteral("BRCB / URCB"), QStringLiteral("定义引用"), QStringLiteral("描述")};
-    case Table::Objects: return {QStringLiteral("对象"), QStringLiteral("所属位置"), QStringLiteral("描述"),
+    case Table::Reports: return {UiText("报告"), UiText("所属位置"), UiText("原始 rptID"),
+        QStringLiteral("datSet"), QStringLiteral("BRCB / URCB"), UiText("定义引用"), UiText("描述")};
+    case Table::Objects: return {UiText("对象"), UiText("所属位置"), UiText("描述"),
         QStringLiteral("lnType / type"), QStringLiteral("bType"), QStringLiteral("FC"), QStringLiteral("count / ix"),
-        QStringLiteral("所属对象 CDC"), QStringLiteral("DOType"), QStringLiteral("DO / SDO 路径"),
-        QStringLiteral("DA / BDA 路径"), QStringLiteral("结构 / 解析状态")};
-    case Table::Communication: return {QStringLiteral("通信对象"), QStringLiteral("所属位置"), QStringLiteral("IED / AP"),
-        QStringLiteral("控制块 / 来源"), QStringLiteral("地址参数"), QStringLiteral("描述")};
-    case Table::Templates: return {QStringLiteral("模板"), QStringLiteral("LN 类 / CDC"), QStringLiteral("使用方"), QStringLiteral("描述"), QStringLiteral("绑定状态")};
-    case Table::Findings: return {QStringLiteral("级别"), QStringLiteral("规则"), QStringLiteral("行"), QStringLiteral("对象"), QStringLiteral("发现"), QStringLiteral("建议"), QStringLiteral("对象描述")};
-    case Table::Members: return {QStringLiteral("序号"), QStringLiteral("FCDA 声明"), QStringLiteral("FC"), QStringLiteral("状态"), QStringLiteral("对象引用"),
-        QStringLiteral("成员描述"), QStringLiteral("解析目标描述"), QStringLiteral("MMS Item"), QStringLiteral("实例描述（dU）"),
-        QStringLiteral("原始 doName"), QStringLiteral("原始 daName"), QStringLiteral("所属对象 CDC"),
-        QStringLiteral("DOType"), QStringLiteral("成员层级 / 覆盖")};
-    case Table::Links: return {QStringLiteral("方向"), QStringLiteral("声明"), QStringLiteral("状态"), QStringLiteral("相关对象"), QStringLiteral("说明"), QStringLiteral("相关对象描述")};
-    case Table::Candidates: return {QStringLiteral("候选目标"), QStringLiteral("所属位置"), QStringLiteral("行"), QStringLiteral("描述")};
+        UiText("所属对象 CDC"), QStringLiteral("DOType"), UiText("DO / SDO 路径"),
+        UiText("DA / BDA 路径"), UiText("结构 / 解析状态")};
+    case Table::Communication: return {UiText("通信对象"), UiText("所属位置"), QStringLiteral("IED / AP"),
+        UiText("控制块 / 来源"), UiText("地址参数"), UiText("描述")};
+    case Table::Templates: return {UiText("模板"), UiText("LN 类 / CDC"), UiText("使用方"), UiText("描述"), UiText("绑定状态")};
+    case Table::Findings: return {UiText("级别"), UiText("规则"), UiText("行"), UiText("对象"), UiText("发现"), UiText("建议"), UiText("对象描述")};
+    case Table::Members: return {UiText("序号"), UiText("FCDA 声明"), QStringLiteral("FC"), UiText("状态"), UiText("对象引用"),
+        UiText("成员描述"), UiText("解析目标描述"), QStringLiteral("MMS Item"), UiText("实例描述（dU）"),
+        UiText("原始 doName"), UiText("原始 daName"), UiText("所属对象 CDC"),
+        QStringLiteral("DOType"), UiText("成员层级 / 覆盖")};
+    case Table::Links: return {UiText("方向"), UiText("声明"), UiText("状态"), UiText("相关对象"), UiText("说明"), UiText("相关对象描述")};
+    case Table::Candidates: return {UiText("候选目标"), UiText("所属位置"), UiText("行"), UiText("描述")};
     }
     return {};
 }
@@ -378,7 +380,7 @@ public:
 
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override
     {
-        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? m_headers.value(section) : QVariant{};
+        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? UiHuman(m_headers.value(section)) : QVariant{};
     }
 
     QList<NodeId> Targets(int row) const
@@ -439,10 +441,10 @@ public:
         const auto value = m_displayCells.value(index.column());
         if ((m_table == Table::Members || m_table == Table::Objects || m_table == Table::Templates)
             && role == Qt::DisplayRole && value.size() > SclTableInteraction::PreviewLimit)
-            return value.left(SclTableInteraction::PreviewLimit) + QStringLiteral("…（查看完整值）");
+            return value.left(SclTableInteraction::PreviewLimit) + UiText("…（查看完整值）");
         if (role == Qt::ToolTipRole && !value.isEmpty())
             return QStringLiteral("<qt>%1</qt>").arg(value.toHtmlEscaped().replace('\n', QStringLiteral("<br>")));
-        return value;
+        return role==Qt::DisplayRole?UiDisplayCell(m_headers.value(index.column()),value):value;
     }
 
     void Filter(std::optional<std::vector<int>> rows)
@@ -533,7 +535,7 @@ private:
         {
             const auto link = m_links[row];
             const auto& ref = analysis.references[link.index];
-            auto target = id == NoNode ? QString::number(ref.candidates.size()) + QStringLiteral(" 个候选") : Title(snapshot, id);
+            auto target = id == NoNode ? QString::number(ref.candidates.size()) + UiText(" 个候选") : Title(snapshot, id);
             if (ref.candidates.isEmpty() && !link.incoming)
                 target = QStringLiteral("—");
             if (id != NoNode)
@@ -541,10 +543,10 @@ private:
                 const auto owner = snapshot.browse.iedOwners[id];
                 const auto sourceOwner = snapshot.browse.iedOwners[m_context];
                 if (owner != NoNode)
-                    target = (sourceOwner != NoNode && owner != sourceOwner ? QStringLiteral("跨 IED · ") : QString())
+                    target = (sourceOwner != NoNode && owner != sourceOwner ? UiText("跨 IED · ") : QString())
                         + Attribute(snapshot, owner, "name") + QStringLiteral(" · ") + target;
             }
-            return {link.incoming ? QStringLiteral("使用方") : QStringLiteral("引用"), ref.declared,
+            return {link.incoming ? UiText("使用方") : UiText("引用"), ref.declared,
                     LinkState(ref.state), target, ref.detail,
                     link.incoming || ref.state == Scl::LinkState::Resolved ? description(id) : QString()};
         }
@@ -563,7 +565,7 @@ private:
             const auto& report = analysis.reports[row];
             const auto flag = attr("buffered");
             const auto mode = flag == "true" || flag == "1" ? QStringLiteral("BRCB")
-                : flag.isNull() || flag == "false" || flag == "0" ? QStringLiteral("URCB") : QStringLiteral("未识别");
+                : flag.isNull() || flag == "false" || flag == "0" ? QStringLiteral("URCB") : UiText("未识别");
             return {Title(snapshot, id), Path(snapshot, id, true), report.rptId, report.declaredDataSet,
                     mode, report.definitionReference, description(id)};
         }
@@ -575,7 +577,7 @@ private:
             const auto fc = meta.fcDeclaration == NoNode ? attr("fc") : Attribute(snapshot,meta.fcDeclaration,"fc");
             return {Title(snapshot, id), Path(snapshot, id, true), attr("desc"), attr("lnType") + attr("type"),
                     basic, fc, attr("count") + attr("ix"), cdc, type, meta.objectPath, meta.attributePath,
-                    (snapshot.browse.iedOwners[id] == NoNode ? QStringLiteral("模板结构 · 未绑定实例 · ") : QString()) + LinkState(meta.state)};
+                    (snapshot.browse.iedOwners[id] == NoNode ? UiText("模板结构 · 未绑定实例 · ") : QString()) + LinkState(meta.state)};
         }
         case Table::Communication:
         {
@@ -601,7 +603,7 @@ private:
                     description(id)};
         }
         case Table::Templates:
-            return {Title(snapshot, id), attr("lnClass") + attr("cdc"), QString::number(analysis.incoming.count(id)), description(id), QStringLiteral("模板结构 · 未绑定 LN；不生成实例地址")};
+            return {Title(snapshot, id), attr("lnClass") + attr("cdc"), QString::number(analysis.incoming.count(id)), description(id), UiText("模板结构 · 未绑定 LN；不生成实例地址")};
         case Table::Members: {
             const auto found = analysis.outgoing.constFind(id);
             if (found == analysis.outgoing.cend())
@@ -613,7 +615,7 @@ private:
             return {QString::number(ref.memberOrdinal), ref.declared, attr("fc"), LinkState(ref.state), ref.objectReference,
                     description(id), targetDescription, ref.mmsItem,
                     ref.instanceDescription == NoNode ? QString() : analysis.document->nodes[ref.instanceDescription].text,
-                    attr("doName"), attr("daName").isNull() ? QStringLiteral("未声明") : attr("daName").isEmpty() ? QStringLiteral("已声明空值") : attr("daName"),
+                    attr("doName"), attr("daName").isNull() ? UiText("未声明") : attr("daName").isEmpty() ? UiText("已声明空值") : attr("daName"),
                     meta.cdcType == NoNode ? QString() : Attribute(snapshot,meta.cdcType,"cdc"),
                     meta.cdcType == NoNode ? QString() : Attribute(snapshot,meta.cdcType,"id"), SclMemberLevel(*analysis.document,meta.declaration)};
         }
@@ -687,20 +689,20 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_contextBar->setObjectName("SclContextBar");
     auto* navigation = new QHBoxLayout(m_contextBar);
     navigation->setContentsMargins(0,0,0,0);
-    m_back = new QPushButton(QStringLiteral("返回"), this);
+    m_back = new QPushButton(UiText("返回"), this);
     m_back->setObjectName("SclBack");
     m_back->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
     m_back->setEnabled(false);
-    m_forward = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), QStringLiteral("前进"), this);
+    m_forward = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), UiText("前进"), this);
     m_forward->setObjectName("SclForward");
     m_forward->setEnabled(false);
-    m_breadcrumb = new QLabel(QStringLiteral("打开 SCL 文件以开始分析"), this);
+    m_breadcrumb = new QLabel(UiText("打开 SCL 文件以开始分析"), this);
     m_breadcrumb->setObjectName("SclBreadcrumb");
     m_breadcrumb->setTextFormat(Qt::RichText);
     m_breadcrumb->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
     m_breadcrumb->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_pathMenu = new QToolButton(this);
-    m_pathMenu->setText(QStringLiteral("完整路径"));
+    m_pathMenu->setText(UiText("完整路径"));
     m_pathMenu->setPopupMode(QToolButton::InstantPopup);
     m_pathMenu->setMenu(new QMenu(m_pathMenu));
     m_pathMenu->setEnabled(false);
@@ -718,7 +720,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             return;
         const std::weak_ptr<const SclSnapshot> snapshot = m_snapshot;
         const auto path = Path(*m_snapshot, m_selected);
-        menu->addAction(QStringLiteral("复制完整路径"), this, [this, snapshot, path] {
+        menu->addAction(UiText("复制完整路径"), this, [this, snapshot, path] {
             if (snapshot.lock() == m_snapshot && m_snapshot)
                 QApplication::clipboard()->setText(path);
         });
@@ -737,7 +739,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             });
         }
     });
-    m_failedSource = new QPushButton(QStringLiteral("查看失败文件原文"), this);
+    m_failedSource = new QPushButton(UiText("查看失败文件原文"), this);
     m_failedSource->setObjectName("SclFailedSource");
     m_failedSource->hide();
     navigation->addWidget(m_back);
@@ -750,16 +752,16 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_advancedScope = new QWidget(this);
     auto* browseRow = new QHBoxLayout(m_advancedScope);
     browseRow->setContentsMargins(0, 0, 0, 0);
-    browseRow->addWidget(new QLabel(QStringLiteral("浏览范围"), this));
+    browseRow->addWidget(new QLabel(UiText("浏览范围"), this));
     m_browseScope = new QComboBox(this);
     m_browseScope->setObjectName("SclBrowseScope");
     m_browseScope->setMinimumContentsLength(20);
     m_browseScope->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_browseScope->addItem(QStringLiteral("整个工程"), NoNode);
+    m_browseScope->addItem(UiText("整个工程"), NoNode);
     browseRow->addWidget(m_browseScope);
-    m_allTemplates = new QCheckBox(QStringLiteral("显示全部模板"), this);
+    m_allTemplates = new QCheckBox(UiText("显示全部模板"), this);
     m_allTemplates->setObjectName("SclAllTemplates");
-    m_allTemplates->setToolTip(QStringLiteral("默认仅显示当前 IED 经唯一解析引用使用的模板；工程范围显示全部。"));
+    m_allTemplates->setToolTip(UiText("默认仅显示当前 IED 经唯一解析引用使用的模板；工程范围显示全部。"));
     browseRow->addWidget(m_allTemplates);
     browseRow->addStretch();
     outer->addWidget(m_advancedScope);
@@ -782,7 +784,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         if (m_searchMode->currentIndex() == 1)
             ScheduleSearch();
     });
-    m_clearNavigationFilter = new QPushButton(QStringLiteral("目标被当前筛选隐藏 · 清除筛选"), this);
+    m_clearNavigationFilter = new QPushButton(UiText("目标被当前筛选隐藏 · 清除筛选"), this);
     m_clearNavigationFilter->setObjectName("SclClearNavigationFilter");
     m_clearNavigationFilter->hide();
     outer->addWidget(m_clearNavigationFilter, 0, Qt::AlignLeft);
@@ -808,7 +810,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_tree->setHeaderHidden(true);
     m_tree->setUniformRowHeights(true);
     m_tree->setAlternatingRowColors(true);
-    m_tree->setAccessibleName(QStringLiteral("SCL 对象树"));
+    m_tree->setAccessibleName(UiText("SCL 对象树"));
     m_treeModel = new SclTreeModel(m_tree);
     m_tree->setModel(m_treeModel);
     m_tableModes = new QStackedWidget(this);
@@ -833,7 +835,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         if(m_centerPages->currentWidget()!=m_unitEdit || !m_snapshot || node<0 || node>=int(m_snapshot->analysis.document->nodes.size())) return;
         m_editSource=node; m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Source); RefreshSourcePreview();
     });
-    auto* checkButton = new QPushButton(QStringLiteral("离线校核"),this);
+    auto* checkButton = new QPushButton(UiText("离线校核"),this);
     checkButton->setObjectName("SclOpenOfflineCheck");
     navigation->addWidget(checkButton);
     connect(checkButton,&QPushButton::clicked,this,&SclWorkspace::OpenOfflineCheck);
@@ -863,10 +865,10 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         // Source is the existing inspector; the check page stays the current history entry.
         m_sourceDirty = true;
         Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[node].source,
-            QStringLiteral("离线校核依据（标签起始位置）"));
+            UiText("离线校核依据（标签起始位置）"));
         RememberView();
     });
-    m_taskSwitch = new QPushButton(QStringLiteral("任务视图"), this);
+    m_taskSwitch = new QPushButton(UiText("任务视图"), this);
     m_taskSwitch->setObjectName("SclTaskViewSwitch");
     navigation->addWidget(m_taskSwitch);
     connect(m_taskSwitch, &QPushButton::clicked, this, [this] {
@@ -914,16 +916,16 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     };
     // Central pages already handle their own scrolling. A second viewport can
     // clip rows the active table considers visible after a page switch.
-    m_tableDock = dock(QStringLiteral("概览与数据"), "SclTableDock", m_centerPages, ads::CDockWidget::ForceNoScrollArea);
+    m_tableDock = dock(UiText("概览与数据"), "SclTableDock", m_centerPages, ads::CDockWidget::ForceNoScrollArea);
     m_tableDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     auto* tableArea = m_docks->addDockWidget(ads::CenterDockWidgetArea, m_tableDock);
-    m_inspectorDock = dock(QStringLiteral("检查器"), "SclInspectorDock", inspectorPane);
+    m_inspectorDock = dock(UiText("检查器"), "SclInspectorDock", inspectorPane);
     m_docks->addDockWidget(ads::RightDockWidgetArea, m_inspectorDock, tableArea);
     auto* navigationPane = new QWidget(this);
     auto* navigationLayout = new QVBoxLayout(navigationPane);
     navigationLayout->setContentsMargins(0, 0, 0, 0);
     CreateNavigation(navigationPane, navigationLayout);
-    m_treeDock = dock(QStringLiteral("工程导航"), "SclTreeDock", navigationPane);
+    m_treeDock = dock(UiText("工程导航"), "SclTreeDock", navigationPane);
     m_treeDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
     m_docks->addDockWidget(ads::LeftDockWidgetArea, m_treeDock);
     ResponsiveDockController::DefaultColumns(m_treeDock,m_tableDock,m_inspectorDock);
@@ -932,10 +934,10 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     details->setObjectName("SclToggleDetails");
     details->setCheckable(true);
     details->setChecked(true);
-    details->setText(QStringLiteral("详情"));
+    details->setText(UiText("详情"));
     details->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     details->setIcon(style()->standardIcon(QStyle::SP_ArrowDown));
-    details->setToolTip(QStringLiteral("显示或收起详情"));
+    details->setToolTip(UiText("显示或收起详情"));
     navigation->addWidget(details);
     connect(details, &QToolButton::toggled, m_inspector, [this, details](bool visible) {
         m_inspectorDock->toggleView(visible);
@@ -943,14 +945,14 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         RefreshSourcePreview();
     });
     connect(m_inspectorDock, &ads::CDockWidget::viewToggled, details, &QToolButton::setChecked);
-    auto* resetLayout = new QPushButton(QStringLiteral("重置工作台布局"), this);
+    auto* resetLayout = new QPushButton(UiText("重置工作台布局"), this);
     resetLayout->setObjectName("SclResetLayout");
     navigation->addWidget(resetLayout);
     connect(resetLayout, &QPushButton::clicked, this, &SclWorkspace::ResetWorkspaceLayout);
 
     auto* overview = new QWidget(m_tables);
     auto* overviewLayout = new QVBoxLayout(overview);
-    m_summary = new QLabel(QStringLiteral("尚无可浏览的文档"), overview);
+    m_summary = new QLabel(UiText("尚无可浏览的文档"), overview);
     m_summary->setObjectName("SclOverview");
     m_summary->setTextFormat(Qt::PlainText);
     m_summary->setWordWrap(true);
@@ -972,7 +974,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     overviewLayout->addWidget(m_overviewCounts);
     m_overviewCounts->hide();
     m_overviewQuery = new SclHierarchyQuerySession(this);
-    m_overviewUsers = new QPushButton(QStringLiteral("查看数据集使用方"), m_scopeActions);
+    m_overviewUsers = new QPushButton(UiText("查看数据集使用方"), m_scopeActions);
     m_overviewUsers->setObjectName("SclOverviewUsers");
     scopeLayout->addWidget(m_overviewUsers, 0, Qt::AlignLeft);
     connect(m_overviewUsers, &QPushButton::clicked, this, [this] { m_dataSets->OpenUsers(m_dataSet); });
@@ -989,11 +991,11 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         }
     });
     m_overviewTopology = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon),
-        QStringLiteral("打开局部引用拓扑"), m_scopeActions);
+        UiText("打开局部引用拓扑"), m_scopeActions);
     m_overviewTopology->setObjectName("SclOverviewTopology");
     scopeLayout->addWidget(m_overviewTopology, 0, Qt::AlignLeft);
     connect(m_overviewTopology, &QPushButton::clicked, this, [this] { OpenTopology(m_selected); });
-    m_overviewStructure = new QPushButton(QStringLiteral("在结构树查看逻辑设备与逻辑节点"), m_scopeActions);
+    m_overviewStructure = new QPushButton(UiText("在结构树查看逻辑设备与逻辑节点"), m_scopeActions);
     scopeLayout->addWidget(m_overviewStructure, 0, Qt::AlignLeft);
     connect(m_overviewStructure, &QPushButton::clicked, this, [this] {
         m_treeDock->toggleView(true);
@@ -1013,7 +1015,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     overviewScroll->setFrameShape(QFrame::NoFrame);
     overviewScroll->setWidgetResizable(true);
     overviewScroll->setWidget(overview);
-    m_tables->addTab(overviewScroll, QStringLiteral("概览"));
+    m_tables->addTab(overviewScroll, UiText("概览"));
 
     m_memberContext = new QWidget(tablePane);
     auto* memberHeading = new QHBoxLayout(m_memberContext);
@@ -1024,10 +1026,10 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_memberPath->setWordWrap(true);
     m_memberPath->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     memberHeading->addWidget(m_memberPath, 1);
-    auto* returnToDataSet = new QPushButton(QStringLiteral("返回数据集"), m_memberContext);
+    auto* returnToDataSet = new QPushButton(UiText("返回数据集"), m_memberContext);
     returnToDataSet->setObjectName("SclMembersReturn");
     memberHeading->addWidget(returnToDataSet);
-    auto* memberSource = new QPushButton(QStringLiteral("查看原文"), m_memberContext);
+    auto* memberSource = new QPushButton(UiText("查看原文"), m_memberContext);
     memberSource->setObjectName("SclMembersSource");
     memberHeading->addWidget(memberSource);
     tableLayout->insertWidget(0, m_memberContext);
@@ -1097,9 +1099,9 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         });
         return view;
     };
-    m_routeTables.push_back(addTable(Table::Reports, QStringLiteral("报告"), "SclReports"));
+    m_routeTables.push_back(addTable(Table::Reports, UiText("报告"), "SclReports"));
     m_dataSets = new SclDataSetView(m_tables);
-    m_tables->addTab(m_dataSets, QStringLiteral("数据集"));
+    m_tables->addTab(m_dataSets, UiText("数据集"));
     connect(m_dataSets, &SclDataSetView::Selected, this, [this](NodeId id) {
         if (!m_restoring)
             Select(id, false, -1, false, true);
@@ -1110,9 +1112,9 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     });
     connect(m_dataSets, &SclDataSetView::OpenMembers, this, &SclWorkspace::OpenMemberPage);
     connect(m_dataSets, &SclDataSetView::OpenTarget, this,
-        [this](NodeId node) { FollowRelationship(node, QStringLiteral("成员引用目标")); });
+        [this](NodeId node) { FollowRelationship(node, UiText("成员引用目标")); });
     connect(m_dataSets, &SclDataSetView::OpenUser, this,
-        [this](NodeId node) { FollowRelationship(node, QStringLiteral("数据集使用方")); });
+        [this](NodeId node) { FollowRelationship(node, UiText("数据集使用方")); });
     connect(m_dataSets, &SclDataSetView::OpenTopology, this, &SclWorkspace::OpenTopology);
     auto* dataSetText = m_dataSets->Tree()->findChild<SclTableInteraction*>();
     const auto addMmsAction = [this](SclTableInteraction* interaction) {
@@ -1129,18 +1131,18 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             return;
         const bool outside = !m_snapshot->browse.InScope(m_dataSet, m_ied);
         m_clearNavigationFilter->setProperty("OutsideIed", outside);
-        m_clearNavigationFilter->setText(outside ? QStringLiteral("目标不在当前 IED 范围 · 查看整个工程")
-            : QStringLiteral("目标被当前筛选隐藏 · 清除筛选"));
+        m_clearNavigationFilter->setText(outside ? UiText("目标不在当前 IED 范围 · 查看整个工程")
+            : UiText("目标被当前筛选隐藏 · 清除筛选"));
         m_clearNavigationFilter->setVisible(hidden);
     });
-    m_members = addTable(Table::Members, QStringLiteral("成员"), "SclMembers");
+    m_members = addTable(Table::Members, UiText("成员"), "SclMembers");
     auto* memberText = new SclTableInteraction(m_members);
     memberText->SetEnabled(true);
     addMmsAction(memberText);
     connect(memberText, &SclTableInteraction::OpenSource, memberSource, &QPushButton::click);
-    m_routeTables.push_back(addTable(Table::Objects, QStringLiteral("对象"), "SclObjects"));
-    m_routeTables.push_back(addTable(Table::Communication, QStringLiteral("通信"), "SclCommunication"));
-    m_routeTables.push_back(addTable(Table::Templates, QStringLiteral("模板"), "SclTemplates"));
+    m_routeTables.push_back(addTable(Table::Objects, UiText("对象"), "SclObjects"));
+    m_routeTables.push_back(addTable(Table::Communication, UiText("通信"), "SclCommunication"));
+    m_routeTables.push_back(addTable(Table::Templates, UiText("模板"), "SclTemplates"));
     for (auto* view : m_routeTables)
     {
         auto* button = new QPushButton(m_scopeActions);
@@ -1148,7 +1150,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_scopeButtons.push_back(button);
         connect(button, &QPushButton::clicked, this, [this, view] { OpenAdvancedPage(view); });
     }
-    m_findings = addTable(Table::Findings, QStringLiteral("问题"), "SclFindings");
+    m_findings = addTable(Table::Findings, UiText("问题"), "SclFindings");
     AddNodeReferenceMenu(new SclTableInteraction(m_findings));
     connect(m_findings, &QTableView::activated, this, [this](const QModelIndex& index) {
         if (index.isValid())
@@ -1162,11 +1164,11 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             empty->hide();
             return;
         }
-        const auto message = !m_snapshot ? QStringLiteral("打开 SCL 文件后查看数据。")
-            : table == m_results ? QStringLiteral("此处显示匹配结果，请查看搜索状态。")
-            : table == m_members && m_dataSet == NoNode ? QStringLiteral("请先选择数据集以查看其成员。")
-            : m_ied != NoNode ? QStringLiteral("当前 IED 无可显示的行，或被筛选隐藏。工程级内容请切回「整个工程」。")
-            : QStringLiteral("此视图没有可显示的行，请检查当前对象或筛选条件。");
+        const auto message = !m_snapshot ? UiText("打开 SCL 文件后查看数据。")
+            : table == m_results ? UiText("此处显示匹配结果，请查看搜索状态。")
+            : table == m_members && m_dataSet == NoNode ? UiText("请先选择数据集以查看其成员。")
+            : m_ied != NoNode ? UiText("当前 IED 无可显示的行，或被筛选隐藏。工程级内容请切回「整个工程」。")
+            : UiText("此视图没有可显示的行，请检查当前对象或筛选条件。");
         if (empty->text() != message)
             empty->setText(message);
         empty->show();
@@ -1238,13 +1240,13 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         bool ok = false;
         const auto node = link.toInt(&ok);
         if (ok)
-            FollowRelationship(node, QStringLiteral("引用路径依据"));
+            FollowRelationship(node, UiText("引用路径依据"));
     });
     relationsLayout->addWidget(m_referencePath);
     auto* referenceActions = new QHBoxLayout;
-    m_copyDeclared = new QPushButton(QStringLiteral("复制声明"), relations);
+    m_copyDeclared = new QPushButton(UiText("复制声明"), relations);
     m_copyDeclared->setObjectName("SclCopyDeclared");
-    m_copyDerived = new QPushButton(QStringLiteral("复制推导引用"), relations);
+    m_copyDerived = new QPushButton(UiText("复制推导引用"), relations);
     m_copyDerived->setObjectName("SclCopyDerived");
     for (auto* button : {m_copyDeclared, m_copyDerived})
     {
@@ -1257,9 +1259,9 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     auto* legend = new QToolButton(relations);
     legend->setObjectName("SclRelationshipHelp");
     legend->setIcon(style()->standardIcon(QStyle::SP_DialogHelpButton));
-    legend->setText(QStringLiteral("关系说明"));
+    legend->setText(UiText("关系说明"));
     legend->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    legend->setToolTip(QStringLiteral("查看包含、引用、候选和查阅来源（Ctrl+Shift+R）"));
+    legend->setToolTip(UiText("查看包含、引用、候选和查阅来源（Ctrl+Shift+R）"));
     referenceActions->addWidget(legend);
     connect(legend, &QToolButton::clicked, this, &SclWorkspace::ShowRelationshipHelp);
     auto* helpKey = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R), this);
@@ -1269,10 +1271,10 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     relationsLayout->addLayout(referenceActions);
     auto* ownership = new QHBoxLayout;
     m_relationshipParent = new QPushButton(style()->standardIcon(QStyle::SP_DirIcon),
-        QStringLiteral("所属数据集"), relations);
+        UiText("所属数据集"), relations);
     m_relationshipParent->setObjectName("SclRelationshipOwner");
     m_relationshipUsers = new QPushButton(style()->standardIcon(QStyle::SP_ArrowBack),
-        QStringLiteral("数据集使用方"), relations);
+        UiText("数据集使用方"), relations);
     m_relationshipUsers->setObjectName("SclRelationshipUsers");
     ownership->addWidget(m_relationshipParent);
     ownership->addWidget(m_relationshipUsers);
@@ -1281,13 +1283,13 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_relationshipParent->hide();
     m_relationshipUsers->hide();
     connect(m_relationshipParent, &QPushButton::clicked, this, [this] {
-        FollowRelationship(m_dataSet, QStringLiteral("所属数据集"));
+        FollowRelationship(m_dataSet, UiText("所属数据集"));
     });
     connect(m_relationshipUsers, &QPushButton::clicked, this, [this] { m_dataSets->OpenUsers(m_dataSet); });
     CreateTopologyControls(relationsLayout);
     for (auto* table : m_routeTables)
         AddTopologyAction(table);
-    auto* memberTopology = new QAction(QStringLiteral("打开引用拓扑"), m_members);
+    auto* memberTopology = new QAction(UiText("打开引用拓扑"), m_members);
     m_members->addAction(memberTopology);
     connect(memberTopology, &QAction::triggered, this, [this] {
         if (const auto row = m_members->currentIndex(); row.isValid())
@@ -1312,7 +1314,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_candidates = createTable(Table::Candidates, relations, "SclCandidates");
     AddNodeReferenceMenu(new SclTableInteraction(m_candidates), true);
     relationsLayout->addWidget(m_links, 3);
-    m_linksLimit = new QLabel(QStringLiteral("已显示 512 条关系 · 更多结果受限。"), relations);
+    m_linksLimit = new QLabel(UiText("已显示 512 条关系 · 更多结果受限。"), relations);
     m_linksLimit->hide();
     relationsLayout->addWidget(m_linksLimit);
     m_candidatesLimit = new QLabel(relations);
@@ -1343,7 +1345,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_structureTitle->setTextFormat(Qt::PlainText);
     m_structureTitle->setWordWrap(true);
     m_structureTitle->hide();
-    auto* returnSignal = new QPushButton(QStringLiteral("返回所选信号"), sourcePage);
+    auto* returnSignal = new QPushButton(UiText("返回所选信号"), sourcePage);
     returnSignal->hide();
     sourceLayout->addWidget(m_structureTitle);
     sourceLayout->addWidget(returnSignal);
@@ -1361,9 +1363,9 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     m_signalTitle->setTextFormat(Qt::PlainText);
     m_signalTitle->setWordWrap(true);
     m_signalTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_locateSignal = new QPushButton(QStringLiteral("定位选中行"), m_signalInspector);
+    m_locateSignal = new QPushButton(UiText("定位选中行"), m_signalInspector);
     m_locateSignal->setObjectName("SclLocateSignal");
-    auto* copySignal = new QPushButton(QStringLiteral("复制引用"), m_signalInspector);
+    auto* copySignal = new QPushButton(UiText("复制引用"), m_signalInspector);
     signalActions->addWidget(m_signalTitle, 1);
     signalActions->addWidget(m_locateSignal);
     signalActions->addWidget(copySignal);
@@ -1449,12 +1451,12 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
             return m_snapshot == snapshot && m_taskBrowser->Units() == units && m_taskBrowser->IsSignalPage()
                 && m_tableModes->currentIndex() == 1;
         });
-        m_signalTitle->setText(path.isEmpty() ? QStringLiteral("请选择一个信号") : QStringLiteral("所选信号 · ") + path);
+        m_signalTitle->setText(path.isEmpty() ? UiText("请选择一个信号") : UiText("所选信号 · ") + path);
         m_locateSignal->setEnabled(!path.isEmpty());
         copySignal->setEnabled(!path.isEmpty());
         returnSignal->setVisible(!path.isEmpty() && m_tableModes->currentIndex() == 1);
-        signalDetail->setHtml(html);
-        m_signalBasis->setHtml(html);
+        UiSetHtml(signalDetail,html);
+        UiSetHtml(m_signalBasis,html);
         RefreshInspectorContext();
         RefreshSourcePreview();
     });
@@ -1516,8 +1518,8 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_candidates->setVisible(!targets.isEmpty());
         m_candidatesLimit->setVisible(!targets.isEmpty());
         if (!targets.isEmpty())
-            m_candidatesLimit->setText(count > targets.size() ? QStringLiteral("候选依据 · 显示前 %1 / %2 项")
-                .arg(targets.size()).arg(count) : QStringLiteral("候选依据 · %1 项").arg(count));
+            m_candidatesLimit->setText(count > targets.size() ? UiText("候选依据 · 显示前 %1 / %2 项")
+                .arg(targets.size()).arg(count) : UiText("候选依据 · %1 项").arg(count));
         static_cast<SclTableModel*>(m_candidates->model())->Reset(m_snapshot, NoNode, std::move(targets));
         UpdateReferencePath(index);
         RememberView();
@@ -1538,12 +1540,14 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
     });
     connect(m_candidates, &QTableView::activated, this, [this](const QModelIndex& index) {
         if (index.isValid())
-            FollowRelationship(index.data(Qt::UserRole).toInt(), QStringLiteral("候选依据"));
+            FollowRelationship(index.data(Qt::UserRole).toInt(), UiText("候选依据"));
     });
     connect(m_back, &QPushButton::clicked, this, [this] { Navigate(-1); });
     connect(m_forward, &QPushButton::clicked, this, [this] { Navigate(1); });
     auto* backShortcut = new QShortcut(QKeySequence(Qt::ALT | Qt::Key_Left), this);
+    backShortcut->setObjectName("SclBackShortcut");
     auto* forwardShortcut = new QShortcut(QKeySequence(Qt::ALT | Qt::Key_Right), this);
+    forwardShortcut->setObjectName("SclForwardShortcut");
     backShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     forwardShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(backShortcut, &QShortcut::activated, m_back, &QPushButton::click);
@@ -1566,9 +1570,9 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         const auto result = m_overviewQuery->result();
         if (result->request.dataSet != m_dataSet || m_tables->currentIndex() != 0)
             return;
-        m_overviewCounts->setText(QStringLiteral("成员声明 %1 · 已解析 %2 · 歧义 %3 · 未解析 %4%5")
+        m_overviewCounts->setText(UiText("成员声明 %1 · 已解析 %2 · 歧义 %3 · 未解析 %4%5")
             .arg(result->scopeTotal).arg(result->resolved).arg(result->ambiguous).arg(result->unresolved)
-            .arg(result->limited ? QStringLiteral("（状态计数为已发现下界）") : QString{}));
+            .arg(result->limited ? UiText("（状态计数为已发现下界）") : QString{}));
     });
     connect(m_inspector, &QTabWidget::currentChanged, this, [this] {
         RefreshInspectorContext();
@@ -1625,6 +1629,7 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_inspector->SetPage(InspectorPage::Source);
         RefreshSourcePreview();
     });
+    setProperty("UiReady",true);
 }
 
 SclWorkspace::~SclWorkspace()
@@ -1709,8 +1714,8 @@ void SclWorkspace::RestoreWorkspaceLayout()
         || !m_tableDock->dockAreaWidget() || m_treeDock->isClosed() || m_tableDock->isClosed())
     {
         if(m_docks->property("LayoutFallback").toString().isEmpty()) {
-            UiLayoutStore::Backup("SclWorkspace",QStringLiteral("必要面板缺失"));
-            m_docks->setProperty("LayoutFallback",QStringLiteral("必要面板缺失"));
+            UiLayoutStore::Backup("SclWorkspace",UiText("必要面板缺失"));
+            m_docks->setProperty("LayoutFallback",UiText("必要面板缺失"));
         }
         ResetWorkspaceLayout();
     }
@@ -1777,7 +1782,7 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
     {
         const QSignalBlocker guard(m_browseScope);
         m_browseScope->clear();
-        m_browseScope->addItem(QStringLiteral("整个工程"), NoNode);
+        m_browseScope->addItem(UiText("整个工程"), NoNode);
         if (m_snapshot)
             for (auto ied : m_snapshot->browse.ieds)
                 m_browseScope->addItem(Attribute(*m_snapshot, ied, "name"), ied);
@@ -1799,9 +1804,9 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
         m_summary->show();
         m_scope->hide();
         m_scopeActions->hide();
-        m_summary->setText(QStringLiteral("尚无可浏览的文档"));
+        m_summary->setText(UiText("尚无可浏览的文档"));
         m_summary->setToolTip({});
-        m_breadcrumb->setText(QStringLiteral("打开 SCL 文件以开始分析"));
+        m_breadcrumb->setText(UiText("打开 SCL 文件以开始分析"));
         m_breadcrumb->setToolTip({});
         m_pathMenu->setEnabled(false);
         m_properties->clear();
@@ -1822,19 +1827,29 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
         case Scl::Severity::Info: ++info; break;
         }
     }
+    m_summary->setProperty("UiErrorCount",errors);m_summary->setProperty("UiWarningCount",warnings);m_summary->setProperty("UiInfoCount",info);
+    RefreshDocumentSummary();
+    m_tree->expand(m_treeModel->ForNode(0));
+    Select(0);
+    return true;
+}
+
+void SclWorkspace::RefreshDocumentSummary(){
+    if(!m_snapshot)return;const auto& analysis=m_snapshot->analysis;const auto& counts=analysis.document->standardCounts;
+    const int errors=m_summary->property("UiErrorCount").toInt(),warnings=m_summary->property("UiWarningCount").toInt(),info=m_summary->property("UiInfoCount").toInt();
     QStringList coverage;
     for (const auto& rule : analysis.coverage)
     {
         QString state;
         switch (rule.state)
         {
-        case Scl::Coverage::Executed: state = QStringLiteral("已执行"); break;
-        case Scl::Coverage::NotApplicable: state = QStringLiteral("不适用"); break;
-        case Scl::Coverage::Blocked: state = QStringLiteral("前置失败"); break;
-        case Scl::Coverage::NotImplemented: state = QStringLiteral("未执行"); break;
+        case Scl::Coverage::Executed: state = UiText("已执行"); break;
+        case Scl::Coverage::NotApplicable: state = UiText("不适用"); break;
+        case Scl::Coverage::Blocked: state = UiText("前置失败"); break;
+        case Scl::Coverage::NotImplemented: state = UiText("未执行"); break;
         }
         if (rule.limited > 0)
-            state += QStringLiteral("（%1 项受限）").arg(rule.limited);
+            state += UiText("（%1 项受限）").arg(rule.limited);
         coverage << rule.id + QStringLiteral(" ") + state;
     }
     QStringList version;
@@ -1843,7 +1858,7 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
         const auto value = Attribute(*m_snapshot, 0, key);
         version << (value.isEmpty() ? QStringLiteral("—") : value);
     }
-    m_summary->setText(QStringLiteral("%1\n\n%2 MiB · %3 个元素\nIED %4 · LD %5 · LN / LN0 %6\n"
+    m_summary->setText(UiText("%1\n\n%2 MiB · %3 个元素\nIED %4 · LD %5 · LN / LN0 %6\n"
         "数据集 %7 · 报告定义 %8 · GOOSE %9 · SV %10\n版本线索 %11\n\n"
         "XML 读取：成功\n内部一致性：错误 %12 · 警告 %13 · 提示 %14\n完整 XSD：未执行\n\n规则集 %15\n%16")
         .arg(QFileInfo(m_snapshot->path).fileName())
@@ -1854,9 +1869,10 @@ bool SclWorkspace::UpdateSession(Snapshot snapshot, const Scl::Result& failure)
         .arg(version.join(QStringLiteral(" / "))).arg(errors).arg(warnings).arg(info)
         .arg(analysis.ruleSetVersion, coverage.join(QStringLiteral(" · "))));
     m_summary->setToolTip(m_snapshot->path.toHtmlEscaped());
-    m_tree->expand(m_treeModel->ForNode(0));
-    Select(0);
-    return true;
+}
+void SclWorkspace::changeEvent(QEvent* event){
+    QWidget::changeEvent(event);if(event->type()!=QEvent::LanguageChange||m_closing||!property("UiReady").toBool())return;
+    RefreshDocumentSummary();UpdateNavigationContext();if(m_snapshot&&m_selected!=Scl::NoNode)UpdateOverview();
 }
 
 void SclWorkspace::Select(NodeId id, bool route, int finding, bool openSource, bool keepScope,
@@ -1961,13 +1977,12 @@ void SclWorkspace::FollowRelationship(NodeId target, const QString& action)
 
 void SclWorkspace::ShowRelationshipHelp()
 {
-    auto* help = new QMessageBox(QMessageBox::Information, QStringLiteral("SCL 关系说明"), {},
+    auto* help = new QMessageBox(QMessageBox::Information, UiText("SCL 关系说明"), {},
         QMessageBox::Ok, this);
     help->setObjectName("SclRelationshipGuide");
     help->setAttribute(Qt::WA_DeleteOnClose);
     help->setTextFormat(Qt::PlainText);
-    help->setText(QStringLiteral(
-        "包含 · 文件中数据集按声明顺序包含 FCDA 成员。每条成员都是一次出现，同一信号可重复出现。\n\n"
+    help->setText(UiText("包含 · 文件中数据集按声明顺序包含 FCDA 成员。每条成员都是一次出现，同一信号可重复出现。\n\n"
         "引用 · 报告、GOOSE 和 SV 控制块可使用数据集。成员的 DO/DA、FC 和 ix 共同限定引用范围。"
         "模板定义可被不同逻辑节点及对象复用。\n\n"
         "候选 · 存在多个可能的目标或证据不足时，可分别查看候选依据。\n\n"
@@ -1987,12 +2002,12 @@ void SclWorkspace::UpdateRelationshipSummary()
     if (inDataSet)
     {
         if (m_selected == m_dataSet)
-            lines << QStringLiteral("包含 · %1 条 FCDA 声明").arg(m_snapshot->browse.dataSetMembers.value(m_dataSet).count);
+            lines << UiText("包含 · %1 条 FCDA 声明").arg(m_snapshot->browse.dataSetMembers.value(m_dataSet).count);
         else
-            lines << QStringLiteral("所属 · %1").arg(SclTaskPath(*m_snapshot->analysis.document, m_dataSet, true));
+            lines << UiText("所属 · %1").arg(SclTaskPath(*m_snapshot->analysis.document, m_dataSet, true));
     }
     if (available && m_relationship.origin != NoNode)
-        lines << QStringLiteral("查阅来源 · %1 · %2").arg(m_relationship.action, Path(*m_snapshot, m_relationship.origin));
+        lines << UiText("查阅来源 · %1 · %2").arg(m_relationship.action, Path(*m_snapshot, m_relationship.origin));
     m_relationshipSummary->setText(lines.join('\n'));
     m_relationshipSummary->setVisible(!lines.isEmpty());
 }
@@ -2042,8 +2057,8 @@ void SclWorkspace::LocateTableRow()
     m_clearNavigationFilter->setVisible(original >= 0 && visible < 0);
     const bool outside = original >= 0 && visible < 0 && !m_snapshot->browse.InScope(m_selected, m_ied);
     m_clearNavigationFilter->setProperty("OutsideIed", outside);
-    m_clearNavigationFilter->setText(outside ? QStringLiteral("目标不在当前 IED 范围 · 查看整个工程")
-        : QStringLiteral("目标被当前筛选隐藏 · 清除筛选"));
+    m_clearNavigationFilter->setText(outside ? UiText("目标不在当前 IED 范围 · 查看整个工程")
+        : UiText("目标被当前筛选隐藏 · 清除筛选"));
 }
 
 void SclWorkspace::SetIedScope(NodeId ied)
@@ -2243,7 +2258,7 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
     if (show) m_taskBrowser->Resume(); else m_taskBrowser->Suspend();
     { const QSignalBlocker block(m_navigationKind); m_navigationKind->setCurrentIndex(show ? 0 : 1); }
     m_navigationModes->setVisible(!show);
-    m_taskSwitch->setText(show ? QStringLiteral("结构镜头") : QStringLiteral("业务镜头"));
+    m_taskSwitch->setText(show ? UiText("结构镜头") : UiText("业务镜头"));
     RefreshOverviewSummary();
     if (!show && m_snapshot) LocateTableRow();
     if (!show)
@@ -2498,7 +2513,7 @@ void SclWorkspace::SetMemberScope(NodeId dataSet)
     m_dataSet = dataSet;
     static_cast<SclTableModel*>(m_members->model())->SetMembers(m_snapshot, dataSet);
     UpdateNavigationContext();
-    m_memberPath->setText(dataSet == NoNode ? QString{} : QStringLiteral("%1 · %2 条成员声明")
+    m_memberPath->setText(dataSet == NoNode ? QString{} : UiText("%1 · %2 条成员声明")
         .arg(SclTaskPath(*m_snapshot->analysis.document, dataSet, true))
         .arg(m_snapshot->browse.dataSetMembers.value(dataSet).count));
 }
@@ -2543,7 +2558,7 @@ void SclWorkspace::RefreshOverviewSummary()
     const auto previous = m_overviewQuery->result();
     if (previous && previous->request.dataSet == m_dataSet)
         return;
-    m_overviewCounts->setText(QStringLiteral("正在统计成员解析状态…"));
+    m_overviewCounts->setText(UiText("正在统计成员解析状态…"));
     SclHierarchyRequest request;
     request.kind = SclHierarchyKind::Summary;
     request.dataSet = m_dataSet;
@@ -2559,17 +2574,17 @@ void SclWorkspace::UpdateOverview()
     m_scopeActions->show();
     const auto& browse = m_snapshot->browse;
     const auto structure = browse.structure.value(m_ied);
-    QString text = QStringLiteral("浏览范围：%1 · %2\n当前对象：%3\n%4\n直接子节点 %5")
-        .arg(m_ied == NoNode ? QStringLiteral("整个工程") : SclTaskPath(*m_snapshot->analysis.document, m_ied, true),
-            m_allTemplates->isChecked() || m_ied == NoNode ? QStringLiteral("全部模板") : QStringLiteral("当前 IED 使用的模板"),
-            nodes[id].name, id == 0 ? QStringLiteral("SCL 工程") : Path(*m_snapshot, id))
+    QString text = UiText("浏览范围：%1 · %2\n当前对象：%3\n%4\n直接子节点 %5")
+        .arg(m_ied == NoNode ? UiText("整个工程") : SclTaskPath(*m_snapshot->analysis.document, m_ied, true),
+            m_allTemplates->isChecked() || m_ied == NoNode ? UiText("全部模板") : UiText("当前 IED 使用的模板"),
+            nodes[id].name, id == 0 ? UiText("SCL 工程") : Path(*m_snapshot, id))
         .arg(browse.branches[id].count);
     const auto description = Attribute(*m_snapshot, id, "desc");
     if (!description.isEmpty())
-        text += QStringLiteral("\n声明描述：%1").arg(description);
+        text += UiText("\n声明描述：%1").arg(description);
     if (browse.objectsLimited)
-        text += QStringLiteral("\n对象结构索引 / 路径资源受限；未覆盖项尚不能确定。");
-    m_overviewStructure->setText(QStringLiteral("在结构树查看范围 · %1 个 LD / %2 个 LN")
+        text += UiText("\n对象结构索引 / 路径资源受限；未覆盖项尚不能确定。");
+    m_overviewStructure->setText(UiText("在结构树查看范围 · %1 个 LD / %2 个 LN")
         .arg(structure.devices).arg(structure.logicalNodes));
     m_overviewStructure->setVisible(structure.devices > 0 || structure.logicalNodes > 0);
     m_overviewUsers->setVisible(m_dataSet != NoNode);
@@ -2592,15 +2607,15 @@ void SclWorkspace::UpdateOverview()
         break;
     }
     if (m_relationship.origin != NoNode)
-        text += QStringLiteral("\n查阅来源 · %1 · %2").arg(m_relationship.action, Path(*m_snapshot, m_relationship.origin));
+        text += UiText("\n查阅来源 · %1 · %2").arg(m_relationship.action, Path(*m_snapshot, m_relationship.origin));
     m_scope->setText(text);
     m_overviewRelation->setVisible(!relationship.isEmpty());
-    m_overviewRelation->setText(m_relationTarget != NoNode ? relationship : QStringLiteral("查看引用依据"));
+    m_overviewRelation->setText(m_relationTarget != NoNode ? relationship : UiText("查看引用依据"));
     const auto scoped = browse.scopedRows.constFind(m_ied);
     const int datasets = m_ied == NoNode ? int(browse.dataSetMembers.size())
         : scoped != browse.scopedRows.cend() ? int((*scoped)[size_t(SclView::DataSets)].size()) : 0;
     m_overviewDataSets->setVisible(datasets > 0);
-    m_overviewDataSets->setText(QStringLiteral("数据集 · 当前范围 %1 项").arg(datasets));
+    m_overviewDataSets->setText(UiText("数据集 · 当前范围 %1 项").arg(datasets));
     auto end = NodeId(nodes.size());
     for (auto ancestor = id; ancestor != NoNode; ancestor = nodes[ancestor].parent)
     {
@@ -2617,8 +2632,8 @@ void SclWorkspace::UpdateOverview()
         const int count = id == 0 || id == m_ied ? model->ContentRowCount()
             : model->FirstAtOrAfter(end) - model->FirstAtOrAfter(id + 1);
         m_scopeButtons[i]->setVisible(count > 0);
-        m_scopeButtons[i]->setText(QStringLiteral("%1 · %2 项")
-            .arg(m_tables->tabText(m_tables->indexOf(table))).arg(count));
+        m_scopeButtons[i]->setText(UiText("%1 · %2 项")
+            .arg(UiHuman(m_tables->tabText(m_tables->indexOf(table)))).arg(count));
     }
     RefreshOverviewSummary();
 }
@@ -2633,18 +2648,18 @@ void SclWorkspace::UpdateDetails()
     UpdatePath();
     UpdateOverview();
 
-    QString html = QStringLiteral("<h3>%1</h3>").arg(Title(snapshot, id).toHtmlEscaped());
+    QString html = QStringLiteral("<h3>%1</h3>").arg(UiRawHtml(Title(snapshot, id)));
     const auto group = [&](const QString& heading) {
         html += QStringLiteral("<h4>%1</h4><table cellspacing='4'>").arg(heading);
     };
     const auto field = [&](const QString& name, const QString& value) {
         html += QStringLiteral("<tr><td><b>%1</b></td><td>%2</td></tr>")
-            .arg(name.toHtmlEscaped(), value.toHtmlEscaped().replace('\n', QStringLiteral("<br>")));
+            .arg(name.toHtmlEscaped(), UiRawHtml(value).replace('\n', QStringLiteral("<br>")));
     };
-    const auto mapped = [](const QString& value) { return value.isEmpty() ? QStringLiteral("无法推导") : value; };
-    group(QStringLiteral("位置"));
-    field(QStringLiteral("命名空间"), node.namespaceUri);
-    field(QStringLiteral("原文行"), QString::number(node.source.line));
+    const auto mapped = [](const QString& value) { return value.isEmpty() ? UiText("无法推导") : value; };
+    group(UiText("位置"));
+    field(UiText("命名空间"), node.namespaceUri);
+    field(UiText("原文行"), QString::number(node.source.line));
     html += QStringLiteral("</table>");
 
     if (node.isScl() && node.name == "ReportControl")
@@ -2653,19 +2668,19 @@ void SclWorkspace::UpdateDetails()
             [](const auto& entry, NodeId needle) { return entry.source < needle; });
         if (report != analysis.reports.end() && report->source == id)
         {
-            group(QStringLiteral("报告声明"));
-            field(QStringLiteral("报告定义名"), Attribute(snapshot, id, "name"));
-            field(QStringLiteral("原始 rptID"), report->rptId.isNull() ? QStringLiteral("未声明")
-                : report->rptId.isEmpty() ? QStringLiteral("已声明空值") : report->rptId);
-            field(QStringLiteral("声明的数据集"), report->declaredDataSet.isNull() ? QStringLiteral("未声明")
-                : report->declaredDataSet.isEmpty() ? QStringLiteral("已声明空值") : report->declaredDataSet);
+            group(UiText("报告声明"));
+            field(UiText("报告定义名"), Attribute(snapshot, id, "name"));
+            field(UiText("原始 rptID"), report->rptId.isNull() ? UiText("未声明")
+                : report->rptId.isEmpty() ? UiText("已声明空值") : report->rptId);
+            field(UiText("声明的数据集"), report->declaredDataSet.isNull() ? UiText("未声明")
+                : report->declaredDataSet.isEmpty() ? UiText("已声明空值") : report->declaredDataSet);
             html += QStringLiteral("</table>");
-            group(QStringLiteral("派生报告映射"));
-            field(QStringLiteral("定义引用"), mapped(report->definitionReference));
-            field(QStringLiteral("数据集引用"), mapped(report->dataSetReference));
+            group(UiText("派生报告映射"));
+            field(UiText("定义引用"), mapped(report->definitionReference));
+            field(UiText("数据集引用"), mapped(report->dataSetReference));
             field(QStringLiteral("MMS domain"), mapped(report->mmsDomain));
             field(QStringLiteral("MMS item"), mapped(report->mmsItem));
-            field(QStringLiteral("运行时实际报告标识"), QStringLiteral("需在线确认"));
+            field(UiText("运行时实际报告标识"), UiText("需在线确认"));
             html += QStringLiteral("</table>");
         }
     }
@@ -2673,27 +2688,27 @@ void SclWorkspace::UpdateDetails()
     if (link != analysis.outgoing.cend() && analysis.references[*link].kind == Scl::LinkKind::Fcda)
     {
         const auto& ref = analysis.references[*link];
-        group(QStringLiteral("FCDA 派生映射"));
-        field(QStringLiteral("解析状态"), LinkState(ref.state));
-        field(QStringLiteral("对象引用"), mapped(ref.objectReference));
+        group(UiText("FCDA 派生映射"));
+        field(UiText("解析状态"), LinkState(ref.state));
+        field(UiText("对象引用"), mapped(ref.objectReference));
         field(QStringLiteral("MMS domain"), mapped(ref.mmsDomain));
         field(QStringLiteral("MMS item"), mapped(ref.mmsItem));
         if (ref.arrayIndex >= 0)
         {
-            field(QStringLiteral("下标"), QString::number(ref.arrayIndex));
-            field(QStringLiteral("后续组件"), ref.mmsComponent);
+            field(UiText("下标"), QString::number(ref.arrayIndex));
+            field(UiText("后续组件"), ref.mmsComponent);
         }
         html += QStringLiteral("</table>");
         if (ref.instanceNode != NoNode)
-            html += QStringLiteral("<p>实例 %1</p>").arg(NodeLink(snapshot, ref.instanceNode, palette()));
+            html += UiText("<p>实例 %1</p>").arg(NodeLink(snapshot, ref.instanceNode, palette()));
         if (ref.instanceDescription != NoNode)
         {
             const auto& value = analysis.document->nodes[ref.instanceDescription];
-            html += QStringLiteral("<p>实例描述（dU） <a href='%1'>%2</a></p>").arg(ref.instanceDescription)
+            html += UiText("<p>实例描述（dU） <a href='%1'>%2</a></p>").arg(ref.instanceDescription)
                 .arg(value.text.toHtmlEscaped().replace('\n', QStringLiteral("<br>")));
         }
     }
-    group(QStringLiteral("原始属性"));
+    group(UiText("原始属性"));
     int shown = 0;
     for (; shown < node.attributeCount && shown < 100 && html.size() < 24000; ++shown)
     {
@@ -2703,12 +2718,12 @@ void SclWorkspace::UpdateDetails()
     }
     html += QStringLiteral("</table>");
     if (shown < node.attributeCount)
-        html += QStringLiteral("<p>属性预览已截断</p>");
+        html += UiText("<p>属性预览已截断</p>");
     if (!node.text.isEmpty())
-        html += QStringLiteral("<h4>原始文本</h4><p>%1</p>").arg(node.text.left(2000).toHtmlEscaped());
+        html += UiText("<h4>原始文本</h4><p>%1</p>").arg(UiRawHtml(node.text.left(2000)));
     {
         const SclTiming timing("setHtml");
-        m_properties->setHtml(html);
+        UiSetHtml(m_properties,html);
         m_propertyHtml = html;
     }
     QueryAdvancedEvidence();
@@ -2749,7 +2764,7 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
 {
     QString declared;
     QString derived;
-    QString html = QStringLiteral("当前节点没有可查看的引用。");
+    QString html = UiText("当前节点没有可查看的引用。");
     if (index.isValid() && m_snapshot)
     {
         const auto* model = static_cast<SclTableModel*>(m_links->model());
@@ -2780,9 +2795,9 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
                 const auto ln = Attribute(snapshot, ref.source, "prefix") + Attribute(snapshot, ref.source, "lnClass")
                     + Attribute(snapshot, ref.source, "lnInst");
                 if (!ld.isEmpty())
-                    segments << QStringLiteral("LD 声明 %1").arg(ld.left(100).toHtmlEscaped());
+                    segments << UiText("LD 声明 %1").arg(ld.left(100).toHtmlEscaped());
                 if (!ln.isEmpty())
-                    segments << QStringLiteral("LN 声明 %1").arg(ln.left(100).toHtmlEscaped());
+                    segments << UiText("LN 声明 %1").arg(ln.left(100).toHtmlEscaped());
             }
             for (const auto* key : {"doName", "daName", "fc", "ix"})
             {
@@ -2792,14 +2807,14 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
             }
         }
         else if (!ref.declared.isEmpty())
-            segments << QStringLiteral("声明 %1").arg(ref.declared.left(160).toHtmlEscaped());
+            segments << UiText("声明 %1").arg(ref.declared.left(160).toHtmlEscaped());
         if (ref.state == Scl::LinkState::Resolved && ref.candidates.size() == 1)
         {
             const auto target = ref.candidates.front();
             const auto owner = snapshot.browse.iedOwners[target];
             const auto sourceOwner = snapshot.browse.iedOwners[ref.source];
             if (owner != NoNode && owner != sourceOwner)
-                segments << QStringLiteral("跨 IED：%1").arg(Attribute(snapshot, owner, "name").left(100).toHtmlEscaped());
+                segments << UiText("跨 IED：%1").arg(Attribute(snapshot, owner, "name").left(100).toHtmlEscaped());
             segments << NodeLink(snapshot, target, palette());
         }
         if (ref.kind == Scl::LinkKind::ControlDataSet && nodes[ref.source].name == "ReportControl")
@@ -2816,7 +2831,7 @@ void SclWorkspace::UpdateReferencePath(const QModelIndex& index)
         if (!ref.detail.isEmpty())
             html += QStringLiteral("<br>%1").arg(ref.detail.left(400).toHtmlEscaped());
         if (ref.state != Scl::LinkState::Resolved && !ref.candidates.isEmpty())
-            html += QStringLiteral("<br>候选 %1 项，见下方列表。").arg(ref.candidates.size());
+            html += UiText("<br>候选 %1 项，见下方列表。").arg(ref.candidates.size());
     }
     m_referencePath->setText(html);
     m_copyDeclared->setProperty("sclCopyValue", declared);
@@ -2830,7 +2845,7 @@ void SclWorkspace::RefreshSourcePreview()
 {
     if(m_centerPages->currentWidget()==m_unitEdit) {
         if(m_snapshot && m_inspector->CurrentPage()==InspectorPage::Source && m_editSource>=0 && m_editSource<int(m_snapshot->analysis.document->nodes.size())) {
-            Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[m_editSource].source,QStringLiteral("单位修订依据 · 原文件标签起始位置"));
+            Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[m_editSource].source,UiText("单位修订依据 · 原文件标签起始位置"));
             QTimer::singleShot(0,this,&SclWorkspace::BalanceTraceSource);
         }
         return;
@@ -2841,7 +2856,7 @@ void SclWorkspace::RefreshSourcePreview()
         if (m_snapshot && m_inspector->CurrentPage() == InspectorPage::Source && id >= 0
             && id < int(m_snapshot->analysis.document->nodes.size())) {
             Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[id].source,
-                QStringLiteral("离线校核依据（标签起始位置）"));
+                UiText("离线校核依据（标签起始位置）"));
             QTimer::singleShot(0,this,&SclWorkspace::BalanceTraceSource);
         }
         return;
@@ -2865,7 +2880,7 @@ void SclWorkspace::RefreshSourcePreview()
         && m_tableModes->currentIndex() == 1 && m_taskBrowser->IsSignalPage();
     m_structureTitle->setVisible(signal || mms);
     if (mms) {
-        const auto label = QStringLiteral("MMS 字段与依据 → ") + m_signalEvidence;
+        const auto label = UiText("MMS 字段与依据 → ") + m_signalEvidence;
         m_structureTitle->setText(label); m_structureTitle->setToolTip(label.toHtmlEscaped());
         m_structureTitle->setMaximumHeight(window()->height() < 650 ? m_structureTitle->fontMetrics().lineSpacing() + 4 : QWIDGETSIZE_MAX);
         QTimer::singleShot(0, this, &SclWorkspace::BalanceMmsPanels);
@@ -2875,14 +2890,14 @@ void SclWorkspace::RefreshSourcePreview()
         const auto& node = m_snapshot->analysis.document->nodes[m_selected];
         const auto name = Attribute(*m_snapshot, m_selected, "name");
         m_structureTitle->setText(m_signalEvidence.isEmpty()
-            ? QStringLiteral("结构浏览 · %1 %2").arg(node.name, name)
+            ? UiText("结构浏览 · %1 %2").arg(node.name, name)
             : QStringLiteral("%1 → %2").arg(m_taskBrowser->SignalPath(), m_signalEvidence));
     }
     if (!m_sourceDirty || m_inspector->CurrentPage() != InspectorPage::Source || m_inspector->isHidden())
         return;
     m_sourceDirty = false;
     if (m_showingFailure)
-        Preview(m_failure.source.get(), {-1, int(m_failure.diagnostic.line)}, QStringLiteral("失败的加载请求"));
+        Preview(m_failure.source.get(), {-1, int(m_failure.diagnostic.line)}, UiText("失败的加载请求"));
     else if (m_snapshot && m_selected != NoNode)
     {
         const auto& analysis = m_snapshot->analysis;
@@ -2975,3 +2990,5 @@ void SclWorkspace::Preview(const Scl::SourceIndex* source, Scl::SourceLocation l
     m_sourceLabel->setToolTip(m_sourceLabel->text().toHtmlEscaped());
 }
 } // namespace iec61850sim
+
+namespace iec61850sim {void SclWorkspace::NavigateFromCommand(const std::shared_ptr<const SclSnapshot>& snapshot,Scl::NodeId node){if(snapshot==m_snapshot&&snapshot&&node>=0&&node<int(snapshot->analysis.document->nodes.size()))Select(node,true);}}

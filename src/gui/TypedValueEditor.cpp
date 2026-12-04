@@ -1,4 +1,5 @@
 #include "TypedValueEditor.hpp"
+#include "AppSettings.hpp"
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -13,7 +14,7 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 namespace iec61850sim {
-QString SimulationText(const char* source){return QCoreApplication::translate("iec61850sim::UiSimulation",source);}
+QString SimulationText(const char* source){return UiTimeCaption(QCoreApplication::translate("iec61850sim::UiSimulation",source));}
 QString SimulationReason(const QString& reason) {
     static const QHash<QString,const char*> messages{
         {"read-only-or-unknown-type","类型未知或当前字段只读。"},{"invalid-value","输入尚不完整或不符合字段类型。"},
@@ -38,7 +39,7 @@ TypedValueEditor::TypedValueEditor(QWidget* parent):QWidget(parent) {
     m_inputs=new QStackedWidget;layout->addWidget(m_inputs);
     m_text=new QLineEdit;m_text->setObjectName("TypedText");m_text->setMaxLength(2048);m_text->setMinimumHeight(28);m_inputs->addWidget(m_text);
     m_bool=new QComboBox;m_bool->setObjectName("TypedBoolean");m_bool->addItems({"false","true"});m_bool->setMinimumHeight(28);m_inputs->addWidget(m_bool);
-    m_enum=new QComboBox;m_enum->setObjectName("TypedEnum");m_enum->setMinimumHeight(28);m_inputs->addWidget(m_enum);
+    m_enum=new QComboBox;m_enum->setObjectName("TypedEnum");m_enum->setProperty("UiRawChoices",true);m_enum->setMinimumHeight(28);m_inputs->addWidget(m_enum);
     auto* quality=new QWidget;auto* form=new QFormLayout(quality);form->setContentsMargins(0,0,0,0);
     m_validity=new QComboBox;m_validity->setObjectName("TypedValidity");m_validity->addItems({"good","questionable","invalid","reserved"});form->addRow("validity",m_validity);
     m_test=new QCheckBox("test");m_operatorBlocked=new QCheckBox("operatorBlocked");m_oscillatory=new QCheckBox("oscillatory");

@@ -85,8 +85,10 @@ void MainWindowBaselineTest::ShellNavigation()
     auto* list=commands->findChild<QListWidget*>("CommandList"); QVERIFY(query && list);
     query->setText("no matching command");
     for(int row=0;row<list->count();++row) QVERIFY(list->item(row)->isHidden());
-    query->clear(); list->setCurrentRow(int(ModuleId::Simulation));
-    QTest::keyClick(query,Qt::Key_Down); QCOMPARE(list->currentRow(),int(ModuleId::Monitoring));
+    query->clear();
+    const auto commandRow=[&](const QString& id){for(int i=0;i<list->count();++i)if(list->item(i)->data(Qt::UserRole+1).toString()==id)return i;return -1;};
+    const int simulationRow=commandRow("module-Simulation"),monitoringRow=commandRow("module-Monitoring");QVERIFY(simulationRow>=0 && monitoringRow>=0);list->setCurrentRow(simulationRow);
+    QTest::keyClick(query,Qt::Key_Down); QCOMPARE(list->currentRow(),monitoringRow);
     ShellCapture(*commands,prefix+"-commands"); QTest::keyClick(query,Qt::Key_Return);
     QTRY_COMPARE(host->currentIndex(),int(ModuleId::Monitoring));
     window.findChild<QToolButton*>("ModuleTasks")->click();

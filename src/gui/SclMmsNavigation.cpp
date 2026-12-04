@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclMmsView.hpp"
 #include "SclTableInteraction.hpp"
 #include <QApplication>
@@ -18,24 +19,24 @@ namespace iec61850sim {
 namespace {
 QString PageName(SclMmsQueryKind kind) {
     switch (kind) {
-    case SclMmsQueryKind::Reports: return QStringLiteral("报告列表");
-    case SclMmsQueryKind::Members: return QStringLiteral("数据集成员");
-    case SclMmsQueryKind::Signals: return QStringLiteral("信号对象");
-    case SclMmsQueryKind::Addresses: return QStringLiteral("属性与地址");
-    case SclMmsQueryKind::Attributes: return QStringLiteral("查找属性");
-    case SclMmsQueryKind::AttributeReports: return QStringLiteral("属性的报告使用");
-    case SclMmsQueryKind::DataSetRelations: return QStringLiteral("属性的数据集引用 / 覆盖");
-    case SclMmsQueryKind::Search: return QStringLiteral("全工程搜索");
-    case SclMmsQueryKind::Instances: return QStringLiteral("预期实例");
-    case SclMmsQueryKind::Clients: return QStringLiteral("客户端声明");
-    case SclMmsQueryKind::ReverseClients: return QStringLiteral("客户端反查");
-    case SclMmsQueryKind::ReverseSignal: return QStringLiteral("数据集与报告使用");
-    case SclMmsQueryKind::Graph: return QStringLiteral("局部关系图");
-    case SclMmsQueryKind::Endpoints: return QStringLiteral("连接配置");
-    case SclMmsQueryKind::Servers: return QStringLiteral("访问点");
-    case SclMmsQueryKind::Capabilities: return QStringLiteral("服务声明");
-    case SclMmsQueryKind::Findings: return QStringLiteral("文件检查");
-    default: return QStringLiteral("字段与依据");
+    case SclMmsQueryKind::Reports: return UiText("报告列表");
+    case SclMmsQueryKind::Members: return UiText("数据集成员");
+    case SclMmsQueryKind::Signals: return UiText("信号对象");
+    case SclMmsQueryKind::Addresses: return UiText("属性与地址");
+    case SclMmsQueryKind::Attributes: return UiText("查找属性");
+    case SclMmsQueryKind::AttributeReports: return UiText("属性的报告使用");
+    case SclMmsQueryKind::DataSetRelations: return UiText("属性的数据集引用 / 覆盖");
+    case SclMmsQueryKind::Search: return UiText("全工程搜索");
+    case SclMmsQueryKind::Instances: return UiText("预期实例");
+    case SclMmsQueryKind::Clients: return UiText("客户端声明");
+    case SclMmsQueryKind::ReverseClients: return UiText("客户端反查");
+    case SclMmsQueryKind::ReverseSignal: return UiText("数据集与报告使用");
+    case SclMmsQueryKind::Graph: return UiText("局部关系图");
+    case SclMmsQueryKind::Endpoints: return UiText("连接配置");
+    case SclMmsQueryKind::Servers: return UiText("访问点");
+    case SclMmsQueryKind::Capabilities: return UiText("服务声明");
+    case SclMmsQueryKind::Findings: return UiText("文件检查");
+    default: return UiText("字段与依据");
     }
 }
 bool SameKey(const SclMmsKey& a, const SclMmsKey& b) {
@@ -45,8 +46,8 @@ bool SameKey(const SclMmsKey& a, const SclMmsKey& b) {
 
 void SclMmsView::SetHistoryEnabled(bool back, bool forward) {
     m_back->setEnabled(back); m_forward->setEnabled(forward);
-    m_back->setToolTip(QStringLiteral("回到刚才查阅的位置（Alt+Left）"));
-    m_forward->setToolTip(QStringLiteral("恢复后退前的位置（Alt+Right）"));
+    m_back->setToolTip(UiText("回到刚才查阅的位置（Alt+Left）"));
+    m_forward->setToolTip(UiText("恢复后退前的位置（Alt+Right）"));
 }
 
 void SclMmsView::resizeEvent(QResizeEvent* event) {
@@ -155,8 +156,8 @@ QString SclMmsView::PageLabel(const Location& location, bool selection) const {
     if (location.request.kind == SclMmsQueryKind::AttributeReports) name += " · " + location.request.key.field;
     if (selection && location.selected) {
         const auto& key = *location.selected;
-        if (key.kind == SclMmsRecordKind::Report) name += QStringLiteral(" · 报告 %1 [%2]").arg(attr(key.node), SclTaskPath(*s.analysis.document, key.node));
-        else if (key.kind == SclMmsRecordKind::Member) name += QStringLiteral(" · 成员 #%1").arg(key.ordinal);
+        if (key.kind == SclMmsRecordKind::Report) name += UiText(" · 报告 %1 [%2]").arg(attr(key.node), SclTaskPath(*s.analysis.document, key.node));
+        else if (key.kind == SclMmsRecordKind::Member) name += UiText(" · 成员 #%1").arg(key.ordinal);
         else if (key.kind == SclMmsRecordKind::Signal || key.kind == SclMmsRecordKind::Address) name += " · " + key.field;
     }
     return name;
@@ -176,10 +177,10 @@ void SclMmsView::UpdateNavigation() {
     }
     m_title->setVisible(!shortWindow);
     m_global->setVisible(!narrow); if (m_compactSearch) m_compactSearch->setVisible(narrow);
-    m_back->setText(narrow ? QString() : QStringLiteral("后退")); m_back->setAccessibleName(QStringLiteral("后退"));
-    m_forward->setText(narrow ? QString() : QStringLiteral("前进")); m_forward->setAccessibleName(QStringLiteral("前进"));
-    m_pathMenu->setText(shortWindow ? QStringLiteral("查阅路径") : narrow ? QStringLiteral("路径") : QStringLiteral("完整查阅路径"));
-    m_pathMenu->setToolTip(QStringLiteral("跳转到任一上层，或复制完整查阅路径"));
+    m_back->setText(narrow ? QString() : UiText("后退")); m_back->setAccessibleName(UiText("后退"));
+    m_forward->setText(narrow ? QString() : UiText("前进")); m_forward->setAccessibleName(UiText("前进"));
+    m_pathMenu->setText(shortWindow ? UiText("查阅路径") : narrow ? UiText("路径") : UiText("完整查阅路径"));
+    m_pathMenu->setToolTip(UiText("跳转到任一上层，或复制完整查阅路径"));
     // A stable path band prevents each long/short label from resizing both ADS panes.
     m_title->setFixedHeight(fontMetrics().lineSpacing() * (shortWindow ? 1 : 2) + 4);
     const auto current = PageLabel(CurrentLocation());
@@ -195,20 +196,20 @@ void SclMmsView::UpdateNavigation() {
     std::reverse(m_ancestors.begin(), m_ancestors.end());
     m_up->setEnabled(bool(m_snapshot && m_parent));
     const auto up = m_parent ? PageName(m_parent->request.kind) : QString{};
-    m_up->setText(up.isEmpty() ? QStringLiteral("上一级") : QStringLiteral("上一级：%1").arg(up));
-    m_up->setToolTip(up.isEmpty() ? QStringLiteral("已在当前 MMS 入口") : QStringLiteral("返回业务父级：%1").arg(PageLabel(*m_parent)));
+    m_up->setText(up.isEmpty() ? UiText("上一级") : UiText("上一级：%1").arg(up));
+    m_up->setToolTip(up.isEmpty() ? UiText("已在当前 MMS 入口") : UiText("返回业务父级：%1").arg(PageLabel(*m_parent)));
     m_up->setAccessibleName(m_up->text());
     m_searchReturn->setVisible(bool(m_snapshot && m_searchOrigin));
     auto* menu = m_pathMenu->menu(); menu->clear();
     QStringList full, visible;
-    QString scope = m_snapshot && m_ied >= 0 ? m_snapshot->analysis.document->attribute(m_ied, "name") : QStringLiteral("整个工程");
+    QString scope = m_snapshot && m_ied >= 0 ? m_snapshot->analysis.document->attribute(m_ied, "name") : UiText("整个工程");
     if (m_snapshot && m_request.scope.accessPoint >= 0) scope += " / AP " + m_snapshot->analysis.document->attribute(m_request.scope.accessPoint, "name");
     if (m_request.scope.server >= 0) scope += QStringLiteral(" / Server");
     full << scope; if (!narrow) visible << scope.left(48).toHtmlEscaped();
     if (truncated) {
-        const auto hint = QStringLiteral("仅展示最近 12 级；较早路径可逐级返回");
+        const auto hint = UiText("仅展示最近 12 级；较早路径可逐级返回");
         full << hint; visible << QStringLiteral("…"); menu->addAction(hint)->setEnabled(false);
-        m_pathMenu->setText(QStringLiteral("查阅路径"));
+        m_pathMenu->setText(UiText("查阅路径"));
     }
     const auto epoch = m_pathEpoch;
     for (int i = 0; i < int(m_ancestors.size()); ++i) {
@@ -222,7 +223,7 @@ void SclMmsView::UpdateNavigation() {
     menu->addAction(current.left(256))->setEnabled(false);
     m_title->setText(visible.join(QStringLiteral(" › "))); m_title->setToolTip(full.join(QStringLiteral(" › ")).toHtmlEscaped());
     menu->addSeparator();
-    menu->addAction(truncated ? QStringLiteral("复制已展示的查阅路径") : QStringLiteral("复制完整查阅路径"), this,
+    menu->addAction(truncated ? UiText("复制已展示的查阅路径") : UiText("复制完整查阅路径"), this,
         [text = full.join(QStringLiteral(" › "))] { QApplication::clipboard()->setText(text); });
     m_pathMenu->setEnabled(bool(m_snapshot));
 }

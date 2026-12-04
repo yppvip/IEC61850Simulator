@@ -5,6 +5,7 @@
 
 namespace iec61850sim {
 class AppSettings;
+class UiLiveTranslations;
 class UiTranslator final : public QTranslator
 {
 public:
@@ -22,9 +23,11 @@ public:
     ~ThemeManager() override;
     void ApplyTheme(const QString& theme);
     void ApplyLanguage(const QString& language);
+    void ApplyOptions();
 signals:
     void Changed();
 private:
     UiTranslator m_translator;
+    UiLiveTranslations* m_live=nullptr;
 };
 }

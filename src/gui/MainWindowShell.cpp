@@ -1,3 +1,5 @@
+#include "UiText.hpp"
+#include "UiTaskJournal.hpp"
 #include "MainWindow.hpp"
 #include "SclWorkspace.hpp"
 #include "SclAnalysisService.hpp"
@@ -11,6 +13,9 @@
 #include <QShortcut>
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
+#include "AppSettings.hpp"
+#include "SettingsView.hpp"
+#include "UiCommandRegistry.hpp"
 #include <DockManager.h>
 #include <DockWidget.h>
 #include <DockAreaWidget.h>
@@ -30,6 +35,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTimer>
+#include <QSet>
 #include <QToolButton>
 #include <QVBoxLayout>
 namespace iec61850sim {
@@ -96,10 +102,10 @@ void MainWindow::CreateShell()
     m_returnMonitoring=context->findChild<QToolButton*>("ReturnToMonitoring");m_returnMonitoring->hide();
     action("ModuleTasks","任务",[this]{ShowTasks();}); action("ModuleCommands","命令",[this]{ShowCommands();});
     column->addWidget(context);
-    auto* saveObservation=new QShortcut(QKeySequence::Save,this);connect(saveObservation,&QShortcut::activated,this,[this]{if(m_module==ModuleId::Observation)if(auto* view=findChild<ObservationView*>())view->SaveCurrent();});
+    auto* saveObservation=new QShortcut(QKeySequence::Save,this);saveObservation->setObjectName("SaveObservationShortcut");connect(saveObservation,&QShortcut::activated,this,[this]{if(m_module==ModuleId::Observation)if(auto* view=findChild<ObservationView*>())view->SaveCurrent();});
     m_dockManager=new ads::CDockManager(content); m_dockManager->setObjectName("ApplicationDockManager"); column->addWidget(m_dockManager,1);
     m_workspacePages=new QStackedWidget; m_workspacePages->setObjectName("ModuleHost");
-    m_workspaceDock=new ads::CDockWidget(m_dockManager,QStringLiteral("工作区"));
+    m_workspaceDock=new ads::CDockWidget(m_dockManager,UiText("工作区"));
     m_workspaceDock->setObjectName("ApplicationWorkspaceDock"); m_workspaceDock->setWidget(m_workspacePages,ads::CDockWidget::ForceNoScrollArea);
     m_dockManager->setCentralWidget(m_workspaceDock);
     m_workspaceDock->setFeature(ads::CDockWidget::DockWidgetMovable,false);
@@ -110,7 +116,7 @@ void MainWindow::RestoreDockLayout()
     if(!UiLayoutStore::Restore(m_dockManager,"MainWindow",2,"DockLayout","DockLayoutVersion","DockLayoutSha256")
         || !m_workspaceDock->dockAreaWidget() || m_workspaceDock->isClosed()) {
         if(m_dockManager->property("LayoutFallback").toString().isEmpty()) {
-            UiLayoutStore::Backup("MainWindow",QStringLiteral("必要面板缺失")); m_dockManager->setProperty("LayoutFallback",QStringLiteral("必要面板缺失"));
+            UiLayoutStore::Backup("MainWindow",UiText("必要面板缺失")); m_dockManager->setProperty("LayoutFallback",UiText("必要面板缺失"));
         }
         m_dockManager->restoreState(m_defaultDockLayout,2);
     }
@@ -123,9 +129,11 @@ void MainWindow::ResetDockLayout()
 }
 void MainWindow::SelectModule(ModuleId id)
 {
+    if(m_module==ModuleId::Settings&&id!=m_module)if(auto* settings=findChild<SettingsView*>())if(!settings->CanLeave())return;
+    if(id==ModuleId::Settings&&m_module!=id)m_settingsReturn=m_module;
     if(id!=ModuleId::Scl) EnsureModule(id);
     if(id!=ModuleId::Simulation&&id!=ModuleId::Observation)m_returnMonitoring->setProperty("ReturnPending",false);
-    m_module=id; const int index=int(id);
+    m_module=id; const int index=int(id);if(auto* shortcut=findChild<QShortcut*>("SaveObservationShortcut"))shortcut->setEnabled(id==ModuleId::Observation);if(auto* find=findChild<QAction*>("FindCurrent"))find->setEnabled(id==ModuleId::Scl||id==ModuleId::Simulation||id==ModuleId::Monitoring||id==ModuleId::Observation);if(auto* details=findChild<QAction*>("ToggleModuleInspector"))details->setEnabled(id!=ModuleId::Settings);
     m_workspacePages->setCurrentIndex(index); m_contextPages->setCurrentIndex(index);
     m_moduleButtons[index]->setChecked(true); RetranslateShell();
     m_returnMonitoring->setVisible((id==ModuleId::Simulation||id==ModuleId::Observation)&&m_returnMonitoring->property("ReturnPending").toBool());
@@ -138,17 +146,20 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     auto* simulation=id==ModuleId::Simulation ? new SimulationView(m_simulationService) : nullptr;
     auto* monitoring=id==ModuleId::Monitoring ? new MonitoringView(m_monitoringService,m_profiles) : nullptr;
     auto* observation=id==ModuleId::Observation ? new ObservationView(m_observationService,m_profiles) : nullptr;
+    auto* settings=id==ModuleId::Settings ? new SettingsView(m_uiSettings,m_commandsRegistry) : nullptr;
     if(observation)connect(observation,&ObservationView::VisibilityChanged,m_observationFileBridge,&SclObservationBridge::SetEnabled);
-    QWidget* center=reader?static_cast<QWidget*>(reader):simulation?static_cast<QWidget*>(simulation):monitoring?static_cast<QWidget*>(monitoring):observation;
+    QWidget* center=reader?static_cast<QWidget*>(reader):simulation?static_cast<QWidget*>(simulation):monitoring?static_cast<QWidget*>(monitoring):observation?static_cast<QWidget*>(observation):settings;
     QWidget* navigation=reader?reader->Navigation():simulation?simulation->Navigation():monitoring?monitoring->Navigation():observation?observation->Navigation():nullptr;
     QWidget* inspector=reader?reader->Inspector():simulation?simulation->Inspector():monitoring?monitoring->Inspector():observation?observation->Inspector():nullptr;
     auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,center,navigation,inspector);
+    if(reader){connect(reader->Service(),&ModelReadService::Changed,this,[this,reader]{const auto s=reader->Service()->Current();if(!s)return;const auto key="Task_"+s->id.toString();auto* owner=reader->Service()->findChild<QObject*>(key,Qt::FindDirectChildrenOnly);if(!owner){owner=new QObject(reader->Service());owner->setObjectName(key);}int done=0;for(const auto& step:s->steps)done+=step.state=="done";ReportUiTask(owner,"DEMO model read",ModelReadService::StateKey(s->state),reader->Service()->Active()?std::function<void()>([reader]{reader->Service()->Cancel();}):std::function<void()>(),s->steps.isEmpty()?-1:done*100/s->steps.size());QSet<QString> alive{key};for(const auto& previous:reader->Service()->History())alive.insert("Task_"+previous->id.toString());for(auto* item:reader->Service()->findChildren<QObject*>(Qt::FindDirectChildrenOnly))if(item->objectName().startsWith("Task_")&&!alive.contains(item->objectName()))delete item;});}
+    if(settings)connect(settings,&SettingsView::LayoutPreset,this,&MainWindow::ApplyLayoutPreset);
     if(simulation) {
         simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());
         connect(m_sclService,&SclAnalysisService::Changed,simulation,[this,simulation]{simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());});
         connect(simulation,&SimulationView::ContextChanged,module,[module,simulation]{module->SetContextSummary(simulation->Context());});
         module->SetContextSummary(simulation->Context());
-        m_serverList=simulation->Navigation();m_serverDock=module->Docks()->findDockWidget(QStringLiteral("服务器"));
+        m_serverList=simulation->Navigation();m_serverDock=module->Docks()->findDockWidget(UiText("服务器"));
     }
     if(reader) {
         connect(reader,&ModelReadView::OpenScl,this,&MainWindow::OpenSclFile);
@@ -164,7 +175,7 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     if(observation){connect(observation,&ObservationView::ContextChanged,module,[module,observation]{module->SetContextSummary(observation->Context());});connect(observation,&ObservationView::RequestInspector,module,&WorkbenchModule::OpenInspector);module->SetContextSummary(observation->Context());}
     if(monitoring) {
         monitoring->SetObservationService(m_observationService);
-        m_clientList=monitoring->Navigation();m_clientDock=module->Docks()->findDockWidget(QStringLiteral("客户端"));
+        m_clientList=monitoring->Navigation();m_clientDock=module->Docks()->findDockWidget(UiText("客户端"));
         module->SetContextSummary(monitoring->Context());
         connect(monitoring,&MonitoringView::ContextChanged,module,[module,monitoring]{module->SetContextSummary(monitoring->Context());});
         connect(monitoring,&MonitoringView::RequestInspector,module,&WorkbenchModule::OpenInspector);
@@ -179,6 +190,7 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
 }
 void MainWindow::RetranslateShell()
 {
+    const auto message=statusBar()->currentMessage();const auto translated=UiHuman(message);if(message!=translated)statusBar()->showMessage(translated);
     for(const auto& definition:ModuleRegistry()) {
         const int index=int(definition.id); auto* button=m_moduleButtons[index];
         button->setIcon(UiIcon(definition.icon)); button->setToolTip(UiShellText(definition.title)); button->setAccessibleName(UiShellText(definition.title));
@@ -234,52 +246,24 @@ QDialog* Panel(QWidget* parent,const char* name,const QString& title)
     return dialog;
 }
 }
-void MainWindow::ShowCommands()
-{
-    if(m_commands) {m_commands->raise();m_commands->activateWindow();return;}
-    auto* dialog=Panel(this,"CommandPalette",UiShellText("命令")); m_commands=dialog;
-    auto* layout=static_cast<QVBoxLayout*>(dialog->layout());
-    auto* input=new CommandQuery; input->setObjectName("CommandQuery"); input->setPlaceholderText(UiShellText("搜索界面命令")); layout->insertWidget(0,input);
-    auto* list=new QListWidget(dialog); list->setObjectName("CommandList"); layout->insertWidget(1,list);
-    input->list=list;
-    auto* empty=new QLabel(UiShellText("没有匹配的界面命令"),dialog); empty->hide(); layout->insertWidget(2,empty);
-    for(const auto& definition:ModuleRegistry()) {
-        auto* item=new QListWidgetItem(UiIcon(definition.icon),UiShellText(definition.title),list); item->setData(Qt::UserRole,int(definition.id));
-    }
-    auto* open=new QListWidgetItem(UiShellText("打开 SCL 文件"),list); open->setData(Qt::UserRole,6);
-    auto* reset=new QListWidgetItem(UiShellText("恢复当前模块默认布局"),list); reset->setData(Qt::UserRole,7);
-    connect(input,&QLineEdit::textChanged,list,[list,empty](const QString& text){
-        bool found=false;
-        for(int row=0;row<list->count();++row) list->item(row)->setHidden(!list->item(row)->text().contains(text,Qt::CaseInsensitive));
-        for(int row=0;row<list->count();++row) if(!list->item(row)->isHidden()){list->setCurrentRow(row);found=true;break;}
-        empty->setVisible(!found);
-    });
-    const auto execute=[this,dialog,list] {
-        auto* item=list->currentItem(); if(!item || item->isHidden()) return;
-        const int command=item->data(Qt::UserRole).toInt(); dialog->accept();
-        if(command<6) SelectModule(ModuleId(command)); else if(command==6) OpenSclFile(); else ResetDockLayout();
-    };
-    connect(input,&QLineEdit::returnPressed,dialog,execute);
-    connect(list,&QListWidget::itemActivated,dialog,[execute](QListWidgetItem*){execute();});
-    list->setCurrentRow(0); dialog->show(); input->setFocus();
 }
-void MainWindow::ShowTasks()
-{
-    if(m_tasks) {m_tasks->raise();m_tasks->activateWindow();return;}
-    auto* dialog=Panel(this,"TaskCenter",UiShellText("任务")); m_tasks=dialog;
-    auto* layout=static_cast<QVBoxLayout*>(dialog->layout());
-    auto* status=new QLabel(dialog); status->setObjectName("TaskStatus"); status->setWordWrap(true); status->setTextFormat(Qt::PlainText); layout->insertWidget(0,status);
-    auto* cancel=new QPushButton(UiShellText("取消 SCL 分析"),dialog); cancel->setObjectName("TaskCancelScl"); layout->insertWidget(1,cancel);
-    auto* note=new QLabel(UiShellText("此处显示当前 SCL 分析状态。更多后台任务将在后续阶段接入。"),dialog); note->setWordWrap(true); layout->insertWidget(2,note);
-    const auto refresh=[this,status,cancel]{status->setText(m_sclStatus->text());cancel->setEnabled(m_cancelScl->isEnabled());};
-    connect(m_sclService,&SclAnalysisService::Changed,dialog,refresh);
-    connect(cancel,&QPushButton::clicked,m_sclService,&SclAnalysisService::Cancel); refresh(); dialog->show();
+
+namespace iec61850sim {
+void MainWindow::RegisterCommands(){
+    const QList<QPair<QString,QString>> actions={{"open","OpenScl"},{"close","CloseScl"},{"reload","ReloadScl"},{"cancel-analysis","CancelScl"},{"commands","ShowCommands"},{"tasks","ShowTasks"},{"diagnostics","ShowDiagnostics"},{"reset-layout","ResetDockLayout"},{"help","SclHelp"},{"create-simulation","CreateSimulation"},{"create-monitoring","CreateMonitoring"}};
+    for(const auto& pair:actions)if(auto* action=findChild<QAction*>(pair.second))m_commandsRegistry->Register(pair.first,action);
+    for(const auto& definition:ModuleRegistry())m_commandsRegistry->Register("module-"+QString::fromLatin1(definition.key),m_moduleActions[int(definition.id)],UiShellText(definition.title));
+    const QList<QPair<QString,QString>> shortcuts={{"save-scene","SaveObservationShortcut"},{"scl-back","SclBackShortcut"},{"scl-forward","SclForwardShortcut"}};
+    for(const auto& pair:shortcuts)if(auto* shortcut=findChild<QShortcut*>(pair.second))m_commandsRegistry->Register(pair.first,shortcut,pair.first);
+    auto* legacyFind=findChild<QShortcut*>("SclFindShortcut");if(legacyFind)legacyFind->setKey({});
+    auto* find=new QAction(UiText("搜索"),this);find->setObjectName("FindCurrent");find->setShortcut(QKeySequence("Ctrl+F"));addAction(find);connect(find,&QAction::triggered,this,[this,legacyFind]{if(m_module==ModuleId::Scl){if(legacyFind)emit legacyFind->activated();return;}const auto name=m_module==ModuleId::Observation?"ObsSearch":m_module==ModuleId::Monitoring?"MonFilter":m_module==ModuleId::Simulation?"SimFilter":"";if(auto* input=findChild<QLineEdit*>(name)){input->setFocus();input->selectAll();}});m_commandsRegistry->Register("find",find);
+    auto* projectFind=new QAction(UiText("全工程搜索"),this);projectFind->setObjectName("FindProject");projectFind->setShortcut(QKeySequence("Ctrl+Shift+F"));addAction(projectFind);connect(projectFind,&QAction::triggered,this,[this,legacyFind]{SelectModule(ModuleId::Scl);if(m_module==ModuleId::Scl&&legacyFind)emit legacyFind->activated();});m_commandsRegistry->Register("find-project",projectFind);
+    auto* details=new QAction(UiShellText("详情"),this);details->setObjectName("ToggleModuleInspector");details->setShortcut(QKeySequence("Ctrl+D"));addAction(details);connect(details,&QAction::triggered,this,[this]{if(m_module==ModuleId::Scl)m_sclWorkspace->ToggleInspector();else if(auto* module=m_modules[int(m_module)])module->ToggleInspector();});m_commandsRegistry->Register("inspector",details);m_commandsRegistry->FinishRegistration();
 }
-void MainWindow::ShowDiagnostics()
-{
-    if(m_diagnostics) {m_diagnostics->raise();m_diagnostics->activateWindow();return;}
-    auto* dialog=Panel(this,"DiagnosticsPanel",UiShellText("日志诊断")); m_diagnostics=dialog;
-    auto* label=new QLabel(UiShellText("应用日志沿用现有本地日志文件。诊断浏览器尚未接入；当前没有抓包、RTT 或协议统计。"),dialog);
-    label->setWordWrap(true); label->setTextFormat(Qt::PlainText); static_cast<QVBoxLayout*>(dialog->layout())->insertWidget(0,label); dialog->show();
+void MainWindow::ApplyLayoutPreset(const QString& preset){
+    const auto target=m_settingsReturn;SelectModule(target);if(m_module!=target)return;ResetDockLayout();
+    ads::CDockManager* docks=target==ModuleId::Scl?m_sclWorkspace->findChild<ads::CDockManager*>():m_modules[int(target)]->Docks();
+    if(docks){auto list=docks->dockWidgetsMap();ads::CDockWidget *nav=nullptr,*center=nullptr,*inspector=nullptr;for(auto* dock:list){const auto key=dock->objectName();if(key.contains("Navigation")||key=="SclTreeDock"||key=="服务器"||key=="客户端")nav=dock;if(key.contains("Center")||key=="SclTableDock")center=dock;if(key.contains("Inspector")||key=="SclInspectorDock")inspector=dock;}if(nav&&center&&inspector){const int n=preset=="analysis"?320:preset=="demo"?220:280;const int i=preset=="debug"?480:preset=="demo"?280:360;ResponsiveDockController::DefaultColumns(nav,center,inspector,n,800,i);}}
+    statusBar()->showMessage(UiShellText("已恢复当前模块默认布局")+" / "+preset,5000);
 }
 }

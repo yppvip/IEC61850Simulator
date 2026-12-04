@@ -1,5 +1,7 @@
 # IEC61850Simulator 开发与架构设计
 
+2026-12-04 [T12.9](Tasks/Task12T12.9.md) 引入 UiPreferencesCore（仅 Qt Core）：AppSettings 本地 Ui/Options 原子组校验、显示时区、200 条 UiTaskJournal 摘要、64MiB 有界日志后台读取/导出及 UiText 人读文案投影。UiFoundation 承担 SettingsView、UiCommandRegistry 与活控件重译；主窗按原服务注册任务及独立日志/帮助窗口。语言变更经顶层 QWidget 传播，重译现有对象，模型按需绘制人读列；富文本原值显式保护，编辑缓冲区和机器字段不译。Legacy_en 由 UiLexicon/UiOverrides 与 GenerateUiTranslations.ps1 生成，保留占位符审计；JSON 资源无需新翻译工具。布局沿用原 ADS 版本，新偏好不写 Redis/SCL 命名空间。新建 DEMO 实例和新 ConnectionProfile 消费默认值，既有实体不重设。最终清洁 PATH 串行 CTest 40/40（189.21 秒）、四档深浅矩阵 48/48、T12.9 用户 Default 桌面原生 12/12；55 项部署、490 PNG / 30 导出与前阶段指纹归档。额外原生观测回归按用户要求中止，其余额外旧模块批次未运行；最终门槛、失败留档和限制见阶段记录，未进入 T12.10。
+
 2026-11-30 按用户要求调用 Stitch 继续原项目，新增设计资源候选包见 [交接清单](../design/supplements/task12-20261130/README.md) 和 [离线索引](../design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板、双主题 SVG/小尺寸 PNG、原始提示词/返回与可重现整理脚本。该资源交付本身未修改正式程序；2026-12-01 T12.1 已接入 PNG/ICO 基础资源，具体 Qt 验证及仍待测项见阶段记录。
 
 当前功能与 UI / 交互设计交接以 [FunctionSummary](FunctionSummary.md) 为集中阅读入口，包含正式页面、数据范围、操作流程和文本结构图；本文件仍保留长期架构设想及历史实施记录，不能将规划能力当作已实现功能。

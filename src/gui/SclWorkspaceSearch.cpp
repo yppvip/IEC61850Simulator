@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclWorkspace.hpp"
 
 #include "SclIssueExport.hpp"
@@ -51,7 +52,7 @@ SearchScope TableScope(const QWidget* page)
 QString NodeTitle(const SclSnapshot& snapshot, Scl::NodeId id)
 {
     if (id < 0)
-        return QStringLiteral("文件");
+        return UiText("文件");
     const auto& doc = *snapshot.analysis.document;
     const auto& node = doc.nodes[id];
     for (const auto* field : {"name", "id", "inst", "cbName", "intAddr", "type"})
@@ -102,9 +103,9 @@ public:
 
     QVariant headerData(int column, Qt::Orientation orientation, int role) const override
     {
-        static const QStringList headings{QStringLiteral("对象"), QStringLiteral("匹配字段"),
-                                          QStringLiteral("片段"), QStringLiteral("行"), QStringLiteral("对象路径"), QStringLiteral("对象描述")};
-        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? headings.value(column) : QVariant{};
+        static const QStringList headings{UiText("对象"), UiText("匹配字段"),
+                                          UiText("片段"), UiText("行"), UiText("对象路径"), UiText("对象描述")};
+        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? UiHuman(headings.value(column)) : QVariant{};
     }
 
     QVariant data(const QModelIndex& index, int role) const override
@@ -163,17 +164,17 @@ void SclWorkspace::CreateSearchBar(QVBoxLayout* layout)
     auto* row = new QHBoxLayout;
     m_searchMode = new QComboBox(this);
     m_searchMode->setObjectName("SclSearchMode");
-    m_searchMode->addItems({QStringLiteral("全局搜索（整个工程）"), QStringLiteral("筛选当前表格")});
+    m_searchMode->addItems({UiText("全局搜索（整个工程）"), UiText("筛选当前表格")});
     m_query = new QLineEdit(this);
     m_query->setObjectName("SclQuery");
-    m_query->setAccessibleName(QStringLiteral("SCL 搜索关键词"));
-    m_query->setPlaceholderText(QStringLiteral("搜索名称、描述、引用、地址或规则编号"));
+    m_query->setAccessibleName(UiText("SCL 搜索关键词"));
+    m_query->setPlaceholderText(UiText("搜索名称、描述、引用、地址或规则编号"));
     m_query->setClearButtonEnabled(true);
-    m_exact = new QCheckBox(QStringLiteral("精确匹配"), this);
+    m_exact = new QCheckBox(UiText("精确匹配"), this);
     m_exact->setObjectName("SclExact");
-    m_cancelSearch = new QPushButton(style()->standardIcon(QStyle::SP_BrowserStop), QStringLiteral("取消搜索"), this);
+    m_cancelSearch = new QPushButton(style()->standardIcon(QStyle::SP_BrowserStop), UiText("取消搜索"), this);
     m_cancelSearch->setObjectName("SclCancelSearch");
-    m_export = new QPushButton(style()->standardIcon(QStyle::SP_DialogSaveButton), QStringLiteral("导出问题"), this);
+    m_export = new QPushButton(style()->standardIcon(QStyle::SP_DialogSaveButton), UiText("导出问题"), this);
     m_export->setObjectName("SclExport");
     m_export->setEnabled(false);
     row->addWidget(m_searchMode);
@@ -193,22 +194,22 @@ void SclWorkspace::CreateSearchBar(QVBoxLayout* layout)
         filters->addWidget(edit);
         return edit;
     };
-    m_iedFilter = input("SclIedFilter", QStringLiteral("IED 名称"), 160);
-    m_typeFilter = input("SclTypeFilter", QStringLiteral("对象类型"), 135);
+    m_iedFilter = input("SclIedFilter", UiText("IED 名称"), 160);
+    m_typeFilter = input("SclTypeFilter", UiText("对象类型"), 135);
     m_fcFilter = input("SclFcFilter", QStringLiteral("FC"), 65);
     m_severityFilter = new QComboBox(this);
     m_severityFilter->setObjectName("SclSeverityFilter");
-    m_severityFilter->setAccessibleName(QStringLiteral("问题严重度"));
-    m_severityFilter->addItems({QStringLiteral("全部级别"), QStringLiteral("错误"), QStringLiteral("警告"), QStringLiteral("提示")});
+    m_severityFilter->setAccessibleName(UiText("问题严重度"));
+    m_severityFilter->addItems({UiText("全部级别"), UiText("错误"), UiText("警告"), UiText("提示")});
     filters->addWidget(m_severityFilter);
     m_searchStatus = new QLabel(this);
     m_searchStatus->setObjectName("SclSearchStatus");
     m_searchStatus->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     filters->addWidget(m_searchStatus, 1);
-    m_moreResults = new QPushButton(QStringLiteral("显示更多"), this);
+    m_moreResults = new QPushButton(UiText("显示更多"), this);
     m_moreResults->setObjectName("SclMoreResults");
     filters->addWidget(m_moreResults);
-    m_motion = new QCheckBox(QStringLiteral("动效"), this);
+    m_motion = new QCheckBox(UiText("动效"), this);
     m_motion->setChecked(true);
     filters->addWidget(m_motion);
     layout->addLayout(filters);
@@ -235,6 +236,7 @@ void SclWorkspace::CreateSearchBar(QVBoxLayout* layout)
     connect(m_cancelSearch, &QPushButton::clicked, this, &SclWorkspace::CancelSearch);
     connect(m_export, &QPushButton::clicked, this, &SclWorkspace::SaveIssues);
     auto* find = new QShortcut(QKeySequence::Find, this);
+    find->setObjectName("SclFindShortcut");
     find->setContext(Qt::WidgetWithChildrenShortcut);
     connect(find, &QShortcut::activated, m_query, [this] {
         if (m_tableModes->currentIndex() == 1 && m_taskBrowser->IsMmsPage())
@@ -257,7 +259,7 @@ void SclWorkspace::AttachSearchResults()
     m_results->setSelectionMode(QAbstractItemView::SingleSelection);
     m_results->setAlternatingRowColors(true);
     m_results->setShowGrid(false);
-    m_results->setAccessibleName(QStringLiteral("搜索结果"));
+    m_results->setAccessibleName(UiText("搜索结果"));
     m_results->setWordWrap(false);
     m_results->verticalHeader()->hide();
     m_results->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
@@ -273,7 +275,7 @@ void SclWorkspace::AttachSearchResults()
     });
     m_results->setColumnWidth(0, 160);
     m_results->setColumnWidth(2, 250);
-    m_tables->addTab(m_results, QStringLiteral("搜索结果"));
+    m_tables->addTab(m_results, UiText("搜索结果"));
     connect(m_results, &QTableView::activated, this, [this](const QModelIndex& index) {
         if (!index.isValid())
             return;
@@ -405,7 +407,7 @@ void SclWorkspace::BeginSearch()
         query.scope = TableScope(m_tables->currentWidget());
         if (query.scope == SearchScope::All)
         {
-            m_searchError = QStringLiteral("请选择可筛选的表格。");
+            m_searchError = UiText("请选择可筛选的表格。");
             UpdateSearchStatus();
             return;
         }
@@ -438,28 +440,28 @@ void SclWorkspace::UpdateSearchStatus()
 {
     const bool filter = m_searchMode->currentIndex() == 1;
     m_query->setPlaceholderText(filter && m_tables->currentWidget() == m_dataSets
-        ? QStringLiteral("筛选当前数据集列表")
+        ? UiText("筛选当前数据集列表")
         : filter && m_tables->currentWidget() == m_members
-        ? QStringLiteral("筛选当前数据集成员")
-        : QStringLiteral("搜索名称、描述、引用、地址或规则编号"));
+        ? UiText("筛选当前数据集成员")
+        : UiText("搜索名称、描述、引用、地址或规则编号"));
     m_cancelSearch->setEnabled(m_searching || m_searchDelay->isActive());
     m_moreResults->setVisible(m_resultsModel->rowCount() < m_resultsModel->total());
     QString text;
     if (!m_searchError.isEmpty())
         text = m_searchError;
     else if (m_searchCancelled)
-        text = QStringLiteral("搜索已取消 · 已收到 %1 条（结果不完整）").arg(m_resultsModel->total());
+        text = UiText("搜索已取消 · 已收到 %1 条（结果不完整）").arg(m_resultsModel->total());
     else if (m_searchDelay->isActive())
-        text = QStringLiteral("等待搜索…");
+        text = UiText("等待搜索…");
     else if (m_searching)
-        text = QStringLiteral("正在搜索… 已找到 %1 条").arg(m_filteredTable ? int(m_filteredRows.size()) : m_resultsModel->total());
+        text = UiText("正在搜索… 已找到 %1 条").arg(m_filteredTable ? int(m_filteredRows.size()) : m_resultsModel->total());
     else if (m_filteredTable)
-        text = QStringLiteral("筛选后 %1 行").arg(m_filteredTable->model()->rowCount());
+        text = UiText("筛选后 %1 行").arg(m_filteredTable->model()->rowCount());
     else if (m_tables->currentWidget() == m_results)
-        text = m_resultsModel->total() == 0 ? QStringLiteral("没有匹配结果")
-            : QStringLiteral("共 %1 条 · 已显示 %2 条").arg(m_resultsModel->total()).arg(m_resultsModel->rowCount());
+        text = m_resultsModel->total() == 0 ? UiText("没有匹配结果")
+            : UiText("共 %1 条 · 已显示 %2 条").arg(m_resultsModel->total()).arg(m_resultsModel->rowCount());
     else
-        text = QStringLiteral("Ctrl+F 搜索");
+        text = UiText("Ctrl+F 搜索");
     m_searchStatus->setText(text);
     m_searchStatus->setToolTip(text.toHtmlEscaped());
 }
@@ -469,9 +471,9 @@ void SclWorkspace::SaveIssues()
     const auto snapshot = m_snapshot;
     if (!snapshot || m_exporting)
         return;
-    const QString jsonFilter = QStringLiteral("JSON 校验摘要 (*.json)");
-    const QString csvFilter = QStringLiteral("CSV 校验摘要 (*.csv)");
-    QFileDialog dialog(this, QStringLiteral("导出当前文档的全部校验问题与覆盖范围"));
+    const QString jsonFilter = UiText("JSON 校验摘要 (*.json)");
+    const QString csvFilter = UiText("CSV 校验摘要 (*.csv)");
+    QFileDialog dialog(this, UiText("导出当前文档的全部校验问题与覆盖范围"));
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     dialog.setNameFilters({jsonFilter, csvFilter});
     dialog.setDefaultSuffix(QStringLiteral("json"));
@@ -486,7 +488,7 @@ void SclWorkspace::SaveIssues()
         || (!path.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive) && dialog.selectedNameFilter() == csvFilter);
     m_exporting = true;
     m_export->setEnabled(false);
-    m_exportStatus->setText(QStringLiteral("正在导出校验摘要…"));
+    m_exportStatus->setText(UiText("正在导出校验摘要…"));
     m_exportStatus->show();
     auto* watcher = new QFutureWatcher<QString>(this);
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, path] {
@@ -494,8 +496,8 @@ void SclWorkspace::SaveIssues()
         watcher->deleteLater();
         m_exporting = false;
         m_export->setEnabled(bool(m_snapshot));
-        m_exportStatus->setText(error.isEmpty() ? QStringLiteral("已导出 %1").arg(QFileInfo(path).fileName())
-                                                : QStringLiteral("导出失败：%1").arg(error));
+        m_exportStatus->setText(error.isEmpty() ? UiText("已导出 %1").arg(QFileInfo(path).fileName())
+                                                : UiText("导出失败：%1").arg(error));
     });
     watcher->setFuture(QtConcurrent::run([snapshot, path, csv] {
         return ExportSclIssues(*snapshot, path, csv ? IssueFormat::Csv : IssueFormat::Json);

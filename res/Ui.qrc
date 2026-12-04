@@ -2,6 +2,9 @@
   <qresource prefix="/ui">
     <file alias="App.qss">ui/App.qss</file>
     <file alias="Ui_en.json">ui/Ui_en.json</file>
+    <file alias="Legacy_en.json">ui/Legacy_en.json</file>
+    <file alias="Help_zh.txt">ui/Help_zh.txt</file>
+    <file alias="Help_en.txt">ui/Help_en.txt</file>
     <file alias="icons/dark/16/app.png">ui/icons/dark/16/app.png</file>
     <file alias="icons/dark/16/module-diagnostics.png">ui/icons/dark/16/module-diagnostics.png</file>
     <file alias="icons/dark/16/module-help.png">ui/icons/dark/16/module-help.png</file>

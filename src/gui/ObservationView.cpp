@@ -1,3 +1,8 @@
+#include <QPlainTextEdit>
+#include <QTextEdit>
+#include <QDir>
+#include <QKeyEvent>
+#include "AppSettings.hpp"
 #include "ObservationView.hpp"
 #include "SclInspector.hpp"
 #include "SclTableInteraction.hpp"
@@ -37,7 +42,7 @@
 #include <algorithm>
 #include <cmath>
 namespace iec61850sim {
-QString ObservationText(const char* text){return QCoreApplication::translate("iec61850sim::UiObservation",text);}
+QString ObservationText(const char* text){return UiTimeCaption(QCoreApplication::translate("iec61850sim::UiObservation",text));}
 QString ObservationReason(const QString& reason){
     static const QHash<QString,const char*> messages={
         {"canvas-card-budget-32","当前画布已达到 32 张卡片上限。请关闭卡片或选择其他画布。"},
@@ -67,7 +72,7 @@ public:
 };
 void SetupTable(QTableWidget* table,const char* name){table->setObjectName(name);table->setMinimumSize(0,0);table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setWordWrap(true);table->setTextElideMode(Qt::ElideNone);table->horizontalHeader()->setStretchLastSection(true);auto* interaction=new SclTableInteraction(table);interaction->SetModel(table->model());interaction->SetEnabled(true);}
 void Cell(QTableWidget* table,int row,int column,const QString& value,const QString& full={}){auto* item=new QTableWidgetItem(value);item->setData(SclTableInteraction::FullValueRole,full.isNull()?value:full);table->setItem(row,column,item);}
-QString Time(qint64 ms){return QDateTime::fromMSecsSinceEpoch(ms,Qt::UTC).toOffsetFromUtc(28800).toString(Qt::ISODateWithMs);}
+QString Time(qint64 ms){return DisplayDateTime(QDateTime::fromMSecsSinceEpoch(ms,Qt::UTC));}
 QString Badge(const ObservationCard& card){QSet<QString> sources;for(const auto& b:card.bindings)sources.insert(b.kind=="FILE"?"FILE":"DEMO · "+b.kind);auto list=sources.values();std::sort(list.begin(),list.end());return list.size()>1?ObservationText("混合来源")+" · "+list.join(" + "):list.value(0);}
 class MdiStyle final:public QProxyStyle {
 public:
@@ -117,11 +122,11 @@ protected:
 class CardContent final:public QWidget {
 public:
     QLabel *identity,*value,*meaning;TrendPlot* plot;QTableWidget* table;
-    CardContent(){auto* layout=new QVBoxLayout(this);layout->setContentsMargins(5,4,5,4);identity=Label("");value=Label("");meaning=Label("");layout->addWidget(identity);layout->addWidget(value);layout->addWidget(meaning);plot=new TrendPlot;layout->addWidget(plot);table=new ObservationTable(0,11);SetupTable(table,"ObservationValues");table->setColumnWidth(0,230);table->setColumnWidth(1,140);table->setColumnWidth(4,220);layout->addWidget(table,1);setMinimumSize(0,0);}
+    CardContent(){auto* layout=new QVBoxLayout(this);layout->setContentsMargins(5,4,5,4);identity=Label("");value=Label("");value->setProperty("UiRawValue",true);identity->setProperty("UiRawValue",true);meaning=Label("");layout->addWidget(identity);layout->addWidget(value);layout->addWidget(meaning);plot=new TrendPlot;layout->addWidget(plot);table=new ObservationTable(0,11);SetupTable(table,"ObservationValues");table->setColumnWidth(0,230);table->setColumnWidth(1,140);table->setColumnWidth(4,220);layout->addWidget(table,1);setMinimumSize(0,0);}
 };
 }
 ObservationView::ObservationView(ObservationService* service,ConnectionProfileStore* profiles,QWidget* parent):QWidget(parent),m_service(service),m_profiles(profiles){
-    setObjectName("ObservationView");m_mdiStyle=new MdiStyle;m_mdiStyle->setParent(this);setMinimumSize(0,0);auto* layout=new QVBoxLayout(this);layout->setContentsMargins(6,4,6,4);layout->addWidget(Label("观测台 · FILE 只读 / DEMO 本地源；时间对齐不表示设备物理同步。"));
+    setObjectName("ObservationView");qApp->installEventFilter(this);m_mdiStyle=new MdiStyle;m_mdiStyle->setParent(this);setMinimumSize(0,0);auto* layout=new QVBoxLayout(this);layout->setContentsMargins(6,4,6,4);layout->addWidget(Label("观测台 · FILE 只读 / DEMO 本地源；时间对齐不表示设备物理同步。"));
     auto* tools=new QWidget;auto* toolGrid=new QGridLayout(tools);toolGrid->setContentsMargins(0,0,0,0);layout->addWidget(tools);
     m_type=new QComboBox;m_type->setObjectName("ObsCardType");m_type->addItems({"numeric","trend","status","table"});m_type->setMinimumHeight(28);toolGrid->addWidget(m_type,0,0);
     const auto action=[&](int row,int col,const char* name,const char* text,auto callback){auto* b=Button(name,text);toolGrid->addWidget(b,row,col);connect(b,&QPushButton::clicked,this,callback);};
@@ -173,9 +178,9 @@ void ObservationView::Inspect(){if(m_loading)return;m_loading=true;const auto* c
 }
 void ObservationView::Query(){++m_generation;if(m_cancel)m_cancel->store(true);m_queryPending=true;if(isVisible())StartQuery();}
 void ObservationView::StartQuery(){if(m_query.isRunning()||!m_queryPending)return;m_queryPending=false;m_runningGeneration=m_generation;m_runningCatalogue=m_service->CatalogueRevision();const auto variables=m_service->Catalogue();const auto text=m_search->text();const int page=m_page;m_cancel=std::make_shared<std::atomic_bool>(false);const auto cancel=m_cancel;m_query.setFuture(QtConcurrent::run([variables,text,page,cancel]{SearchResult result;for(const auto& v:variables){if(cancel->load())return SearchResult{};if(!text.isEmpty()&&!(v.kind+' '+v.ied+' '+v.key+' '+v.description).contains(text,Qt::CaseInsensitive))continue;if(result.total>=page*100&&result.rows.size()<100)result.rows.append(v);++result.total;}return result;}));}
-void ObservationView::Save(bool as){QString path=m_path;if(path.isEmpty()||as)path=QFileDialog::getSaveFileName(this,ObservationText("保存观测场景"),"Scene.observation.json","Observation (*.observation.json)",nullptr,QFileDialog::DontUseNativeDialog);if(path.isEmpty())return;QString error;if(!m_service->SaveFile(path,&error)){Feedback(error);return;}m_path=path;m_dirty=false;Feedback(ObservationText("场景已原子保存；不含值、缓存或运行连接。"));}
+void ObservationView::Save(bool as){QString path=m_path;if(path.isEmpty()||as)path=QFileDialog::getSaveFileName(this,ObservationText("保存观测场景"),QDir(UiOption("storage.sceneDirectory").toString()).filePath("Scene.observation.json"),"Observation (*.observation.json)",nullptr,QFileDialog::DontUseNativeDialog);if(path.isEmpty())return;QString error;if(!m_service->SaveFile(path,&error)){Feedback(error);return;}m_path=path;m_dirty=false;Feedback(ObservationText("场景已原子保存；不含值、缓存或运行连接。"));}
 void ObservationView::Open(){const auto path=QFileDialog::getOpenFileName(this,ObservationText("打开观测场景"),{},"Observation (*.observation.json)",nullptr,QFileDialog::DontUseNativeDialog);if(path.isEmpty())return;if(m_dirty&&QMessageBox::question(this,ObservationText("打开观测场景"),ObservationText("替换当前观测布局？未保存的场景修改将丢弃。"))!=QMessageBox::Yes)return;QString error;if(!m_service->LoadFile(path,&error)){Feedback(error);return;}m_path=path;m_dirty=false;Feedback(ObservationText("窗口已恢复；值与缓存为空，所有源等待显式重新绑定。"));}
-bool ObservationView::eventFilter(QObject* object,QEvent* event){if(event->type()==QEvent::Resize)for(auto* area:m_areas)if(object==area->viewport()){QTimer::singleShot(0,this,[this,guard=QPointer<QMdiArea>(area)]{if(m_reconciling||!guard)return;for(auto* w:guard->subWindowList())static_cast<CanvasWindow*>(w)->Constrain();});break;}return QWidget::eventFilter(object,event);}
+bool ObservationView::eventFilter(QObject* object,QEvent* event){if(m_tabs&&isVisible()&&(event->type()==QEvent::KeyPress||event->type()==QEvent::ShortcutOverride)){auto* key=static_cast<QKeyEvent*>(event);auto* focus=QApplication::focusWidget();bool editor=false;for(auto* p=focus;p;p=p->parentWidget()){if(qobject_cast<QLineEdit*>(p)||qobject_cast<QPlainTextEdit*>(p)||qobject_cast<QTextEdit*>(p)||qobject_cast<QComboBox*>(p))editor=true;if(p==this)break;}const auto* area=m_areas.value(m_tabs->currentIndex());if(key->key()==Qt::Key_Space&&key->modifiers()==Qt::NoModifier&&focus&&area&&area->isAncestorOf(focus)&&!editor){key->accept();if(event->type()==QEvent::KeyPress)m_service->SetPaused(m_tabs->currentIndex(),!m_service->Canvases()[m_tabs->currentIndex()].paused);return true;}}if(event->type()==QEvent::Resize)for(auto* area:m_areas)if(object==area->viewport()){QTimer::singleShot(0,this,[this,guard=QPointer<QMdiArea>(area)]{if(m_reconciling||!guard)return;for(auto* w:guard->subWindowList())static_cast<CanvasWindow*>(w)->Constrain();});break;}return QWidget::eventFilter(object,event);}
 void ObservationView::Retranslate(){for(auto* widget:findChildren<QWidget*>()+m_navigation->findChildren<QWidget*>()+m_inspectorPane->findChildren<QWidget*>()){const auto text=widget->property("ObservationText").toByteArray();if(text.isEmpty())continue;if(auto* label=qobject_cast<QLabel*>(widget))label->setText(ObservationText(text));if(auto* button=qobject_cast<QAbstractButton*>(widget))button->setText(ObservationText(text));}for(int i=0;i<6;++i)m_tabs->setTabText(i,ObservationText("画布")+QString::number(i+1));m_paused->setText(ObservationText("暂停画布绘制（采集继续）"));m_clock->setText(ObservationText("可控 DEMO 时钟"));const int resume=m_resume->currentIndex();m_resume->clear();m_resume->addItems({ObservationText("恢复到最新时刻"),ObservationText("继续冻结切片")});m_resume->setCurrentIndex(qMax(0,resume));m_search->setPlaceholderText(ObservationText("筛选全部有界来源目录"));m_bindings->setHorizontalHeaderLabels({ObservationText("引用"),"source UUID","fingerprint","state"});Render();}
 void ObservationView::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::LanguageChange)Retranslate();else if(event->type()==QEvent::PaletteChange&&m_tabs)Render();}
 void ObservationView::showEvent(QShowEvent* event){QWidget::showEvent(event);emit VisibilityChanged(true);Reconcile();Query();}

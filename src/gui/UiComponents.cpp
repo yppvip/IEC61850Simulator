@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "UiComponents.hpp"
 #include "ThemeTokens.hpp"
 #include <QEvent>
@@ -41,7 +42,7 @@ UiStatusBadge::UiStatusBadge(Status status,QWidget* parent):QLabel(parent),m_sta
 void UiStatusBadge::Refresh()
 {
     const auto t=ThemeTokens::Current();
-    const QStringList names={tr("就绪"),tr("旧值"),tr("受限"),tr("失败"),tr("离线")};
+    const QStringList names={UiText("就绪"),UiText("旧值"),UiText("受限"),UiText("失败"),UiText("离线")};
     const QStringList marks={"● ","~ ","△ ","× ","○ "};
     const QList<QColor> colors={t.live,t.warning,t.warning,t.error,t.offline};
     setText(marks[int(m_status)]+names[int(m_status)]); StyleBadge(*this,colors[int(m_status)]);
@@ -60,8 +61,8 @@ UiEmptyState::UiEmptyState(QWidget* parent):QWidget(parent)
 }
 void UiEmptyState::Retranslate()
 {
-    m_title->setText(tr("尚未选择对象")); m_description->setText(tr("选择文件或对象后显示同一快照中的依据。"));
-    m_action->setText(tr("选择对象"));
+    m_title->setText(UiText("尚未选择对象")); m_description->setText(UiText("选择文件或对象后显示同一快照中的依据。"));
+    m_action->setText(UiText("选择对象"));
 }
 void UiEmptyState::changeEvent(QEvent* event)
 {

@@ -1,0 +1,18 @@
+{
+  "stage": "T12.9",
+  "networkUsed": false,
+  "settingsCategories": 10,
+  "sizes": [[1600,1000],[1280,800],[1000,640]],
+  "scales": [1,1.25,1.5,2],
+  "themes": ["dark","light"],
+  "languages": ["zh","en"],
+  "taskCapacity": 200,
+  "logDisplayRows": 5000,
+  "logTailBytes": 1048576,
+  "logSearchExportBytes": 67108864,
+  "objectSearchRows": 64,
+  "defaultOffsetMinutes": 480,
+  "retained": ["snapshot","source identifiers","simulation UUID","monitoring UUID","observation card UUID","uncommitted typed draft"],
+  "cases": ["settings apply/discard/cancel","theme/language/font/time without restart","raw Chinese IED/name and clipboard","shortcut editor/prefix/F1 conflicts and persisted rebind","current-snapshot object search and stale result cleanup","bilingual help","service-specific task cancellation","background DEMO log search","atomic log export","metadata-only diagnostic package"],
+  "limits": ["native program-driven tests are separate from offscreen","physical DPI and independent human usability remain separate","no device communication or protocol settings activation","T12.10 not executed"]
+}

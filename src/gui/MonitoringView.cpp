@@ -1,3 +1,6 @@
+#include "UiText.hpp"
+#include <QDir>
+#include "AppSettings.hpp"
 #include "MonitoringView.hpp"
 #include "ObservationService.hpp"
 #include "ObservationView.hpp"
@@ -25,7 +28,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 namespace iec61850sim {
-QString MonitoringText(const char* text){return QCoreApplication::translate("iec61850sim::UiMonitoring",text);}
+QString MonitoringText(const char* text){return UiTimeCaption(QCoreApplication::translate("iec61850sim::UiMonitoring",text));}
 namespace {
 QLabel* Label(const char* text){auto* l=new QLabel(MonitoringText(text));l->setProperty("MonitoringText",text);l->setWordWrap(true);l->setTextFormat(Qt::PlainText);l->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);return l;}
 QPushButton* Button(const char* name,const char* text){auto* b=new QPushButton(MonitoringText(text));b->setProperty("MonitoringText",text);b->setObjectName(name);b->setMinimumHeight(28);return b;}
@@ -33,7 +36,7 @@ QCheckBox* Check(const char* name,const char* text){auto* b=new QCheckBox(Monito
 QWidget* Scroll(QWidget* child){auto* s=new QScrollArea;s->setWidgetResizable(true);s->setFrameShape(QFrame::NoFrame);s->setMinimumSize(0,0);s->setWidget(child);return s;}
 SclTableInteraction* Table(QTableWidget* t,const char* name){t->setObjectName(name);t->setEditTriggers(QAbstractItemView::NoEditTriggers);t->setSelectionMode(QAbstractItemView::SingleSelection);t->setWordWrap(true);t->setTextElideMode(Qt::ElideNone);t->setMinimumSize(0,150);t->horizontalHeader()->setStretchLastSection(true);auto* i=new SclTableInteraction(t);i->SetModel(t->model());i->SetEnabled(true);return i;}
 void Cell(QTableWidget* t,int r,int c,const QString& text,const QString& full={}){auto* i=new QTableWidgetItem(text);i->setData(SclTableInteraction::FullValueRole,full.isNull()?text:full);t->setItem(r,c,i);}
-QString Time(const QDateTime& t){return t.isValid()?t.toOffsetFromUtc(28800).toString(Qt::ISODateWithMs):MonitoringText("未初始化");}
+QString Time(const QDateTime& t){return t.isValid()?DisplayDateTime(t):MonitoringText("未初始化");}
 QString Numbers(const QVector<double>& numbers){QStringList result;for(const auto n:numbers)result.append(QString::number(n,'g',8));return result.join(", ");}
 class Sparkline final:public QWidget {
 public:
@@ -88,7 +91,7 @@ MonitoringView::MonitoringView(MonitoringService* service,ConnectionProfileStore
     auto* eventPage=new QWidget;auto* eventLayout=new QVBoxLayout(eventPage);eventLayout->setSizeConstraint(QLayout::SetMinimumSize);m_eventFilter=new QLineEdit;m_eventFilter->setObjectName("MonEventFilter");m_eventFilter->setMaxLength(256);eventLayout->addWidget(m_eventFilter);m_events=new QTableWidget(0,4);Table(m_events,"MonEvents");m_events->setColumnWidth(0,220);m_events->setColumnWidth(1,260);eventLayout->addWidget(m_events,1);m_eventInfo=Label("");eventLayout->addWidget(m_eventInfo);
     auto* eventActions=new QHBoxLayout;auto* eventPrevious=Button("MonEventPrevious","上一页");auto* eventNext=Button("MonEventNext","下一页");auto* exportEvents=Button("MonExport","导出事件与绑定草案");for(auto* b:{eventPrevious,eventNext,exportEvents})eventActions->addWidget(b);eventLayout->addLayout(eventActions);
     connect(m_eventFilter,&QLineEdit::textChanged,this,[this]{m_eventPage=0;Refresh();});connect(eventPrevious,&QPushButton::clicked,this,[this]{if(m_eventPage>0)--m_eventPage;Refresh();});connect(eventNext,&QPushButton::clicked,this,[this]{++m_eventPage;Refresh();});
-    connect(exportEvents,&QPushButton::clicked,this,[this]{const auto bytes=m_service->Export(m_session);const auto path=QFileDialog::getSaveFileName(this,MonitoringText("导出事件与绑定草案"),"DEMO.Monitoring.json","JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);if(path.isEmpty())return;QFile file(path);if(!file.open(QIODevice::WriteOnly|QIODevice::NewOnly)){Feedback("导出失败；原文件保持。");return;}if(file.write(bytes)!=bytes.size()||!file.flush()){file.close();file.remove();Feedback("导出失败；原文件保持。");return;}Feedback("已导出 DEMO 事件与草案；未创建观测窗口。");});m_pages->addTab(Scroll(eventPage),{});
+    connect(exportEvents,&QPushButton::clicked,this,[this]{const auto bytes=m_service->Export(m_session);const auto path=QFileDialog::getSaveFileName(this,MonitoringText("导出事件与绑定草案"),QDir(UiOption("storage.exportDirectory").toString()).filePath("DEMO.Monitoring.json"),"JSON (*.json)",nullptr,QFileDialog::DontConfirmOverwrite);if(path.isEmpty())return;QFile file(path);if(!file.open(QIODevice::WriteOnly|QIODevice::NewOnly)){Feedback("导出失败；原文件保持。");return;}if(file.write(bytes)!=bytes.size()||!file.flush()){file.close();file.remove();Feedback("导出失败；原文件保持。");return;}Feedback("已导出 DEMO 事件与交接记录；建卡结果见 targetCard。");});m_pages->addTab(Scroll(eventPage),{});
 
     auto* diagnostics=new QWidget;auto* diagnosticLayout=new QVBoxLayout(diagnostics);diagnosticLayout->addWidget(Label("RTT 与速率为合成配置指标；网络、网卡、实际设备连接与协议诊断均未接入。"));m_diagnostics=Label("");m_diagnostics->setObjectName("MonDiagnostics");m_diagnostics->setTextInteractionFlags(Qt::TextSelectableByMouse);diagnosticLayout->addWidget(m_diagnostics);
     m_reject=Check("MonRejectStart","下次开始模拟拒绝");m_reconnectFails=Check("MonReconnectFails","下次重连连续三次失败");diagnosticLayout->addWidget(m_reject);diagnosticLayout->addWidget(m_reconnectFails);diagnosticLayout->addStretch();
@@ -132,7 +135,7 @@ void MonitoringView::Inspect(){const auto source=m_rendered&&m_rendered->id==m_s
     if(!m_inspectorPane->isVisible()||m_inspector->CurrentPage()!=InspectorPage::Evidence)return;
     QVector<ObservationDraft> drafts;for(const auto& d:m_service->Drafts())drafts.append(d);const QSignalBlocker block(m_drafts);m_drafts->setRowCount(drafts.size());for(int row=0;row<drafts.size();++row){const auto& d=drafts[row];const QStringList cells{d.key,QString::number(d.canvas+1)+" / "+d.card,d.ied+" / "+d.session.toString(),d.state,d.id.toString()};for(int c=0;c<cells.size();++c)Cell(m_drafts,row,c,cells[c]);}
 }
-void MonitoringView::DraftMenu(QMenu& menu,const QModelIndex& index){for(auto* action:menu.actions())if(action->text()==SclTableInteraction::tr("查看原文")){action->setEnabled(false);action->setToolTip(MonitoringText("合成运行值没有设备 XML 原文；不生成假行号，也不发布 SCL 快照。"));}if(!index.isValid()||!m_rendered)return;const auto key=index.siblingAtColumn(0).data(Qt::UserRole).toString();const auto session=m_session;const auto generation=m_viewGeneration;
+void MonitoringView::DraftMenu(QMenu& menu,const QModelIndex& index){for(auto* action:menu.actions())if(action->text()==UiText("查看原文")){action->setEnabled(false);action->setToolTip(MonitoringText("合成运行值没有设备 XML 原文；不生成假行号，也不发布 SCL 快照。"));}if(!index.isValid()||!m_rendered)return;const auto key=index.siblingAtColumn(0).data(Qt::UserRole).toString();const auto session=m_session;const auto generation=m_viewGeneration;
     auto* add=menu.addMenu(MonitoringText("加入观测台"));for(int canvas=0;canvas<6;++canvas){auto* canvasMenu=add->addMenu(MonitoringText("画布")+QString::number(canvas+1));for(const auto& card:QStringList{"numeric","trend","status","table"}){auto* action=canvasMenu->addAction(card);action->setObjectName(QString("MonDraft_%1_%2").arg(canvas).arg(card));connect(action,&QAction::triggered,this,[this,session,key,generation,canvas,card]{if(session!=m_session||generation!=m_viewGeneration)return;const auto id=m_service->AddDraft(session,key,canvas,card);if(id.isNull()){Feedback("草案未创建：源已失效或达到 64 条上限。");return;}if(m_observation){QString error;const auto cardId=m_observation->AcceptDraft(id,&error);if(cardId.isNull()){Feedback("交接暂未建卡；草案保留，可在依据页重试。");m_feedback->setText(m_feedback->text()+" / "+ObservationReason(error));}else{m_lastObservationCard=cardId;Feedback("已按命中信号创建观测卡片；可显式打开，原监控选择保留。");}}else Feedback("已保存绑定草案；尚未建卡。");});}}
     auto* simulation=menu.addAction(MonitoringText("前往自有仿真改值"));connect(simulation,&QAction::triggered,this,&MonitoringView::OpenSimulation);
 }

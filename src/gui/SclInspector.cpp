@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclInspector.hpp"
 #include <QLabel>
 #include <QStackedWidget>
@@ -11,7 +12,7 @@ SclInspector::SclInspector(QWidget* parent) : QTabWidget(parent) {
     for (size_t i=0; i<m_pages.size(); ++i) {
         auto* stack = m_pages[i] = new QStackedWidget(this);
         stack->setMinimumSize(0,0); stack->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
-        auto* empty = new QLabel(tr("请选择一条记录；当前尚未取得内容。"),stack);
+        auto* empty = new QLabel(UiText("请选择一条记录；当前尚未取得内容。"),stack);
         empty->setWordWrap(true); empty->setAlignment(Qt::AlignTop | Qt::AlignLeft); empty->setMargin(8);
         empty->setObjectName("SclInspectorEmpty"); stack->addWidget(empty);
         addTab(stack,{});

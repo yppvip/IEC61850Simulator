@@ -1,3 +1,4 @@
+#include "AppSettings.hpp"
 #include "MonitoringService.hpp"
 #include <QJsonArray>
 #include <QJsonObject>
@@ -88,6 +89,6 @@ QVector<MonitoringEvent> MonitoringService::Events(const QUuid& id,const QString
 QByteArray MonitoringService::Export(const QUuid& id) const {
     QJsonArray events,drafts;for(int page=0;page<50;++page){const auto rows=Events(id,{},page);for(const auto& e:rows)events.append(QJsonObject{{"sequence",qint64(e.sequence)},{"session",e.session.toString()},{"utc",e.utc.toString(Qt::ISODateWithMs)},{"source","DEMO_MONITOR"},{"action",e.action},{"detail",e.detail}});if(rows.size()<100)break;}
     for(const auto& d:m_drafts)if(id.isNull()||d.session==id)drafts.append(QJsonObject{{"id",d.id.toString()},{"session",d.session.toString()},{"profile",d.profile.toString()},{"source",d.source},{"fingerprint",d.fingerprint},{"ied",d.ied},{"key",d.key},{"canvas",d.canvas},{"card",d.card},{"state",d.state},{"targetCard",d.targetCard.toString()},{"createdUtc",d.createdUtc.toString(Qt::ISODateWithMs)}});
-    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO_MONITOR"},{"networkUsed",false},{"cardsCreated",std::any_of(m_drafts.cbegin(),m_drafts.cend(),[&](const auto& d){return (id.isNull()||id==d.session)&&!d.targetCard.isNull();})},{"locale",QLocale().name()},{"displayOffset","+08:00"},{"droppedEvents",qint64(m_dropped)},{"events",events},{"drafts",drafts}}).toJson(QJsonDocument::Indented);
+    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO_MONITOR"},{"networkUsed",false},{"cardsCreated",std::any_of(m_drafts.cbegin(),m_drafts.cend(),[&](const auto& d){return (id.isNull()||id==d.session)&&!d.targetCard.isNull();})},{"locale",DisplayLocale()},{"displayOffset",DisplayOffsetMetadata()},{"droppedEvents",qint64(m_dropped)},{"events",events},{"drafts",drafts}}).toJson(QJsonDocument::Indented);
 }
 }

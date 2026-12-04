@@ -62,11 +62,13 @@ public:
     void ToggleInspector();
     void OpenNavigation();
     void SaveModuleLayout();
+    void NavigateFromCommand(const std::shared_ptr<const SclSnapshot>& snapshot,Scl::NodeId node);
 signals:
     void OpenUnitCopy(const QString& path);
 
 protected:
     bool eventFilter(QObject*, QEvent*) override;
+    void changeEvent(QEvent*) override;
     void hideEvent(QHideEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
@@ -115,6 +117,7 @@ private:
     void UpdateTabVisibility();
     void SetIedScope(Scl::NodeId ied);
     void UpdateOverview();
+    void RefreshDocumentSummary();
     void OpenAdvancedPage(QWidget* page);
     void OpenMemberPage(Scl::NodeId dataSet);
     void RefreshOverviewSummary();

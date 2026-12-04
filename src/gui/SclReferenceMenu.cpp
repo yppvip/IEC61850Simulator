@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
 
@@ -15,7 +16,7 @@ namespace
 {
 QString Preview(QString value)
 {
-    if (value.isEmpty()) return QStringLiteral("（空值）");
+    if (value.isEmpty()) return UiText("（空值）");
     value.replace("\r\n", QStringLiteral(" ↵ "));
     value.replace('\n', QStringLiteral(" ↵ "));
     value.replace('\r', QStringLiteral(" ↵ "));
@@ -56,7 +57,7 @@ void ConnectSclReferenceMenu(SclTableInteraction* interaction,
                     && hit.isValid() && view->model() == hit.model()
                     && !control->cancelled && (!guard || guard());
             };
-            auto* pending = menu.addAction(QStringLiteral("正在准备引用…"));
+            auto* pending = menu.addAction(UiText("正在准备引用…"));
             pending->setEnabled(false);
             auto* watcher = new QFutureWatcher<SclReferenceValues>(&menu);
             const auto handler = interaction->TraceHandler();
@@ -87,13 +88,13 @@ void ConnectSclReferenceMenu(SclTableInteraction* interaction,
                             for (const auto& entry : result.traceEntries)
                                 if (int(entry.kind) == it.key()) selection->values.push_back(entry);
                             if (selection->values.empty()) continue;
-                            auto* action = it.value()->addAction(QStringLiteral("查看关系"), &menu, [current, handler, selection] {
+                            auto* action = it.value()->addAction(UiText("查看关系"), &menu, [current, handler, selection] {
                                 if (current()) handler(selection);
                             });
                             action->setObjectName("SclShowReferenceTrace");
                         }
                     }
-                    if (result.limited) menu.addAction(QStringLiteral("引用列表受限 · 可在详情逐条查阅"))->setEnabled(false);
+                    if (result.limited) menu.addAction(UiText("引用列表受限 · 可在详情逐条查阅"))->setEnabled(false);
                 }
                 menu.removeAction(pending);
                 pending->deleteLater();

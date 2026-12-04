@@ -15,9 +15,15 @@ endif()
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
 
+add_library(UiPreferencesCore STATIC src/core/AppSettings.cpp src/core/AppSettings.hpp
+    src/core/UiTaskJournal.cpp src/core/UiTaskJournal.hpp src/core/UiDiagnostics.cpp src/core/UiDiagnostics.hpp
+    src/core/UiText.cpp src/core/UiText.hpp)
+target_include_directories(UiPreferencesCore PUBLIC src/core)
+target_link_libraries(UiPreferencesCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+
 add_library(ConnectionProfilesCore STATIC src/core/ConnectionProfileStore.cpp src/core/ConnectionProfileStore.hpp)
 target_include_directories(ConnectionProfilesCore PUBLIC src/core)
-target_link_libraries(ConnectionProfilesCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+target_link_libraries(ConnectionProfilesCore PUBLIC Qt${QT_VERSION_MAJOR}::Core UiPreferencesCore)
 add_library(MonitoringCore STATIC src/core/MonitoringService.cpp src/core/MonitoringService.hpp src/core/MonitoringQuery.cpp src/core/MonitoringQuery.hpp)
 target_include_directories(MonitoringCore PUBLIC src/core)
 target_link_libraries(MonitoringCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION_MAJOR}::Concurrent)
@@ -30,7 +36,7 @@ target_link_libraries(ModelReadCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION
 
 add_library(SimulationCore STATIC src/core/TypedValue.cpp src/core/TypedValue.hpp src/core/SimulationService.cpp src/core/SimulationService.hpp)
 target_include_directories(SimulationCore PUBLIC src/core)
-target_link_libraries(SimulationCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
+target_link_libraries(SimulationCore PUBLIC Qt${QT_VERSION_MAJOR}::Core UiPreferencesCore)
 add_library(ObservationCore STATIC src/core/ObservationService.cpp src/core/ObservationService.hpp)
 target_include_directories(ObservationCore PUBLIC src/core)
 target_link_libraries(ObservationCore PUBLIC SimulationCore MonitoringCore)
@@ -86,7 +92,7 @@ add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAn
     src/core/SclTopology.cpp src/core/SclTopology.hpp src/core/SclTopologyResources.qrc)
 set_target_properties(SclApplication PROPERTIES AUTORCC ON)
 target_include_directories(SclApplication PUBLIC src/core)
-target_link_libraries(SclApplication PUBLIC SclAnalysis PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
+target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
 
 option(IEC61850_ENABLE_SCL_UNIT_EXPORT "Enable reviewed T11.4 unit export contracts (no general permission override)" OFF)
 add_library(SclEditCore STATIC
@@ -109,7 +115,9 @@ set(BUILD_EXAMPLES OFF CACHE BOOL "Build QtADS examples" FORCE)
 add_subdirectory(third_party/Qt-Advanced-Docking-System-5.0.0)
 
 add_library(UiFoundation STATIC
-    src/core/AppSettings.cpp src/core/AppSettings.hpp
+    src/gui/UiCommandRegistry.cpp src/gui/UiCommandRegistry.hpp
+    src/gui/UiLiveTranslations.cpp src/gui/UiLiveTranslations.hpp
+    src/gui/SettingsView.cpp src/gui/SettingsView.hpp
     src/gui/ThemeTokens.cpp src/gui/ThemeTokens.hpp
     src/gui/ThemeManager.cpp src/gui/ThemeManager.hpp
     src/gui/UiIcons.cpp src/gui/UiIcons.hpp
@@ -120,7 +128,7 @@ add_library(UiFoundation STATIC
     res/Ui.qrc)
 set_target_properties(UiFoundation PROPERTIES AUTORCC ON)
 target_include_directories(UiFoundation PUBLIC src/core src/gui)
-target_link_libraries(UiFoundation PUBLIC Qt${QT_VERSION_MAJOR}::Widgets ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+target_link_libraries(UiFoundation PUBLIC UiPreferencesCore Qt${QT_VERSION_MAJOR}::Widgets ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
 
 set(AppTarget IEC61850Simulator)
 set(MonitoringGuiSources src/gui/MonitoringView.cpp src/gui/MonitoringView.hpp)
@@ -146,7 +154,7 @@ add_executable(${AppTarget}
     src/core/ApplicationLogger.hpp
     src/core/RedisConfiguration.cpp
     src/core/RedisConfiguration.hpp
-    src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp
+    src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/UtilityViews.cpp src/gui/CommandPalette.cpp
     src/gui/MainWindow.hpp
     src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
@@ -317,6 +325,11 @@ if(BUILD_TESTING)
     endif()
 
     add_executable(SclFixtureBaselineTest tests/unit/SclFixtureBaselineTest.cpp)
+    add_executable(UiSettingsTest tests/unit/UiSettingsTest.cpp)
+    target_link_libraries(UiSettingsTest PRIVATE UiPreferencesCore SimulationCore ModelReadCore Qt${QT_VERSION_MAJOR}::Test)
+    set_target_properties(UiSettingsTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME UiSettingsTest COMMAND UiSettingsTest -o -,txt)
+    set_tests_properties(UiSettingsTest PROPERTIES TIMEOUT 30)
     add_executable(ObservationServiceTest tests/unit/ObservationServiceTest.cpp src/core/SclObservationCatalogue.cpp src/core/SclObservationCatalogue.hpp)
     target_link_libraries(ObservationServiceTest PRIVATE ObservationCore SclApplication Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(ObservationServiceTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
@@ -376,7 +389,7 @@ if(BUILD_TESTING)
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
-            src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/MainWindow.hpp src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
+            src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/UtilityViews.cpp src/gui/CommandPalette.cpp src/gui/MainWindow.hpp src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
             src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
             src/gui/SclSheetHeader.cpp src/gui/SclSheetHeader.hpp
             src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
@@ -419,6 +432,9 @@ if(BUILD_TESTING)
         set_tests_properties(Task12SimulationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12ModelReadWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12InspectorWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_test(NAME Task12SettingsWorkflow COMMAND MainWindowBaselineTest SettingsWorkflow -o -,txt)
+        add_test(NAME Task12UtilityWorkflow COMMAND MainWindowBaselineTest CommandWorkflow UtilityWorkflow -o -,txt)
+        set_tests_properties(Task12SettingsWorkflow Task12UtilityWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12ShellWorkflow COMMAND MainWindowBaselineTest ShellNavigation ShellIsolation ShellMigration ShellUserLayout -o -,txt)
         set_tests_properties(Task12ShellWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME SclObjectEvidenceWorkflow COMMAND MainWindowBaselineTest SclTask10EvidenceWorkflow -o -,txt)

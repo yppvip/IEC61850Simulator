@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclDataSetView.hpp"
 #include "SclAnalysisService.hpp"
 #include "SclMmsQuery.hpp"
@@ -37,8 +38,8 @@ QString RowStatus(const SclHierarchyResult& page)
     const auto n = int(page.rows.size());
     const auto range = n ? QStringLiteral("%1–%2").arg(page.offset + 1).arg(page.offset + n)
                          : QStringLiteral("0");
-    return page.limited ? QStringLiteral("显示 %1 · 已发现至少 %2 项（结果受限）").arg(range).arg(page.total)
-                        : QStringLiteral("显示 %1 / %2 项").arg(range).arg(page.total);
+    return page.limited ? UiText("显示 %1 · 已发现至少 %2 项（结果受限）").arg(range).arg(page.total)
+                        : UiText("显示 %1 / %2 项").arg(range).arg(page.total);
 }
 
 bool SameFilter(const SclHierarchyRequest& a, const SclHierarchyRequest& b)
@@ -88,10 +89,10 @@ public:
 
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override
     {
-        static const QStringList headers{tr("名称 / 成员序号"), tr("所属位置 / 声明范围"), tr("类别 / FC"),
-            tr("状态 / 数量"), tr("描述"), tr("原始 doName"), tr("原始 daName"), tr("DO / SDO 路径"),
-            tr("DA / BDA 路径"), tr("所属对象 CDC"), tr("DOType / 基本类型"), tr("成员层级 / 覆盖"),tr("单位")};
-        return role == Qt::DisplayRole && orientation == Qt::Horizontal ? QVariant(headers.value(section)) : QVariant{};
+        static const QStringList headers{UiText("名称 / 成员序号"), UiText("所属位置 / 声明范围"), UiText("类别 / FC"),
+            UiText("状态 / 数量"), UiText("描述"), UiText("原始 doName"), UiText("原始 daName"), UiText("DO / SDO 路径"),
+            UiText("DA / BDA 路径"), UiText("所属对象 CDC"), UiText("DOType / 基本类型"), UiText("成员层级 / 覆盖"),UiText("单位")};
+        return role == Qt::DisplayRole && orientation == Qt::Horizontal ? QVariant(UiHuman(headers.value(section))) : QVariant{};
     }
 
     QVariant data(const QModelIndex& index, int role) const override
@@ -105,11 +106,11 @@ public:
                 return {};
             const auto id = Node(parent(index));
             if (pending == id)
-                return tr("正在加载成员…");
+                return UiText("正在加载成员…");
             const auto branch = branches.constFind(id);
-            if (branch == branches.cend()) return tr("加载成员");
-            if (index.row() == 0 && branch->offset > 0) return tr("加载上一批");
-            return branch->more ? tr("加载后续成员") : tr("已达到查询上限");
+            if (branch == branches.cend()) return UiText("加载成员");
+            if (index.row() == 0 && branch->offset > 0) return UiText("加载上一批");
+            return branch->more ? UiText("加载后续成员") : UiText("已达到查询上限");
         }
         if (role == Qt::UserRole)
             return row->node;
@@ -122,8 +123,8 @@ public:
             {
             case 0: value = row->name; break;
             case 1: value = row->path; break;
-            case 2: value = tr("数据集"); break;
-            case 3: value = tr("%1 条声明").arg(row->declaredMembers); break;
+            case 2: value = UiText("数据集"); break;
+            case 3: value = UiText("%1 条声明").arg(row->declaredMembers); break;
             case 4: value = row->description; break;
             }
         }
@@ -145,7 +146,7 @@ public:
                     value = row->description;
                 break;
             case 5: value = member.doName; break;
-            case 6: value = member.daName.isNull() ? tr("未声明") : member.daName.isEmpty() ? tr("已声明空值") : member.daName; break;
+            case 6: value = member.daName.isNull() ? UiText("未声明") : member.daName.isEmpty() ? UiText("已声明空值") : member.daName; break;
             case 7: value = member.objectPath; break;
             case 8: value = member.attributePath; break;
             case 9: value = member.cdc; break;
@@ -155,7 +156,8 @@ public:
             }
         }
         if (role == Qt::DisplayRole && value.size() > SclTableInteraction::PreviewLimit)
-            value = value.left(SclTableInteraction::PreviewLimit) + tr("…（查看完整值）");
+            value = value.left(SclTableInteraction::PreviewLimit) + UiText("…（查看完整值）");
+        if(role==Qt::DisplayRole && (index.column()==3 || index.column()==11))return UiHuman(value);
         return value;
     }
 
@@ -271,19 +273,19 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
     auto* controls = new QHBoxLayout;
     m_mode = new QComboBox(this);
     m_mode->setObjectName("SclDataSetMode");
-    m_mode->setAccessibleName(tr("数据集浏览方式"));
-    m_mode->addItems({tr("层级浏览"), tr("平面列表")});
+    m_mode->setAccessibleName(UiText("数据集浏览方式"));
+    m_mode->addItems({UiText("层级浏览"), UiText("平面列表")});
     m_order = new QComboBox(this);
     m_order->setObjectName("SclDataSetOrder");
-    m_order->setAccessibleName(tr("数据集排序"));
-    m_order->addItems({tr("声明顺序"), tr("所属路径升序"), tr("所属路径降序")});
+    m_order->setAccessibleName(UiText("数据集排序"));
+    m_order->addItems({UiText("声明顺序"), UiText("所属路径升序"), UiText("所属路径降序")});
     auto button = [this](const QString& text, const char* name) {
         auto* value = new QPushButton(text, this);
         value->setObjectName(name);
         return value;
     };
-    m_previous = button(tr("上一页"), "SclDataSetPrevious");
-    m_next = button(tr("下一页"), "SclDataSetNext");
+    m_previous = button(UiText("上一页"), "SclDataSetPrevious");
+    m_next = button(UiText("下一页"), "SclDataSetNext");
     m_status = new QLabel(this);
     m_status->setObjectName("SclDataSetStatus");
     m_status->setTextFormat(Qt::PlainText);
@@ -297,7 +299,7 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
 
     m_tree = new QTreeView(this);
     m_tree->setObjectName("SclDataSets");
-    m_tree->setAccessibleName(tr("数据集与成员"));
+    m_tree->setAccessibleName(UiText("数据集与成员"));
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tree->setAlternatingRowColors(true);
@@ -305,7 +307,7 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
     m_tree->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_model = new SclDataSetModel(m_tree);
     m_tree->setModel(m_model);
-    auto* topology = new QAction(tr("打开引用拓扑"), m_tree);
+    auto* topology = new QAction(UiText("打开引用拓扑"), m_tree);
     m_tree->addAction(topology);
     connect(topology, &QAction::triggered, this, [this] {
         if (const auto id = m_model->Node(m_tree->currentIndex()); id != NoNode)
@@ -319,24 +321,24 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
     layout->addWidget(m_tree, 1);
 
     auto* actions = new QHBoxLayout;
-    m_source = button(tr("查看原文"), "SclDataSetSource");
-    m_openMembers = button(tr("打开成员专页"), "SclDataSetOpenMembers");
-    m_showUsers = button(tr("查看使用方"), "SclDataSetUsers");
-    m_target = button(tr("引用目标"), "SclDataSetTarget");
+    m_source = button(UiText("查看原文"), "SclDataSetSource");
+    m_openMembers = button(UiText("打开成员专页"), "SclDataSetOpenMembers");
+    m_showUsers = button(UiText("查看使用方"), "SclDataSetUsers");
+    m_target = button(UiText("引用目标"), "SclDataSetTarget");
     actions->addWidget(m_source);
     actions->addWidget(m_openMembers);
     actions->addWidget(m_showUsers);
     actions->addWidget(m_target);
     m_showUsers->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
     m_target->setIcon(style()->standardIcon(QStyle::SP_ArrowForward));
-    m_showUsers->setToolTip(tr("查看引用此数据集的已解析控制块"));
-    m_target->setToolTip(tr("沿成员声明已解析的唯一目标查阅"));
+    m_showUsers->setToolTip(UiText("查看引用此数据集的已解析控制块"));
+    m_target->setToolTip(UiText("沿成员声明已解析的唯一目标查阅"));
     actions->addStretch();
     layout->addLayout(actions);
 
     m_userDialog = new QDialog(this);
     m_userDialog->setObjectName("SclDataSetUsersDialog");
-    m_userDialog->setWindowTitle(tr("数据集使用方"));
+    m_userDialog->setWindowTitle(UiText("数据集使用方"));
     m_userDialog->resize(600, 380);
     auto* userLayout = new QVBoxLayout(m_userDialog);
     m_userStatus = new QLabel(m_userDialog);
@@ -345,17 +347,17 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
     userLayout->addWidget(m_userStatus);
     m_userKind = new QComboBox(m_userDialog);
     m_userKind->setObjectName("SclDataSetUserKind");
-    m_userKind->setAccessibleName(tr("使用方类型"));
-    m_userKind->addItems({tr("全部使用方"), tr("报告"), tr("GSE（含 GOOSE）"), tr("SV")});
+    m_userKind->setAccessibleName(UiText("使用方类型"));
+    m_userKind->addItems({UiText("全部使用方"), UiText("报告"), UiText("GSE（含 GOOSE）"), tr("SV")});
     userLayout->addWidget(m_userKind);
     m_userList = new QListWidget(m_userDialog);
     m_userList->setObjectName("SclDataSetUsersList");
     m_userList->setWordWrap(true);
     userLayout->addWidget(m_userList, 1);
     auto* userPaging = new QHBoxLayout;
-    m_userPrevious = new QPushButton(tr("上一页"), m_userDialog);
-    m_userNext = new QPushButton(tr("下一页"), m_userDialog);
-    m_userOpen = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), tr("定位使用方"), m_userDialog);
+    m_userPrevious = new QPushButton(UiText("上一页"), m_userDialog);
+    m_userNext = new QPushButton(UiText("下一页"), m_userDialog);
+    m_userOpen = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), UiText("定位使用方"), m_userDialog);
     m_userOpen->setObjectName("SclDataSetOpenUser");
     userPaging->addWidget(m_userPrevious);
     userPaging->addWidget(m_userNext);
@@ -387,16 +389,16 @@ SclDataSetView::SclDataSetView(QWidget* parent) : QWidget(parent)
         if (!m_userDialog->isVisible() || result->requestId != m_usersId || result->request.dataSet != m_userSet)
             return;
         m_userStatus->setText(result->parentPath + '\n' + (result->rows.empty() && !result->limited
-            ? tr("当前未发现已解析的报告、GOOSE 或 SV 使用方。") : RowStatus(*result)));
+            ? UiText("当前未发现已解析的报告、GOOSE 或 SV 使用方。") : RowStatus(*result)));
         for (const auto& row : result->rows)
         {
             const auto& doc = *result->snapshot->analysis.document;
-            const auto type = row.kind == SclHierarchyRowKind::Report ? tr("报告")
+            const auto type = row.kind == SclHierarchyRowKind::Report ? UiText("报告")
                 : row.kind == SclHierarchyRowKind::Sv ? QStringLiteral("SV")
                 : doc.attribute(row.node, "type") == "GSSE" ? QStringLiteral("GSSE") : QStringLiteral("GOOSE");
             const auto owner = result->snapshot->browse.iedOwners[row.node];
             const auto sourceOwner = result->snapshot->browse.iedOwners[row.dataSet];
-            const auto cross = owner != NoNode && owner != sourceOwner ? tr("跨 IED · ") : QString{};
+            const auto cross = owner != NoNode && owner != sourceOwner ? UiText("跨 IED · ") : QString{};
             auto* entry = new QListWidgetItem(cross + type + QStringLiteral(" · ") + row.path, m_userList);
             entry->setData(Qt::UserRole, row.node);
             if (row.node == m_userSelection)
@@ -561,7 +563,7 @@ void SclDataSetView::LoadList(bool locate)
         else
             m_listId = m_list.Query(request);
         m_loadingList = true;
-        m_status->setText(tr("正在加载数据集…"));
+        m_status->setText(UiText("正在加载数据集…"));
     }
     UpdateActions();
 }
@@ -588,11 +590,11 @@ void SclDataSetView::ReceiveList(SclHierarchyQuerySession& session)
     m_offset = result->offset;
     m_model->SetPage(result, m_mode->currentIndex() == 1);
     m_status->setText(result->total == 0 && !result->limited && result->scopeTotal > 0
-        ? tr("没有匹配的数据集 · 当前范围 %1 项").arg(result->scopeTotal)
-        : tr("范围 %1%2 项 · %3").arg(result->limited ? tr("至少 ") : QString{})
+        ? UiText("没有匹配的数据集 · 当前范围 %1 项").arg(result->scopeTotal)
+        : UiText("范围 %1%2 项 · %3").arg(result->limited ? UiText("至少 ") : QString{})
             .arg(result->scopeTotal).arg(RowStatus(*result)));
     if (m_locateLimited)
-        m_status->setText(m_status->text() + tr(" · 所选数据集定位受限"));
+        m_status->setText(m_status->text() + UiText(" · 所选数据集定位受限"));
     m_status->setToolTip(m_status->text().toHtmlEscaped());
     ApplySelection(!m_locateMiss && (locate || bool(m_restore)));
     if (m_restore)
@@ -697,7 +699,7 @@ void SclDataSetView::ReceiveBranch()
     m_branch.Cancel();
     if (result->request.locate != NoNode && !result->locateFound)
     {
-        m_status->setText(result->limited ? tr("成员定位受限") : tr("未找到所选成员"));
+        m_status->setText(result->limited ? UiText("成员定位受限") : UiText("未找到所选成员"));
         ContinueRestore();
         return;
     }
@@ -732,7 +734,7 @@ void SclDataSetView::ReceiveBranch()
         - (m_model->branches.contains(id) ? currentSize + 2 : 0);
     if (replaceCost > TreeCacheLimit)
     {
-        m_status->setText(tr("成员缓存已满 · 选择此数据集后可继续加载"));
+        m_status->setText(UiText("成员缓存已满 · 选择此数据集后可继续加载"));
         m_restore.reset();
         return;
     }
@@ -799,13 +801,13 @@ void SclDataSetView::UpdateActions()
     m_previous->setEnabled(m_listReady && m_offset > 0);
     m_next->setEnabled(m_listReady && m_model->page && m_model->page->hasMore);
     m_source->setEnabled(m_model->Node(m_tree->currentIndex()) != NoNode);
-    m_source->setText(m_model->flat && m_node != m_selectedSet ? tr("查看成员原文") : tr("查看原文"));
+    m_source->setText(m_model->flat && m_node != m_selectedSet ? UiText("查看成员原文") : UiText("查看原文"));
     const auto* dataSet = m_model->Record(m_model->Root(m_selectedSet));
     m_openMembers->setEnabled(dataSet && dataSet->declaredMembers > 0);
     m_showUsers->setEnabled(m_selectedSet != NoNode);
     const auto* row = m_model->Record(m_tree->currentIndex());
     m_target->setEnabled(row && row->member && row->member->target != NoNode);
-    m_openMembers->setToolTip(m_model->flat && m_node != m_selectedSet ? tr("在成员专页恢复所选 FCDA") : QString{});
+    m_openMembers->setToolTip(m_model->flat && m_node != m_selectedSet ? UiText("在成员专页恢复所选 FCDA") : QString{});
 }
 
 SclDataSetView::Location SclDataSetView::CurrentLocation() const
@@ -928,7 +930,7 @@ void SclDataSetView::LoadUsers(int offset)
 {
     m_userOffset = offset;
     m_userList->clear();
-    m_userStatus->setText(tr("正在查询使用方…"));
+    m_userStatus->setText(UiText("正在查询使用方…"));
     m_userPrevious->setEnabled(false);
     m_userNext->setEnabled(false);
     m_userOpen->setEnabled(false);

@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "UiComponentGallery.hpp"
 #include "AppSettings.hpp"
 #include "UiComponents.hpp"
@@ -47,7 +48,7 @@ UiComponentGallery::UiComponentGallery(AppSettings& settings,QWidget* parent):QW
     m_error=new QLabel;controls->addWidget(m_error,2,0,1,3);outer->addWidget(m_controls);
     m_table=new QTableView;m_table->setObjectName("UiPreviewTable");m_model=new QStandardItemModel(3,3,m_table);m_table->setModel(m_model);
     for(int row=0;row<3;++row) {
-        const QStringList values={QString("DEMO_IED/LD0/MMXU1.PhV.phs%1.cVal.mag.f").arg(QChar('A'+row)),QStringLiteral("本地合成的完整描述 / Complete synthetic description. ").repeated(4+row),"FILE"};
+        const QStringList values={QString("DEMO_IED/LD0/MMXU1.PhV.phs%1.cVal.mag.f").arg(QChar('A'+row)),UiText("本地合成的完整描述 / Complete synthetic description. ").repeated(4+row),"FILE"};
         for(int col=0;col<3;++col){const auto index=m_model->index(row,col);m_model->setData(index,values[col]);m_model->setData(index,values[col],SclTableInteraction::FullValueRole);}
     }
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);m_table->setColumnWidth(0,300);m_table->setColumnWidth(1,430);m_table->setColumnWidth(2,90);
@@ -56,20 +57,20 @@ UiComponentGallery::UiComponentGallery(AppSettings& settings,QWidget* parent):QW
     outer->addWidget(m_table,1);outer->addWidget(new UiEmptyState);
     m_notice=new QLabel;m_notice->setWordWrap(true);m_notice->setProperty("role","secondary");outer->addWidget(m_notice);
     Retranslate();
-    connect(m_theme,&QComboBox::activated,this,[this](int row){if(!m_settings.SetTheme(row==0 ? "dark":"light"))m_error->setText(tr("设置保存失败，当前设置未应用"));});
-    connect(m_language,&QComboBox::activated,this,[this](int row){if(!m_settings.SetLanguage(row==0 ? "zh":"en"))m_error->setText(tr("设置保存失败，当前设置未应用"));});
+    connect(m_theme,&QComboBox::activated,this,[this](int row){if(!m_settings.SetTheme(row==0 ? "dark":"light"))m_error->setText(UiText("设置保存失败，当前设置未应用"));});
+    connect(m_language,&QComboBox::activated,this,[this](int row){if(!m_settings.SetLanguage(row==0 ? "zh":"en"))m_error->setText(UiText("设置保存失败，当前设置未应用"));});
 }
 void UiComponentGallery::Retranslate()
 {
-    m_title->setText(tr("界面基础组件"));m_themeLabel->setText(tr("主题"));m_languageLabel->setText(tr("语言"));
+    m_title->setText(UiText("界面基础组件"));m_themeLabel->setText(UiText("主题"));m_languageLabel->setText(UiText("语言"));
     const QSignalBlocker theme(m_theme),language(m_language);
-    m_theme->clear();m_theme->addItems({tr("深色"),tr("浅色")});m_theme->setCurrentIndex(m_settings.Theme()=="light");
-    m_language->clear();m_language->addItems({tr("中文"),tr("英文")});m_language->setCurrentIndex(m_settings.Language()=="en");
-    m_states->setTitle(tr("来源与状态"));m_controls->setTitle(tr("按钮与字段"));
-    m_evidence->setText(tr("查看依据"));m_working->setText(tr("操作中…"));m_disabled->setText(tr("后台未接入"));
-    m_error->setText(tr("输入超出类型范围，请修改数值"));m_error->setAccessibleName(m_error->text());
-    m_model->setHorizontalHeaderLabels({tr("原始引用"),tr("完整描述"),tr("来源")});
-    m_notice->setText(tr("仅组件演示，不建立协议连接"));
+    m_theme->clear();m_theme->addItems({UiText("深色"),UiText("浅色")});m_theme->setCurrentIndex(m_settings.Theme()=="light");
+    m_language->clear();m_language->addItems({UiText("中文"),UiText("英文")});m_language->setCurrentIndex(m_settings.Language()=="en");
+    m_states->setTitle(UiText("来源与状态"));m_controls->setTitle(UiText("按钮与字段"));
+    m_evidence->setText(UiText("查看依据"));m_working->setText(UiText("操作中…"));m_disabled->setText(UiText("后台未接入"));
+    m_error->setText(UiText("输入超出类型范围，请修改数值"));m_error->setAccessibleName(m_error->text());
+    m_model->setHorizontalHeaderLabels({UiText("原始引用"),UiText("完整描述"),UiText("来源")});
+    m_notice->setText(UiText("仅组件演示，不建立协议连接"));
 }
 void UiComponentGallery::changeEvent(QEvent* event)
 {

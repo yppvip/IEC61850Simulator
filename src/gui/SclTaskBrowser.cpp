@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclTaskBrowser.hpp"
 #include "SclReferenceMenu.hpp"
 #include "SclTableInteraction.hpp"
@@ -22,21 +23,21 @@ QStringList Headers(SclTaskKind kind)
     switch (kind)
     {
     case SclTaskKind::Signal:
-        return {QStringLiteral("对象名称"), QStringLiteral("对象描述（来源）"), QStringLiteral("对象引用"),
-                QStringLiteral("类别"), QStringLiteral("CDC"), QStringLiteral("状态"),QStringLiteral("单位")};
+        return {UiText("对象名称"), UiText("对象描述（来源）"), UiText("对象引用"),
+                UiText("类别"), QStringLiteral("CDC"), UiText("状态"),UiText("单位")};
     case SclTaskKind::Input:
     case SclTaskKind::GooseInput:
     case SclTaskKind::SvInput:
-        return {QStringLiteral("内部地址"), QStringLiteral("接收证据"), QStringLiteral("声明来源"),
-                QStringLiteral("serviceType"), QStringLiteral("接收装置"), QStringLiteral("APPID / 通信端点（候选单列）")};
+        return {UiText("内部地址"), UiText("接收证据"), UiText("声明来源"),
+                QStringLiteral("serviceType"), UiText("接收装置"), UiText("APPID / 通信端点（候选单列）")};
     case SclTaskKind::Goose:
     case SclTaskKind::Sv:
-        return {QStringLiteral("控制块"), QStringLiteral("发送装置 / 路径"),
+        return {UiText("控制块"), UiText("发送装置 / 路径"),
                 kind == SclTaskKind::Goose ? QStringLiteral("appID") : QStringLiteral("smvID"),
-                QStringLiteral("数据集"), QStringLiteral("成员数"), QStringLiteral("端点数"), QStringLiteral("明确接收声明"),
+                UiText("数据集"), UiText("成员数"), UiText("端点数"), UiText("明确接收声明"),
                 QStringLiteral("APPID / MAC / VLAN")};
     case SclTaskKind::Finding:
-        return {QStringLiteral("规则"), QStringLiteral("发现"), QStringLiteral("对象"), QStringLiteral("原文行")};
+        return {UiText("规则"), UiText("发现"), UiText("对象"), UiText("原文行")};
     }
     return {};
 }
@@ -63,7 +64,7 @@ public:
     int columnCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : m_headers.size(); }
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override
     {
-        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? m_headers.value(section) : QVariant{};
+        return orientation == Qt::Horizontal && role == Qt::DisplayRole ? UiHuman(m_headers.value(section)) : QVariant{};
     }
     QVariant data(const QModelIndex& index, int role) const override
     {
@@ -72,7 +73,7 @@ public:
             return {};
         if (index.column() == 6 && m_rows[index.row()].kind == SclTaskKind::Signal) {
             const auto units = m_units.value(m_rows[index.row()].index);
-            const auto value = m_units.contains(m_rows[index.row()].index) ? units.first : QStringLiteral("单位待查（可见行后台）");
+            const auto value = m_units.contains(m_rows[index.row()].index) ? units.first : UiText("单位待查（可见行后台）");
             return role == Qt::ToolTipRole ? (value + '\n'+units.second).toHtmlEscaped() : value;
         }
         if (m_cachedRow != index.row())
@@ -88,21 +89,21 @@ public:
                 const auto source = tasks.signalDescriptionNodes[row.index];
                 if (source != Scl::NoNode)
                     m_descriptionLabel = m_snapshot->analysis.document->nodes[source].name == "Val"
-                        ? QStringLiteral("实例 dU") : source == definition.declaration
-                            ? QStringLiteral("模板") : QStringLiteral("实例 desc");
+                        ? UiText("实例 dU") : source == definition.declaration
+                            ? UiText("模板") : UiText("实例 desc");
                 m_cells = {definition.path, source == Scl::NoNode ? QString{} : m_cells[0], m_cells[2],
-                    m_cells[1], m_cells[3], m_cells[4].isEmpty() ? QStringLiteral("类型已解析") : m_cells[4]};
+                    m_cells[1], m_cells[3], m_cells[4].isEmpty() ? UiText("类型已解析") : m_cells[4]};
             }
         }
         auto cell = m_cells.value(index.column());
         if (role == SclTableInteraction::FullValueRole)
             return cell;
         if (m_rows[index.row()].kind == SclTaskKind::Signal && cell.size() > SclTableInteraction::PreviewLimit)
-            cell = tr("完整值 %1 字符（右键查看）").arg(cell.size());
+            cell = UiText("完整值 %1 字符（右键查看）").arg(cell.size());
         else if (index.column() == 1 && m_rows[index.row()].kind == SclTaskKind::Signal)
-            cell = m_descriptionLabel.isEmpty() ? QStringLiteral("未声明描述")
+            cell = m_descriptionLabel.isEmpty() ? UiText("未声明描述")
                 : cell + QStringLiteral("（%1）").arg(m_descriptionLabel);
-        return role == Qt::ToolTipRole ? cell.toHtmlEscaped() : cell;
+        return role == Qt::ToolTipRole ? cell.toHtmlEscaped() : UiDisplayCell(m_headers.value(index.column()),cell);
     }
 
     quint64 Revision() const { return m_revision; }
@@ -113,7 +114,7 @@ public:
             m_units.clear();
             if (rowCount()) emit dataChanged(this->index(0,6),this->index(rowCount()-1,6));
         }
-        m_units.insert(record,{units ? units->summary : QStringLiteral("无单位证据"),units ? units->status : QString()});
+        m_units.insert(record,{units ? units->summary : UiText("无单位证据"),units ? units->status : QString()});
         emit dataChanged(index.siblingAtColumn(6),index.siblingAtColumn(6));
     }
     std::optional<SclTaskRow> Row(const QModelIndex& index) const
@@ -239,7 +240,7 @@ void SclTaskBrowser::SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot)
     m_filter.clear();
     m_inputs = false;
     m_restore.reset();
-    QList<QPair<int, QString>> options{{Scl::NoNode, QStringLiteral("整个工程")}};
+    QList<QPair<int, QString>> options{{Scl::NoNode, UiText("整个工程")}};
     if (m_snapshot)
     {
         const auto& doc = *m_snapshot->analysis.document;
@@ -253,27 +254,27 @@ void SclTaskBrowser::SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot)
         }
         const auto& analysis = m_snapshot->analysis;
         QStringList rules;
-        rules << QStringLiteral("规则集 %1 · SHA-256 %2").arg(analysis.ruleSetVersion, QString::fromLatin1(analysis.sha256));
+        rules << UiText("规则集 %1 · SHA-256 %2").arg(analysis.ruleSetVersion, QString::fromLatin1(analysis.sha256));
         for (const auto& coverage : analysis.coverage)
         {
             QString state;
             switch (coverage.state)
             {
-            case Scl::Coverage::Executed: state = QStringLiteral("已执行"); break;
-            case Scl::Coverage::NotApplicable: state = QStringLiteral("不适用"); break;
-            case Scl::Coverage::Blocked: state = QStringLiteral("受前置检查阻断"); break;
-            case Scl::Coverage::NotImplemented: state = QStringLiteral("未执行"); break;
+            case Scl::Coverage::Executed: state = UiText("已执行"); break;
+            case Scl::Coverage::NotApplicable: state = UiText("不适用"); break;
+            case Scl::Coverage::Blocked: state = UiText("受前置检查阻断"); break;
+            case Scl::Coverage::NotImplemented: state = UiText("未执行"); break;
             }
-            rules << QStringLiteral("%1 · %2 · 检查 %3 · 覆盖受限 %4")
+            rules << UiText("%1 · %2 · 检查 %3 · 覆盖受限 %4")
                 .arg(coverage.id, state).arg(coverage.evaluated).arg(coverage.limited);
         }
-        rules << QStringLiteral("工程点表完整性 · 未执行（需要外部基准）");
-        m_view->SetCoverage(QStringLiteral("XML 已读取 · 内部一致性按规则集 %1 检查\n"
+        rules << UiText("工程点表完整性 · 未执行（需要外部基准）");
+        m_view->SetCoverage(UiText("XML 已读取 · 内部一致性按规则集 %1 检查\n"
             "全工程 %2 条发现 · 完整 XSD 未执行 · 工程点表完整性未执行")
             .arg(analysis.ruleSetVersion).arg(analysis.findings.size()), rules.join('\n'));
     }
     else
-        m_view->SetCoverage(QStringLiteral("尚无可检查的快照。"), {});
+        m_view->SetCoverage(UiText("尚无可检查的快照。"), {});
     m_view->SetScopeOptions(options, m_ied);
     m_view->SetFilterText({});
     m_view->SetInputDirection(false);
@@ -334,7 +335,7 @@ void SclTaskBrowser::RestoreLocation(const Location& location)
     Schedule();
     m_restore = location;
     m_signal = IsSignalPage() ? location.row : std::nullopt;
-    PresentSignal(m_signal ? QStringLiteral("正在恢复信号…") : QString{});
+    PresentSignal(m_signal ? UiText("正在恢复信号…") : QString{});
     emit SignalPageChanged();
     if (location.page == SclTaskPages::Connections)
         m_view->ConnectionsView()->RestoreLocation(location.connection);
@@ -391,9 +392,9 @@ void SclTaskBrowser::PresentSignal(const QString& message)
     auto html = message.toHtmlEscaped();
     if (html.isEmpty() && m_signal)
     {
-        const auto field = [](const QString& text) { return text.toHtmlEscaped().replace('\n', QStringLiteral("<br>")); };
-        const auto link = [](int index) { return QStringLiteral(" <a href='%1'>原文</a>").arg(index); };
-        html += QStringLiteral("<h4>对象信息</h4>");
+        const auto field = [](const QString& text) { return UiHumanLines(text).toHtmlEscaped().replace('\n', QStringLiteral("<br>")); };
+        const auto link = [](int index) { return UiText(" <a href='%1'>原文</a>").arg(index); };
+        html += UiText("<h4>对象信息</h4>");
         for (const auto& group : m_detail.descriptions)
         {
             if (!group.label.isEmpty())
@@ -402,8 +403,7 @@ void SclTaskBrowser::PresentSignal(const QString& message)
             {
                 const auto label = group.label + SclDescriptionLabel(item.source);
                 const auto value = SclDescriptionText(item);
-                html += field(SclDescriptionLabel(item.source) + QStringLiteral("  ")
-                    + (value.size() > 4096 ? QStringLiteral("完整值 %1 字符，请查看原文").arg(value.size()) : value));
+                html += field(SclDescriptionLabel(item.source))+"  "+(value.size()>4096?UiText("完整值 %1 字符，请查看原文").arg(value.size()):UiRawHtml(value));
                 const auto found = std::find_if(m_detail.evidence.cbegin(), m_detail.evidence.cend(),
                     [&](const auto& entry) { return entry.node == item.node && entry.label == label; });
                 if (found != m_detail.evidence.cend())
@@ -411,11 +411,11 @@ void SclTaskBrowser::PresentSignal(const QString& message)
                 html += QStringLiteral("<br>");
             }
         }
-        html += QStringLiteral("<h4>技术字段</h4>") + field(m_detail.signalFields.join('\n').left(12000));
-        html += QStringLiteral("<h4>通信使用</h4>") + field(m_detail.signalUsage.join('\n').left(12000));
+        html += UiText("<h4>技术字段</h4>") + field(m_detail.signalFields.join('\n').left(12000));
+        html += UiText("<h4>通信使用</h4>") + field(m_detail.signalUsage.join('\n').left(12000));
         if (!m_detail.evidence.empty())
         {
-            html += QStringLiteral("<h4>文件依据</h4>");
+            html += UiText("<h4>文件依据</h4>");
             for (int i = 0; i < int(m_detail.evidence.size()); ++i)
                 html += field(m_detail.evidence[i].label) + link(i) + QStringLiteral("<br>");
         }
@@ -443,10 +443,10 @@ void SclTaskBrowser::Schedule()
     m_model->Reset({}, Kind());
     m_view->SetEvidence({});
     m_view->SetDetail({}, false);
-    PresentSignal(m_signal ? QStringLiteral("正在检查筛选范围…") : QString{});
+    PresentSignal(m_signal ? UiText("正在检查筛选范围…") : QString{});
     if (!m_snapshot || m_page == SclTaskPages::Overview || m_page == SclTaskPages::Connections || m_page == SclTaskPages::Mms)
         return;
-    m_view->SetStatus(QStringLiteral("正在准备当前范围…"));
+    m_view->SetStatus(UiText("正在准备当前范围…"));
     m_delay.start();
 }
 
@@ -467,8 +467,8 @@ void SclTaskBrowser::RunFilter()
         auto rows = watcher->future().takeResult();
         if (!rows)
         {
-            m_view->SetStatus(QStringLiteral("无法完成当前范围查询。"));
-            PresentSignal(QStringLiteral("无法完成当前范围查询。"));
+            m_view->SetStatus(UiText("无法完成当前范围查询。"));
+            PresentSignal(UiText("无法完成当前范围查询。"));
             return;
         }
         const auto count = rows->size();
@@ -489,18 +489,18 @@ void SclTaskBrowser::RunFilter()
             header->resizeSection(5, 90);
             header->resizeSection(6, 135);
         }
-        m_view->SetStatus(count ? QStringLiteral("%1 条").arg(count)
+        m_view->SetStatus(count ? UiText("%1 条").arg(count)
             : m_filter.isEmpty() ? (kind == SclTaskKind::Finding
-                ? QStringLiteral("当前范围没有已执行规则的发现。")
-                : QStringLiteral("当前范围没有可展示的条目。"))
-                : QStringLiteral("筛选结果为空，可清除筛选。"));
+                ? UiText("当前范围没有已执行规则的发现。")
+                : UiText("当前范围没有可展示的条目。"))
+                : UiText("筛选结果为空，可清除筛选。"));
         if (!m_restore && IsSignalPage() && m_signal)
         {
             const auto index = m_model->Locate(*m_signal);
             if (index.isValid())
                 m_view->Table()->setCurrentIndex(index);
             else
-                PresentSignal(QStringLiteral("所选信号被当前筛选遮挡。可清除筛选并定位。"));
+                PresentSignal(UiText("所选信号被当前筛选遮挡。可清除筛选并定位。"));
         }
         if (m_restore)
         {
@@ -517,8 +517,8 @@ void SclTaskBrowser::RunFilter()
                 }
                 else
                 {
-                    m_view->SetStatus(QStringLiteral("当前范围或筛选条件遮挡了原条目。"));
-                    PresentSignal(QStringLiteral("所选信号被当前筛选遮挡。可清除筛选并定位。"));
+                    m_view->SetStatus(UiText("当前范围或筛选条件遮挡了原条目。"));
+                    PresentSignal(UiText("所选信号被当前筛选遮挡。可清除筛选并定位。"));
                 }
             }
             auto* table = m_view->Table();
@@ -566,11 +566,11 @@ void SclTaskBrowser::SelectRow(const QModelIndex& row)
     {
         const bool changed = !m_signal || m_signal->index != item->index;
         m_signal = item;
-        PresentSignal(QStringLiteral("正在加载所选信号…"));
+        PresentSignal(UiText("正在加载所选信号…"));
         if (changed && !m_restore)
             emit SignalSelectionChanged();
     }
-    m_view->SetDetail(QStringLiteral("正在查找文件依据…"), false);
+    m_view->SetDetail(UiText("正在查找文件依据…"), false);
     const auto task = m_selection = std::make_shared<Scl::TaskControl>();
     auto* watcher = new QFutureWatcher<std::optional<SclTaskDetail>>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, snapshot, task] {
@@ -581,8 +581,8 @@ void SclTaskBrowser::SelectRow(const QModelIndex& row)
         auto result = watcher->future().takeResult();
         if (!result)
         {
-            m_view->SetDetail(QStringLiteral("无法展开当前条目的文件依据。"), false);
-            PresentSignal(QStringLiteral("无法加载所选信号详情。"));
+            m_view->SetDetail(UiText("无法展开当前条目的文件依据。"), false);
+            PresentSignal(UiText("无法加载所选信号详情。"));
             return;
         }
         m_detail = std::move(*result);
@@ -660,20 +660,20 @@ void SclTaskBrowser::UpdateOverview()
 {
     if (!m_snapshot)
     {
-        m_view->SetOverview(QStringLiteral("打开 SCL 文件以查阅装置信号及通信声明。"));
+        m_view->SetOverview(UiText("打开 SCL 文件以查阅装置信号及通信声明。"));
         return;
     }
     const auto& index = m_snapshot->tasks;
     const auto scope = index.signalsByIed.constFind(m_ied);
     const auto count = m_ied == Scl::NoNode ? index.catalog.instances.size()
         : scope == index.signalsByIed.cend() ? 0 : scope->size();
-    QString overview = QStringLiteral("当前范围 · %1 个对象路径\n"
+    QString overview = UiText("当前范围 · %1 个对象路径\n"
         "信号查阅提供对象分类建议及数据集用法。GOOSE 和 SV 提供发送配置、原始成员和有证据的接收关系。"
         "\n文件检查提供现有规则的发现和原文位置。").arg(count);
     if (index.catalog.limited || index.relationsLimited)
-        overview += QStringLiteral("\n部分目录达到资源上限，当前结果覆盖受限。");
+        overview += UiText("\n部分目录达到资源上限，当前结果覆盖受限。");
     if (index.catalog.unresolvedLogicalNodes)
-        overview += QStringLiteral("\n全工程 %1 个逻辑节点未解析到唯一类型。").arg(index.catalog.unresolvedLogicalNodes);
+        overview += UiText("\n全工程 %1 个逻辑节点未解析到唯一类型。").arg(index.catalog.unresolvedLogicalNodes);
     m_view->SetOverview(overview);
 }
 }

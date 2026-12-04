@@ -1,3 +1,4 @@
+#include "UiTaskJournal.hpp"
 #include "SclHierarchyQuery.hpp"
 #include "SclAnalysisService.hpp"
 #include "SclUnitPresentation.hpp"
@@ -404,7 +405,7 @@ void SclHierarchyQuerySession::Cancel()
 {
     ++m_generation;
     if (m_control)
-        m_control->cancelled.store(true, std::memory_order_relaxed);
+        {if(!m_control->cancelled.load())ReportUiTask(this,"SCL hierarchy query","Cancelling");m_control->cancelled.store(true, std::memory_order_relaxed);}
     m_pending.reset();
     m_result.reset();
 }
@@ -418,15 +419,15 @@ void SclHierarchyQuerySession::Start()
     const auto generation = m_generation;
     m_pending.reset();
     const auto control = m_control = std::make_shared<Scl::TaskControl>();
-    using ResultPtr = std::shared_ptr<const SclHierarchyResult>;
+    ReportUiTask(this,"SCL hierarchy query","Running",[this]{Cancel();});using ResultPtr = std::shared_ptr<const SclHierarchyResult>;
     auto* watcher = new QFutureWatcher<ResultPtr>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, control] {
         m_control.reset();
         auto result = watcher->result();
         watcher->deleteLater();
         const bool accepted = result && result->requestId == m_generation
             && result->snapshot == m_snapshot && result->request.scope == m_scope;
-        if (accepted)
+        ReportUiTask(this,"SCL hierarchy query",control->cancelled.load()?"Cancelled":result?(result->limited?"Limited":"Completed"):"Failed");if (accepted)
             m_result = std::move(result);
         Start();
         if (accepted)

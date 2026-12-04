@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclMmsView.hpp"
 #include <QScrollArea>
 #include "SclReferenceMenu.hpp"
@@ -34,23 +35,23 @@ bool Same(const SclMmsKey& a, const SclMmsKey& b) {
 }
 QString Route(SclMmsQueryKind kind) {
     switch (kind) {
-    case SclMmsQueryKind::Reports: return QStringLiteral("报告上送");
-    case SclMmsQueryKind::Members: return QStringLiteral("数据集成员");
-    case SclMmsQueryKind::Instances: return QStringLiteral("预期实例");
-    case SclMmsQueryKind::Clients: return QStringLiteral("客户端文件声明（发布侧）");
-    case SclMmsQueryKind::ReverseClients: return QStringLiteral("作为客户端的文件声明");
-    case SclMmsQueryKind::Signals: return QStringLiteral("信号地址 · 对象目录");
-    case SclMmsQueryKind::Addresses: return QStringLiteral("信号属性地址");
-    case SclMmsQueryKind::Attributes: return QStringLiteral("查找 MMS 属性");
-    case SclMmsQueryKind::AttributeReports: return QStringLiteral("属性的报告使用");
-    case SclMmsQueryKind::DataSetRelations: return QStringLiteral("属性的数据集引用 / 覆盖");
-    case SclMmsQueryKind::ReverseSignal: return QStringLiteral("数据集与报告使用");
-    case SclMmsQueryKind::Endpoints: return QStringLiteral("连接配置");
-    case SclMmsQueryKind::Servers: return QStringLiteral("访问点 / Server");
-    case SclMmsQueryKind::Capabilities: return QStringLiteral("服务能力原始声明");
-    case SclMmsQueryKind::Search: return QStringLiteral("MMS 全局搜索 · 整个工程");
-    case SclMmsQueryKind::Graph: return QStringLiteral("局部配置关系图");
-    case SclMmsQueryKind::Findings: return QStringLiteral("文件检查 · 基础与 MMS");
+    case SclMmsQueryKind::Reports: return UiText("报告上送");
+    case SclMmsQueryKind::Members: return UiText("数据集成员");
+    case SclMmsQueryKind::Instances: return UiText("预期实例");
+    case SclMmsQueryKind::Clients: return UiText("客户端文件声明（发布侧）");
+    case SclMmsQueryKind::ReverseClients: return UiText("作为客户端的文件声明");
+    case SclMmsQueryKind::Signals: return UiText("信号地址 · 对象目录");
+    case SclMmsQueryKind::Addresses: return UiText("信号属性地址");
+    case SclMmsQueryKind::Attributes: return UiText("查找 MMS 属性");
+    case SclMmsQueryKind::AttributeReports: return UiText("属性的报告使用");
+    case SclMmsQueryKind::DataSetRelations: return UiText("属性的数据集引用 / 覆盖");
+    case SclMmsQueryKind::ReverseSignal: return UiText("数据集与报告使用");
+    case SclMmsQueryKind::Endpoints: return UiText("连接配置");
+    case SclMmsQueryKind::Servers: return UiText("访问点 / Server");
+    case SclMmsQueryKind::Capabilities: return UiText("服务能力原始声明");
+    case SclMmsQueryKind::Search: return UiText("MMS 全局搜索 · 整个工程");
+    case SclMmsQueryKind::Graph: return UiText("局部配置关系图");
+    case SclMmsQueryKind::Findings: return UiText("文件检查 · 基础与 MMS");
     default: return {};
     }
 }
@@ -66,14 +67,14 @@ public:
     int rowCount(const QModelIndex& p = {}) const override { return p.isValid() ? 0 : int(rows.size()); }
     int columnCount(const QModelIndex& p = {}) const override { return p.isValid() ? 0 : headers.size(); }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
-        return o == Qt::Horizontal && role == Qt::DisplayRole ? headers.value(c) : QVariant();
+        return o == Qt::Horizontal && role == Qt::DisplayRole ? UiHuman(headers.value(c)) : QVariant();
     }
     QVariant data(const QModelIndex& index, int role) const override {
         if (!index.isValid() || index.row() >= int(rows.size())) return {};
         const auto value = rows[index.row()].value(index.column());
         if (role == SclTableInteraction::FullValueRole) return value;
         if (role == Qt::DisplayRole) return value.size() > SclTableInteraction::PreviewLimit
-            ? QStringLiteral("完整值 %1 字符（右键查看全值）").arg(value.size()) : value;
+            ? UiText("完整值 %1 字符（右键查看全值）").arg(value.size()) : UiDisplayCell(headers.value(index.column()),value);
         if (role == Qt::ToolTipRole) return value.left(4096).toHtmlEscaped();
         return {};
     }
@@ -92,13 +93,13 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
         SclMmsQueryKind::ReverseClients, SclMmsQueryKind::Findings}) m_route->addItem(Route(kind), int(kind));
     nav->addWidget(m_route);
     m_global = new QLineEdit(this); m_global->setObjectName("SclMmsGlobalSearch");
-    m_global->setPlaceholderText(QStringLiteral("MMS 全局搜索（整个工程，回车执行）"));
-    m_global->setAccessibleName(QStringLiteral("MMS 全局搜索整个工程"));
+    m_global->setPlaceholderText(UiText("MMS 全局搜索（整个工程，回车执行）"));
+    m_global->setAccessibleName(UiText("MMS 全局搜索整个工程"));
     nav->addWidget(m_global, 1); layout->addLayout(nav);
-    m_back = new QPushButton(style()->standardIcon(QStyle::SP_ArrowBack), QStringLiteral("后退"), this);
-    m_forward = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), QStringLiteral("前进"), this);
-    m_up = new QPushButton(QStringLiteral("上一级"), this);
-    m_searchReturn = new QPushButton(QStringLiteral("返回搜索结果"), this);
+    m_back = new QPushButton(style()->standardIcon(QStyle::SP_ArrowBack), UiText("后退"), this);
+    m_forward = new QPushButton(style()->standardIcon(QStyle::SP_ArrowForward), UiText("前进"), this);
+    m_up = new QPushButton(UiText("上一级"), this);
+    m_searchReturn = new QPushButton(UiText("返回搜索结果"), this);
     m_back->setObjectName("SclMmsBack"); m_forward->setObjectName("SclMmsForward");
     m_up->setObjectName("SclMmsUp"); m_searchReturn->setObjectName("SclMmsSearchReturn");
     m_back->setEnabled(false); m_forward->setEnabled(false); m_up->setEnabled(false); m_searchReturn->hide();
@@ -108,11 +109,11 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_route->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     nav->insertWidget(0, m_back); nav->insertWidget(1, m_forward); nav->insertWidget(2, m_up);
     m_compactSearch = new QToolButton(this); m_compactSearch->setObjectName("SclMmsCompactSearch");
-    m_compactSearch->setText(QStringLiteral("搜索")); m_compactSearch->setToolTip(QStringLiteral("MMS 全工程搜索"));
-    m_compactSearch->setAccessibleName(QStringLiteral("MMS 全工程搜索")); nav->addWidget(m_compactSearch); m_compactSearch->hide();
+    m_compactSearch->setText(UiText("搜索")); m_compactSearch->setToolTip(UiText("MMS 全工程搜索"));
+    m_compactSearch->setAccessibleName(UiText("MMS 全工程搜索")); nav->addWidget(m_compactSearch); m_compactSearch->hide();
     connect(m_compactSearch, &QToolButton::clicked, this, [this] {
         bool ok = false;
-        const auto text = QInputDialog::getText(this, QStringLiteral("MMS 全工程搜索"), QStringLiteral("搜索整个工程"),
+        const auto text = QInputDialog::getText(this, UiText("MMS 全工程搜索"), UiText("搜索整个工程"),
             QLineEdit::Normal, m_global->text(), &ok);
         if (ok) { m_global->setText(text); SclMmsRequest r; r.kind = SclMmsQueryKind::Search; r.text = text; Navigate(r); }
     });
@@ -124,7 +125,7 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_title = new QLabel(this); m_title->setObjectName("SclMmsBreadcrumb"); m_title->setTextFormat(Qt::RichText);
     m_title->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
     m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); m_title->setWordWrap(true);
-    m_pathMenu = new QToolButton(this); m_pathMenu->setObjectName("SclMmsPathMenu"); m_pathMenu->setText(QStringLiteral("完整查阅路径"));
+    m_pathMenu = new QToolButton(this); m_pathMenu->setObjectName("SclMmsPathMenu"); m_pathMenu->setText(UiText("完整查阅路径"));
     m_pathMenu->setPopupMode(QToolButton::InstantPopup); m_pathMenu->setMenu(new QMenu(m_pathMenu));
     path->addWidget(m_title, 1); path->addWidget(m_searchReturn); path->addWidget(m_pathMenu); layout->addLayout(path);
     connect(m_title, &QLabel::linkActivated, this, [this](const QString& link) {
@@ -135,12 +136,12 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     });
     auto* controls = new QHBoxLayout; m_controlsLayout = controls;
     m_filter = new QLineEdit(this); m_filter->setObjectName("SclMmsFilter");
-    m_filter->setPlaceholderText(QStringLiteral("筛选当前范围与父对象")); m_filter->setClearButtonEnabled(true);
-    m_filter->setAccessibleName(QStringLiteral("筛选当前MMS列表")); controls->addWidget(m_filter, 1);
-    m_previous = new QPushButton(QStringLiteral("上一页数据"), this); m_previous->setObjectName("SclMmsPrevious");
-    m_next = new QPushButton(QStringLiteral("下一页数据"), this); m_next->setObjectName("SclMmsNext");
-    m_open = new QPushButton(QStringLiteral("继续查阅"), this); m_open->setObjectName("SclMmsOpen");
-    m_actions = new QToolButton(this); m_actions->setText(QStringLiteral("更多")); m_actions->setObjectName("SclMmsActions");
+    m_filter->setPlaceholderText(UiText("筛选当前范围与父对象")); m_filter->setClearButtonEnabled(true);
+    m_filter->setAccessibleName(UiText("筛选当前MMS列表")); controls->addWidget(m_filter, 1);
+    m_previous = new QPushButton(UiText("上一页数据"), this); m_previous->setObjectName("SclMmsPrevious");
+    m_next = new QPushButton(UiText("下一页数据"), this); m_next->setObjectName("SclMmsNext");
+    m_open = new QPushButton(UiText("继续查阅"), this); m_open->setObjectName("SclMmsOpen");
+    m_actions = new QToolButton(this); m_actions->setText(UiText("更多")); m_actions->setObjectName("SclMmsActions");
     m_actions->setPopupMode(QToolButton::InstantPopup); m_actions->setMenu(new QMenu(m_actions));
     controls->addWidget(m_open);
     controls->addWidget(m_actions); layout->addLayout(controls);
@@ -150,8 +151,8 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     layout->addLayout(paging);
     m_table = new QTableView(this); m_table->setObjectName("SclMmsResults");
     m_model = new SclMmsTableModel(this);
-    m_model->headers = {QStringLiteral("对象"), QStringLiteral("说明 / 原值"), QStringLiteral("类别 / 证据"),
-        QStringLiteral("数据集 / 对象引用"), "FC", "MMS Domain", "MMS Item / 引用", QStringLiteral("解释状态 / 规则集")};
+    m_model->headers = {UiText("对象"), UiText("说明 / 原值"), UiText("类别 / 证据"),
+        UiText("数据集 / 对象引用"), "FC", "MMS Domain", "MMS Item / 引用", UiText("解释状态 / 规则集")};
     const auto configure = [](QTableView* table, SclMmsTableModel* model) {
         table->setModel(model); table->setEditTriggers(QAbstractItemView::NoEditTriggers);
         table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -171,10 +172,10 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     m_inspector = new QWidget(this); m_inspector->setObjectName("SclMmsInspector");
     auto* fieldsLayout = new QVBoxLayout(m_inspector); fieldsLayout->setContentsMargins(4, 4, 4, 4);
     auto* fieldActions = new QHBoxLayout;
-    m_fieldTitle = new QLabel(QStringLiteral("选择一个 MMS 对象以查看字段与依据"), m_inspector);
+    m_fieldTitle = new QLabel(UiText("选择一个 MMS 对象以查看字段与依据"), m_inspector);
     m_fieldTitle->setObjectName("SclMmsSelection"); m_fieldTitle->setTextFormat(Qt::PlainText);
     m_fieldTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_source = new QPushButton(QStringLiteral("查看所选字段原文"), m_inspector); m_source->setObjectName("SclMmsSource");
+    m_source = new QPushButton(UiText("查看所选字段原文"), m_inspector); m_source->setObjectName("SclMmsSource");
     m_source->setEnabled(false); fieldActions->addWidget(m_fieldTitle, 1); fieldActions->addWidget(m_source);
     fieldsLayout->addLayout(fieldActions);
     m_unitButton = new SclUnitButton(m_inspector); m_unitButton->setObjectName("SclMmsUnits");
@@ -190,7 +191,7 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     auto* evidenceLayout=new QVBoxLayout(evidenceBody); evidenceLayout->setContentsMargins(6,6,6,6);
     SetupObjectEvidence(evidenceLayout); evidenceLayout->addStretch(); evidenceScroll->hide();
     m_fields = new QTableView(m_inspector); m_fields->setObjectName("SclMmsFields");
-    m_fieldModel = new SclMmsTableModel(this); m_fieldModel->headers = {QStringLiteral("字段"), QStringLiteral("完整值"), QStringLiteral("解释 / 来源")};
+    m_fieldModel = new SclMmsTableModel(this); m_fieldModel->headers = {UiText("字段"), UiText("完整值"), UiText("解释 / 来源")};
     auto* fieldInteraction = configure(m_fields, m_fieldModel); m_fieldInteraction = fieldInteraction; m_fields->setColumnWidth(1, 300);
     fieldInteraction->KeepVisibleSelection(true);
     fieldsLayout->addWidget(m_fields, 1);
@@ -255,7 +256,7 @@ SclMmsView::SclMmsView(QWidget* parent) : QWidget(parent), m_list(this), m_detai
     connect(m_next, &QPushButton::clicked, this, [this] { ChangePage(m_request.offset + 200); });
     connect(m_open, &QPushButton::clicked, this, [this] {
         if (m_request.kind == SclMmsQueryKind::Attributes && m_request.target != Scl::NoNode && !SelectedRow()) {
-            emit OpenEvidence(m_request.target, QStringLiteral("来源声明所在元素"));
+            emit OpenEvidence(m_request.target, UiText("来源声明所在元素"));
             return;
         }
         if (!m_selected) return;
@@ -289,10 +290,10 @@ std::shared_ptr<const SclUnitPresentation> SclMmsView::Units() const {
         && m_detail->request.key==*m_selected ? m_detail->units : nullptr;
 }
 QString SclMmsView::SelectionTitle() const {
-    if(!m_selected || !m_snapshot) return QStringLiteral("请选择一条 MMS 记录");
+    if(!m_selected || !m_snapshot) return UiText("请选择一条 MMS 记录");
     const auto& key=*m_selected;
     const auto* row=SelectedRow();
-    QString title=QStringLiteral("对象 #%1").arg(key.node);
+    QString title=UiText("对象 #%1").arg(key.node);
     if(key.node>=0 && key.node<int(m_snapshot->analysis.document->nodes.size())) {
         const auto& doc=*m_snapshot->analysis.document;
         title=doc.nodes[key.node].name+QStringLiteral(" #%1").arg(key.node);
@@ -301,11 +302,11 @@ QString SclMmsView::SelectionTitle() const {
     if(row && !row->objectReference.isEmpty()) title=row->objectReference;
     else if(row && !row->objectPath.isEmpty()) title+=" · "+row->objectPath;
     if(!key.field.isEmpty() && title!=key.field && !title.endsWith('.'+key.field)) title+=" · "+key.field;
-    if(key.ordinal>0) title+=QStringLiteral(" · 成员 #%1").arg(key.ordinal);
+    if(key.ordinal>0) title+=UiText(" · 成员 #%1").arg(key.ordinal);
     const auto fc=!key.fc.isEmpty() ? key.fc : row ? row->fc : QString();
     if(!fc.isEmpty()) title+=" · FC "+fc;
-    if(key.arrayDeclaration!=Scl::NoNode) title+=key.arrayIndex<0 ? QStringLiteral(" · 未选数组元素")
-        : QStringLiteral(" · 数组[%1]").arg(key.arrayIndex);
+    if(key.arrayDeclaration!=Scl::NoNode) title+=key.arrayIndex<0 ? UiText(" · 未选数组元素")
+        : UiText(" · 数组[%1]").arg(key.arrayIndex);
     return title;
 }
 void SclMmsView::Cancel() {
@@ -335,7 +336,7 @@ void SclMmsView::SetContext(std::shared_ptr<const SclSnapshot> snapshot, Scl::No
     }
     { QSignalBlocker block(m_filter); m_filter->setText(text); }
     m_model->Reset(m_model->headers); m_fieldModel->Reset(m_fieldModel->headers);
-    m_fieldTitle->setText(QStringLiteral("选择一个 MMS 对象以查看字段与依据")); m_source->setEnabled(false);
+    m_fieldTitle->setText(UiText("选择一个 MMS 对象以查看字段与依据")); m_source->setEnabled(false);
     UpdateNavigation(); if (isVisible()) Run();
 }
 void SclMmsView::Open(SclMmsQueryKind kind) {
@@ -448,17 +449,17 @@ void SclMmsView::Run() {
     auto scope = m_request.kind == SclMmsQueryKind::Search ? SclMmsScope{} : m_request.scope;
     m_list.SetContext(m_snapshot, scope); m_list.Query(m_request);
     UpdateNavigation();
-    m_status->setText(QStringLiteral("正在后台查询…"));
+    m_status->setText(UiText("正在后台查询…"));
     m_fields->setEnabled(false); m_source->setEnabled(false);
     m_table->setEnabled(false); m_actions->setEnabled(false); m_open->setEnabled(false);
     m_previous->setEnabled(false); m_next->setEnabled(false);
     const auto hint = m_request.kind == SclMmsQueryKind::Attributes
-        ? QStringLiteral("属性、描述或业务词，例如 A 相电压") : QStringLiteral("筛选当前范围与父对象");
+        ? UiText("属性、描述或业务词，例如 A 相电压") : UiText("筛选当前范围与父对象");
     m_filter->setPlaceholderText(hint);
     m_filter->setAccessibleName(hint);
     const QSignalBlocker block(m_route);
     m_route->setPlaceholderText(Route(m_request.kind));
-    m_route->setAccessibleName(QStringLiteral("当前 MMS 任务 · ") + Route(m_request.kind));
+    m_route->setAccessibleName(UiText("当前 MMS 任务 · ") + Route(m_request.kind));
     m_route->setCurrentIndex(m_route->findData(int(m_request.kind)));
 }
 void SclMmsView::ApplyList() {
@@ -470,53 +471,53 @@ void SclMmsView::ApplyList() {
     m_result = result; m_request.offset = result->request.offset; m_request.locate.reset();
     if (m_restore) m_restore->request = m_request;
     m_table->setEnabled(true); m_actions->setEnabled(true);
-    QStringList headers{QStringLiteral("对象"), QStringLiteral("说明 / 原值"), QStringLiteral("类别 / 证据"),
-        QStringLiteral("数据集 / 对象引用"), "FC", "MMS Domain", "MMS Item / 引用", QStringLiteral("解释状态 / 规则集")};
+    QStringList headers{UiText("对象"), UiText("说明 / 原值"), UiText("类别 / 证据"),
+        UiText("数据集 / 对象引用"), "FC", "MMS Domain", "MMS Item / 引用", UiText("解释状态 / 规则集")};
     QList<int> columns{0,1,2,3,4,5,6,7};
     switch (m_request.kind) {
     case SclMmsQueryKind::Reports:
-        headers = {QStringLiteral("报告定义"), QStringLiteral("报告类型"), QStringLiteral("数据集 / 成员"), QStringLiteral("说明"), QStringLiteral("解析状态")}; columns = {0,2,3,1,7}; break;
+        headers = {UiText("报告定义"), UiText("报告类型"), UiText("数据集 / 成员"), UiText("说明"), UiText("解析状态")}; columns = {0,2,3,1,7}; break;
     case SclMmsQueryKind::Signals:
-        headers = {QStringLiteral("DO / SDO 路径"), QStringLiteral("描述"), QStringLiteral("所属装置 / LN"), "CDC", QStringLiteral("状态"), QStringLiteral("对象来源")}; columns = {0,1,3,2,7,12}; break;
+        headers = {UiText("DO / SDO 路径"), UiText("描述"), UiText("所属装置 / LN"), "CDC", UiText("状态"), UiText("对象来源")}; columns = {0,1,3,2,7,12}; break;
     case SclMmsQueryKind::Addresses:
-        headers = {QStringLiteral("属性"), "MMS Domain", "MMS Item", "FC", QStringLiteral("访问形态"), QStringLiteral("说明 / 来源"), QStringLiteral("状态"),
-            QStringLiteral("DO / SDO 路径"), QStringLiteral("DA / BDA 路径"), QStringLiteral("所属对象 CDC"), QStringLiteral("基本类型"), QStringLiteral("地址来源")}; columns = {0,5,6,4,2,1,7,8,9,10,11,12}; break;
+        headers = {UiText("属性"), "MMS Domain", "MMS Item", "FC", UiText("访问形态"), UiText("说明 / 来源"), UiText("状态"),
+            UiText("DO / SDO 路径"), UiText("DA / BDA 路径"), UiText("所属对象 CDC"), UiText("基本类型"), UiText("地址来源")}; columns = {0,5,6,4,2,1,7,8,9,10,11,12}; break;
     case SclMmsQueryKind::Attributes:
-        headers = {QStringLiteral("属性路径"), QStringLiteral("IED / AP / Server / LD / LN"), "FC",
-            QStringLiteral("直接映射"), QStringLiteral("匹配依据"), QStringLiteral("描述 / 说明"), "MMS Domain", "MMS Item",
-            QStringLiteral("DO / SDO 路径"), QStringLiteral("DA / BDA 路径"), QStringLiteral("所属对象 CDC"), QStringLiteral("基本类型"), QStringLiteral("地址来源")};
+        headers = {UiText("属性路径"), QStringLiteral("IED / AP / Server / LD / LN"), "FC",
+            UiText("直接映射"), UiText("匹配依据"), UiText("描述 / 说明"), "MMS Domain", "MMS Item",
+            UiText("DO / SDO 路径"), UiText("DA / BDA 路径"), UiText("所属对象 CDC"), UiText("基本类型"), UiText("地址来源")};
         columns = {0,3,4,7,2,1,5,6,8,9,10,11,12}; break;
     case SclMmsQueryKind::Members:
-        headers = {QStringLiteral("原始序号"), QStringLiteral("原始 doName"), QStringLiteral("原始 daName"), QStringLiteral("成员层级"), "FC",
-            QStringLiteral("所属对象 CDC"), QStringLiteral("基本类型"), "MMS Domain", QStringLiteral("声明层 MMS Item"), QStringLiteral("解析状态"), QStringLiteral("原文位置")};
+        headers = {UiText("原始序号"), UiText("原始 doName"), UiText("原始 daName"), UiText("成员层级"), "FC",
+            UiText("所属对象 CDC"), UiText("基本类型"), "MMS Domain", UiText("声明层 MMS Item"), UiText("解析状态"), UiText("原文位置")};
         columns = {15,13,14,2,4,10,11,5,6,7,16}; break;
     case SclMmsQueryKind::DataSetRelations:
-        headers = {QStringLiteral("DataSet 完整路径"), QStringLiteral("原始序号"), QStringLiteral("匹配 / 覆盖"), QStringLiteral("原始 doName"),
-            QStringLiteral("原始 daName"), QStringLiteral("成员层级"), "FC", QStringLiteral("原文位置"), QStringLiteral("静态使用方（在线未验证）")};
+        headers = {UiText("DataSet 完整路径"), UiText("原始序号"), UiText("匹配 / 覆盖"), UiText("原始 doName"),
+            UiText("原始 daName"), UiText("成员层级"), "FC", UiText("原文位置"), UiText("静态使用方（在线未验证）")};
         columns = {0,15,3,13,14,2,4,16,17}; break;
     case SclMmsQueryKind::AttributeReports:
-        headers = {QStringLiteral("报告定义"), QStringLiteral("匹配证据"), QStringLiteral("数据集"),
-            QStringLiteral("FCDA 原始序号 / 成员"), "FC", "MMS Domain", "MMS Item"};
+        headers = {UiText("报告定义"), UiText("匹配证据"), UiText("数据集"),
+            UiText("FCDA 原始序号 / 成员"), "FC", "MMS Domain", "MMS Item"};
         columns = {0,2,3,1,4,5,6}; break;
     case SclMmsQueryKind::Clients:
     case SclMmsQueryKind::ReverseClients:
-        headers = {QStringLiteral("声明种类"), QStringLiteral("文件原值 / 解析证据"), QStringLiteral("关联报告"), QStringLiteral("解析状态")}; columns = {0,1,3,7}; break;
+        headers = {UiText("声明种类"), UiText("文件原值 / 解析证据"), UiText("关联报告"), UiText("解析状态")}; columns = {0,1,3,7}; break;
     case SclMmsQueryKind::Endpoints:
     case SclMmsQueryKind::Servers:
     case SclMmsQueryKind::Capabilities:
-        headers = {QStringLiteral("对象 / 访问点"), QStringLiteral("文件声明 / 限制"), QStringLiteral("解析状态")}; columns = {0,1,7}; break;
+        headers = {UiText("对象 / 访问点"), UiText("文件声明 / 限制"), UiText("解析状态")}; columns = {0,1,7}; break;
     case SclMmsQueryKind::Findings:
-        headers = {QStringLiteral("规则"), QStringLiteral("级别"), QStringLiteral("发现"), QStringLiteral("对象路径"), QStringLiteral("规则集")}; columns = {0,2,1,3,7}; break;
+        headers = {UiText("规则"), UiText("级别"), UiText("发现"), UiText("对象路径"), UiText("规则集")}; columns = {0,2,1,3,7}; break;
     default: break;
     }
     std::vector<QStringList> cells;
     const bool showUnits = m_request.kind == SclMmsQueryKind::Signals || m_request.kind == SclMmsQueryKind::Addresses
         || m_request.kind == SclMmsQueryKind::Attributes || m_request.kind == SclMmsQueryKind::Members
         || m_request.kind == SclMmsQueryKind::AttributeReports || m_request.kind == SclMmsQueryKind::ReverseSignal;
-    if (showUnits) headers << QStringLiteral("单位");
+    if (showUnits) headers << UiText("单位");
     for (const auto& row : result->rows) {
         QStringList values; for (auto c : columns) values << row.cells.value(c);
-        if (showUnits) values << (row.units ? row.units->summary : QStringLiteral("无单位证据"));
+        if (showUnits) values << (row.units ? row.units->summary : UiText("无单位证据"));
         cells.push_back(std::move(values));
     }
     m_model->Reset(headers, std::move(cells));
@@ -530,26 +531,26 @@ void SclMmsView::ApplyList() {
     }
     if (result->rows.empty()) {
         if (!result->summary.isEmpty()) m_status->setText(result->summary);
-        else if (attributeReports) m_status->setText(result->limited ? QStringLiteral("受限范围内未找到报告使用。")
-            : QStringLiteral("当前范围未找到已解析的报告使用。直接映射见上一级。"));
-        else if (attributes) m_status->setText(result->limited ? QStringLiteral("受限范围内未找到属性。")
-            : m_request.target != Scl::NoNode ? QStringLiteral("当前范围无可定位的属性，可查看来源原文。")
-            : QStringLiteral("当前 IED / AP / Server 范围内没有匹配属性。"));
-        else m_status->setText(QStringLiteral("当前范围没有匹配声明。文件缺少声明不等于不支持 MMS 或没有客户端。"));
+        else if (attributeReports) m_status->setText(result->limited ? UiText("受限范围内未找到报告使用。")
+            : UiText("当前范围未找到已解析的报告使用。直接映射见上一级。"));
+        else if (attributes) m_status->setText(result->limited ? UiText("受限范围内未找到属性。")
+            : m_request.target != Scl::NoNode ? UiText("当前范围无可定位的属性，可查看来源原文。")
+            : UiText("当前 IED / AP / Server 范围内没有匹配属性。"));
+        else m_status->setText(UiText("当前范围没有匹配声明。文件缺少声明不等于不支持 MMS 或没有客户端。"));
     } else {
-        m_status->setText(QStringLiteral("第 %1–%2 项 · %3%4 项").arg(m_request.offset + 1)
-            .arg(m_request.offset + result->rows.size()).arg(result->limited ? QStringLiteral("至少 ") : QString()).arg(result->total)
-            + (attributes || attributeReports ? QStringLiteral(" · 在线未验证") : QStringLiteral(" · 双击复制，Enter 查看原文")));
+        m_status->setText(UiText("第 %1–%2 项 · %3%4 项").arg(m_request.offset + 1)
+            .arg(m_request.offset + result->rows.size()).arg(result->limited ? UiText("至少 ") : QString()).arg(result->total)
+            + (attributes || attributeReports ? UiText(" · 在线未验证") : UiText(" · 双击复制，Enter 查看原文")));
     }
     if (attributes && !m_request.fc.isEmpty()) m_status->setText(m_status->text() + " · FC " + m_request.fc);
-    if (result->limited) m_status->setText(m_status->text() + '\n' + result->limitation + QStringLiteral(" 请缩小范围；结果不完整。"));
+    if (result->limited) m_status->setText(m_status->text() + '\n' + result->limitation + UiText(" 请缩小范围；结果不完整。"));
     else if (!result->limitation.isEmpty()) m_status->setText(m_status->text() + '\n' + result->limitation);
     if (m_request.kind == SclMmsQueryKind::DataSetRelations) {
         const auto& c = result->dataSetCoverage;
         m_status->setText(m_status->text() + '\n' + (result->limited || !c.scanComplete || c.uncertainOccurrences
-            ? QStringLiteral("检索受限或尚有未确定声明；不能据此排除其他引用。")
-            : c.conclusion == SclDataSetConclusion::NotReferenced ? QStringLiteral("当前范围已检索，未发现数据集引用。")
-            : QStringLiteral("精确 / 结构 / DO 覆盖保留原始 FCDA；不代表在线收发。")));
+            ? UiText("检索受限或尚有未确定声明；不能据此排除其他引用。")
+            : c.conclusion == SclDataSetConclusion::NotReferenced ? UiText("当前范围已检索，未发现数据集引用。")
+            : UiText("精确 / 结构 / DO 覆盖保留原始 FCDA；不代表在线收发。")));
     }
     m_previous->setEnabled(m_request.offset > 0);
     m_next->setEnabled(result->total > m_request.offset + int(result->rows.size()) && !result->rows.empty());
@@ -566,11 +567,11 @@ void SclMmsView::ApplyList() {
         Select(selected, false);
     } else if (m_selected) {
         m_table->selectionModel()->clear(); m_table->setCurrentIndex({});
-        m_status->setText(m_status->text() + QStringLiteral("\n所选对象被筛选或分页遮挡；详情保留。可清除当前筛选。"));
+        m_status->setText(m_status->text() + UiText("\n所选对象被筛选或分页遮挡；详情保留。可清除当前筛选。"));
         Detail();
     } else {
         m_detail.reset(); m_fieldModel->Reset(m_fieldModel->headers);
-        m_fieldTitle->setText(QStringLiteral("选择当前列表中的对象以查看字段与依据"));
+        m_fieldTitle->setText(UiText("选择当前列表中的对象以查看字段与依据"));
     }
     if (m_restore && m_restore->top) for (int i = 0; i < int(result->rows.size()); ++i) if (Same(*m_restore->top, result->rows[i].key)) {
         m_table->scrollTo(m_model->index(i, 0), QAbstractItemView::PositionAtTop);
@@ -598,7 +599,7 @@ void SclMmsView::Detail() {
     if (!m_detail || !Same(m_detail->request.key, *m_selected)) {
         QScopedValueRollback<bool> guard(m_applying, true);
         m_detail.reset(); m_fieldModel->Reset(m_fieldModel->headers); m_source->setEnabled(false);
-        m_fieldTitle->setText(QStringLiteral("正在后台准备所选对象的字段…"));
+        m_fieldTitle->setText(UiText("正在后台准备所选对象的字段…"));
     }
     auto request = m_request; request.kind = SclMmsQueryKind::Detail; request.key = *m_selected;
     if (const auto* row = SelectedRow()) request.reportMatch = row->reportMatch;
@@ -614,9 +615,9 @@ void SclMmsView::ApplyDetail() {
     const QScopedValueRollback<bool> guard(m_applying, true); m_detail = result;
     RenderObjectEvidence();
     m_fields->setEnabled(true);
-    m_fieldTitle->setText(result->title); m_fieldTitle->setToolTip((result->summary + '\n' + result->limitation).toHtmlEscaped());
+    m_fieldTitle->setText(UiHuman(result->title)); m_fieldTitle->setToolTip((result->summary + '\n' + result->limitation).toHtmlEscaped());
     std::vector<QStringList> rows;
-    for (const auto& f : result->fields) rows.push_back({f.label, f.value, (!f.present ? f.key == "runtime" ? QStringLiteral("离线未获取 · ") : QStringLiteral("未声明 · ") : f.value.isEmpty() ? QStringLiteral("已声明空值 · ") : QString()) + f.explanation});
+    for (const auto& f : result->fields) rows.push_back({UiHuman(f.label), f.value, (!f.present ? f.key == "runtime" ? UiText("离线未获取 · ") : UiText("未声明 · ") : f.value.isEmpty() ? UiText("已声明空值 · ") : QString()) + UiHuman(f.explanation)});
     m_fieldModel->Reset(m_fieldModel->headers, std::move(rows));
     const auto snapshot = m_snapshot; const auto epoch = m_epoch; const auto key = *m_selected;
     m_unitButton->Set(snapshot,result->units,m_fields,[this,snapshot,epoch,key,result] {
@@ -635,16 +636,16 @@ void SclMmsView::OpenSource() {
     const int i = m_fields->currentIndex().row();
     if (!m_detail || i < 0 || i >= int(m_detail->fields.size())) return;
     const auto& field = m_detail->fields[i];
-    if (field.evidence.node >= 0) emit OpenEvidence(field.evidence.node, field.label + QStringLiteral(" · 所在元素"));
+    if (field.evidence.node >= 0) emit OpenEvidence(field.evidence.node, field.label + UiText(" · 所在元素"));
 }
 void SclMmsView::OpenRowSource() {
     const auto* row = SelectedRow();
     if (!row) return;
     const auto& key = row->key;
     if (key.kind == SclMmsRecordKind::Address && key.declaration != Scl::NoNode)
-        emit OpenEvidence(key.declaration, QStringLiteral("属性定义 · ") + key.field);
+        emit OpenEvidence(key.declaration, UiText("属性定义 · ") + key.field);
     else if (key.node != Scl::NoNode)
-        emit OpenEvidence(key.node, QStringLiteral("所选对象所在元素"));
+        emit OpenEvidence(key.node, UiText("所选对象所在元素"));
 }
 void SclMmsView::Continue(SclMmsQueryKind kind) {
     if (!m_selected || !m_snapshot) return;
@@ -704,67 +705,67 @@ void SclMmsView::UpdateActions() {
     const bool openOrigin = attributes && m_request.target != Scl::NoNode && !selected && m_result && m_result->rows.empty();
     m_open->setEnabled(attributes || evidence ? selected || openOrigin : bool(m_selected));
     auto* menu = m_actions->menu(); menu->clear();
-    QString action = QStringLiteral("查看字段与依据");
+    QString action = UiText("查看字段与依据");
     if (m_selected) switch (m_selected->kind) {
-    case SclMmsRecordKind::Report: case SclMmsRecordKind::Instance: action = QStringLiteral("查看数据集成员"); break;
-    case SclMmsRecordKind::Member: action = QStringLiteral("查看信号对象"); break;
-    case SclMmsRecordKind::Signal: action = QStringLiteral("查看属性与地址"); break;
-    case SclMmsRecordKind::Address: if (attributes) action = QStringLiteral("查看报告使用"); break;
-    case SclMmsRecordKind::Client: action = QStringLiteral("查看报告成员"); break;
+    case SclMmsRecordKind::Report: case SclMmsRecordKind::Instance: action = UiText("查看数据集成员"); break;
+    case SclMmsRecordKind::Member: action = UiText("查看信号对象"); break;
+    case SclMmsRecordKind::Signal: action = UiText("查看属性与地址"); break;
+    case SclMmsRecordKind::Address: if (attributes) action = UiText("查看报告使用"); break;
+    case SclMmsRecordKind::Client: action = UiText("查看报告成员"); break;
     default: break;
     }
     if (selected && selected->key.kind == SclMmsRecordKind::Member)
-        action = selected->state != Scl::LinkState::Resolved ? QStringLiteral("查看候选与依据")
-            : evidence ? QStringLiteral("查看报告成员") : action;
-    if (openOrigin) action = QStringLiteral("查看来源原文");
+        action = selected->state != Scl::LinkState::Resolved ? UiText("查看候选与依据")
+            : evidence ? UiText("查看报告成员") : action;
+    if (openOrigin) action = UiText("查看来源原文");
     m_open->setText(action); UpdateNavigation();
     const bool report = m_selected && (m_selected->kind == SclMmsRecordKind::Report || m_selected->kind == SclMmsRecordKind::Instance);
     for (const auto kind : {SclMmsQueryKind::Members, SclMmsQueryKind::Instances, SclMmsQueryKind::Clients, SclMmsQueryKind::Graph}) {
         auto* action = menu->addAction(Route(kind), this, [this, kind] { Continue(kind); }); action->setEnabled(report);
     }
     auto* usage = menu->addAction(selected && selected->key.kind == SclMmsRecordKind::Address
-        ? QStringLiteral("属性的数据集引用 / 覆盖与静态使用方") : QStringLiteral("信号被哪些数据集/报告使用"), this, [this] {
+        ? UiText("属性的数据集引用 / 覆盖与静态使用方") : UiText("信号被哪些数据集/报告使用"), this, [this] {
         if (m_selected && m_selected->kind == SclMmsRecordKind::Address) OpenDataSets(false);
         else Continue(SclMmsQueryKind::ReverseSignal);
     });
     usage->setEnabled(selected && (selected->key.kind == SclMmsRecordKind::Signal || selected->key.kind == SclMmsRecordKind::Address));
     if (attributes || evidence || m_request.kind == SclMmsQueryKind::Addresses) {
-        auto* inspector = menu->addAction(QStringLiteral("查看字段与依据"), this, &SclMmsView::ShowInspector);
+        auto* inspector = menu->addAction(UiText("查看字段与依据"), this, &SclMmsView::ShowInspector);
         inspector->setEnabled(selected != nullptr);
         if (!attributes && !evidence) {
-            auto* reportUse = menu->addAction(QStringLiteral("查看属性的报告使用"), this, [this] { Continue(SclMmsQueryKind::AttributeReports); });
+            auto* reportUse = menu->addAction(UiText("查看属性的报告使用"), this, [this] { Continue(SclMmsQueryKind::AttributeReports); });
             reportUse->setEnabled(selected && selected->key.kind == SclMmsRecordKind::Address);
         }
     }
     if (attributes) {
-        auto* filters = menu->addMenu(QStringLiteral("按功能约束筛选"));
+        auto* filters = menu->addMenu(UiText("按功能约束筛选"));
         const auto addFilter = [&](const QString& label, const QString& fc) {
             auto* action = filters->addAction(label, this, [this, fc] { ChangeFilter(m_request.text, fc); });
             action->setCheckable(true);
             action->setChecked(m_request.fc == fc);
         };
-        addFilter(QStringLiteral("全部 FC"), {});
+        addFilter(UiText("全部 FC"), {});
         for (const auto fc : {"MX", "ST", "SP", "SG", "SE", "CF", "DC", "CO"})
             addFilter(QString::fromLatin1(fc), QString::fromLatin1(fc));
     }
-    auto* source = menu->addAction(QStringLiteral("查看所选对象原文"), this, &SclMmsView::OpenRowSource);
+    auto* source = menu->addAction(UiText("查看所选对象原文"), this, &SclMmsView::OpenRowSource);
     source->setEnabled(selected != nullptr);
     menu->addSeparator();
-    menu->addAction(QStringLiteral("切换局部图 / 节点列表（键盘）"), this, [this] {
+    menu->addAction(UiText("切换局部图 / 节点列表（键盘）"), this, [this] {
         if (m_request.kind == SclMmsQueryKind::Graph) { const bool graph = m_graph->isVisible(); m_graph->setVisible(!graph); m_table->setVisible(graph); }
     });
-    menu->addAction(QStringLiteral("放大局部图"), this, [this] { if (m_graph->transform().m11() < 4) m_graph->scale(1.25, 1.25); });
-    menu->addAction(QStringLiteral("缩小局部图"), this, [this] { if (m_graph->transform().m11() > 0.15) m_graph->scale(0.8, 0.8); });
-    menu->addAction(QStringLiteral("适应局部图范围"), this, [this] { m_graph->fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio); });
-    menu->addAction(QStringLiteral("规则覆盖与未执行项"), this, &SclMmsView::Coverage);
-    menu->addAction(QStringLiteral("导出全工程基础与 MMS 问题"), this, &SclMmsView::ExportIssues);
-    auto* apScope = menu->addAction(QStringLiteral("仅查看此访问点的报告"), this, [this] {
+    menu->addAction(UiText("放大局部图"), this, [this] { if (m_graph->transform().m11() < 4) m_graph->scale(1.25, 1.25); });
+    menu->addAction(UiText("缩小局部图"), this, [this] { if (m_graph->transform().m11() > 0.15) m_graph->scale(0.8, 0.8); });
+    menu->addAction(UiText("适应局部图范围"), this, [this] { m_graph->fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio); });
+    menu->addAction(UiText("规则覆盖与未执行项"), this, &SclMmsView::Coverage);
+    menu->addAction(UiText("导出全工程基础与 MMS 问题"), this, &SclMmsView::ExportIssues);
+    auto* apScope = menu->addAction(UiText("仅查看此访问点的报告"), this, [this] {
         if (!m_selected) return;
         auto request = SclMmsRequest{}; request.scope = {m_ied, m_selected->node}; Navigate(request);
     });
     apScope->setEnabled(m_selected && m_selected->kind == SclMmsRecordKind::Server);
     if (selected && selected->key.kind == SclMmsRecordKind::Server)
-        menu->addAction(QStringLiteral("仅查找此访问点的属性"), this, [this] {
+        menu->addAction(UiText("仅查找此访问点的属性"), this, [this] {
             const auto* server = SelectedRow();
             if (!server) return;
             SclMmsRequest request;
@@ -773,7 +774,7 @@ void SclMmsView::UpdateActions() {
             Navigate(request);
             m_filter->setFocus();
         });
-    menu->addAction(QStringLiteral("恢复整个 IED 范围"), this, [this] {
+    menu->addAction(UiText("恢复整个 IED 范围"), this, [this] {
         if (m_request.kind == SclMmsQueryKind::Attributes) {
             auto request = m_request; request.scope = {m_ied}; request.offset = 0;
             Navigate(request);
@@ -784,7 +785,7 @@ void SclMmsView::UpdateActions() {
 }
 void SclMmsView::RenderGraph() {
     m_scene->clear(); if (!m_result) return;
-    m_status->setText(m_status->text() + QStringLiteral("\n箭头为离线配置引用方向；虚线为未确认或候选，不表示在线收发。"));
+    m_status->setText(m_status->text() + UiText("\n箭头为离线配置引用方向；虚线为未确认或候选，不表示在线收发。"));
     for (const auto& edge : m_result->edges) {
         const auto pos = [](int i) { return QPointF((i % 4) * 280 + 122.5, (i / 4) * 110 + 37.5); };
         const auto difference = pos(edge.to) - pos(edge.from);
@@ -802,8 +803,8 @@ void SclMmsView::RenderGraph() {
         const QPointF normal(-unit.y(), unit.x());
         QPolygonF arrow; arrow << to << to - unit * 10 + normal * 5 << to - unit * 10 - normal * 5;
         m_scene->addPolygon(arrow, pen, palette().brush(QPalette::Text));
-        static const QStringList kinds{QStringLiteral("使用数据集"), QStringLiteral("预期实例（离线推导）"), QStringLiteral("客户端文件声明"),
-            QStringLiteral("声明的源报告"), QStringLiteral("数据集成员出现"), QStringLiteral("成员对象引用")};
+        static const QStringList kinds{UiText("使用数据集"), UiText("预期实例（离线推导）"), UiText("客户端文件声明"),
+            UiText("声明的源报告"), UiText("数据集成员出现"), UiText("成员对象引用")};
         line->setToolTip(kinds.value(int(edge.kind)) + QStringLiteral(" · ") + SclMmsStateText(edge.state));
     }
     for (int i = 0; i < int(m_result->rows.size()); ++i) {
@@ -819,15 +820,15 @@ void SclMmsView::RenderGraph() {
 }
 void SclMmsView::Coverage() {
     if (!m_snapshot) return;
-    QStringList text{QStringLiteral("XML 格式：已读取。内部一致性与工程提示按下列规则执行。"),
-        QStringLiteral("完整 XSD：尚未实现。在线核实：未执行。工程点表完整性：未执行。")};
+    QStringList text{UiText("XML 格式：已读取。内部一致性与工程提示按下列规则执行。"),
+        UiText("完整 XSD：尚未实现。在线核实：未执行。工程点表完整性：未执行。")};
     for (int source = 0; source < 2; ++source) {
         const auto& coverage = source ? m_snapshot->mms.coverage : m_snapshot->analysis.coverage;
         text << (source ? m_snapshot->mms.ruleSetVersion : m_snapshot->analysis.ruleSetVersion);
-        for (const auto& c : coverage) text << QStringLiteral("%1 · %2 · 已检查 %3 · 受限 %4").arg(c.id)
-            .arg(c.state == Scl::Coverage::Executed ? QStringLiteral("已执行") : c.state == Scl::Coverage::NotApplicable ? QStringLiteral("不适用") : c.state == Scl::Coverage::Blocked ? QStringLiteral("被阻断") : QStringLiteral("尚未实现")).arg(c.evaluated).arg(c.limited);
+        for (const auto& c : coverage) text << UiText("%1 · %2 · 已检查 %3 · 受限 %4").arg(c.id)
+            .arg(c.state == Scl::Coverage::Executed ? UiText("已执行") : c.state == Scl::Coverage::NotApplicable ? UiText("不适用") : c.state == Scl::Coverage::Blocked ? UiText("被阻断") : UiText("尚未实现")).arg(c.evaluated).arg(c.limited);
     }
-    QMessageBox dialog(QMessageBox::Information, QStringLiteral("检查覆盖"), text.join('\n'), QMessageBox::Ok, this);
+    QMessageBox dialog(QMessageBox::Information, UiText("检查覆盖"), text.join('\n'), QMessageBox::Ok, this);
     dialog.setTextFormat(Qt::PlainText); dialog.exec();
 }
 }

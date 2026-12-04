@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclConnectionView.hpp"
 #include "SclRelationGraph.hpp"
 #include "SclTableInteraction.hpp"
@@ -50,7 +51,7 @@ public:
         setRenderHint(QPainter::Antialiasing);
         setDragMode(ScrollHandDrag);
         setTransformationAnchor(AnchorUnderMouse);
-        setAccessibleName(QStringLiteral("局部虚端子关系图，Ctrl 加滚轮缩放，拖动平移，双击节点查看原文"));
+        setAccessibleName(UiText("局部虚端子关系图，Ctrl 加滚轮缩放，拖动平移，双击节点查看原文"));
     }
     std::function<void(int)> activate;
     std::function<void(int, int)> selectIdentity;
@@ -127,12 +128,12 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     auto* tools = new QHBoxLayout;
     m_service = new QComboBox(this);
     m_service->setObjectName("SclConnectionService");
-    m_service->addItem(QStringLiteral("全部服务"), QString{});
-    m_service->addItem(QStringLiteral("GOOSE · 事件"), QStringLiteral("GOOSE"));
-    m_service->addItem(QStringLiteral("SV · 采样"), QStringLiteral("SV"));
+    m_service->addItem(UiText("全部服务"), QString{});
+    m_service->addItem(UiText("GOOSE · 事件"), QStringLiteral("GOOSE"));
+    m_service->addItem(UiText("SV · 采样"), QStringLiteral("SV"));
     m_filter = new QLineEdit(this);
     m_filter->setObjectName("SclConnectionFilter");
-    m_filter->setPlaceholderText(QStringLiteral("查找发端、收端、控制块、APPID 或 MAC"));
+    m_filter->setPlaceholderText(UiText("查找发端、收端、控制块、APPID 或 MAC"));
     m_filter->setClearButtonEnabled(true);
     tools->addWidget(m_service);
     tools->addWidget(m_filter, 1);
@@ -148,11 +149,11 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     layout->addWidget(split, 1);
     m_tree = new QTreeWidget(split);
     m_tree->setObjectName("SclConnectionTree");
-    m_tree->setHeaderLabel(QStringLiteral("方向 → 对端装置 → 发布流"));
+    m_tree->setHeaderLabel(UiText("方向 → 对端装置 → 发布流"));
     m_tree->setUniformRowHeights(true);
     m_tree->setMinimumWidth(150);
     m_tree->setMaximumWidth(440);
-    m_tree->setAccessibleName(QStringLiteral("发送与接收关系导航"));
+    m_tree->setAccessibleName(UiText("发送与接收关系导航"));
     auto* body = new QWidget(split);
     auto* bodyLayout = new QVBoxLayout(body);
     bodyLayout->setContentsMargins(8, 0, 0, 0);
@@ -163,7 +164,7 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     m_breadcrumb->setTextFormat(Qt::RichText);
     m_breadcrumb->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
     pathBar->addWidget(m_breadcrumb, 1);
-    auto* treeToggle = new QPushButton(QStringLiteral("关系树"), body);
+    auto* treeToggle = new QPushButton(UiText("关系树"), body);
     treeToggle->setObjectName("SclConnectionTreeToggle");
     treeToggle->setCheckable(true);
     treeToggle->setChecked(true);
@@ -188,11 +189,11 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     auto* mapLayout = new QVBoxLayout(mapping);
     mapLayout->setContentsMargins(0, 4, 0, 0);
     auto* paging = new QHBoxLayout;
-    m_mappedOnly = new QCheckBox(QStringLiteral("仅看有映射的成员"), mapping);
+    m_mappedOnly = new QCheckBox(UiText("仅看有映射的成员"), mapping);
     m_mappedOnly->setObjectName("SclConnectionMappedOnly");
     m_paging = new QLabel(mapping);
-    m_previous = new QPushButton(QStringLiteral("上一页"), mapping);
-    m_next = new QPushButton(QStringLiteral("下一页"), mapping);
+    m_previous = new QPushButton(UiText("上一页"), mapping);
+    m_next = new QPushButton(UiText("下一页"), mapping);
     paging->addWidget(m_mappedOnly);
     paging->addWidget(m_paging, 1);
     paging->addWidget(m_previous);
@@ -201,8 +202,8 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     m_members = new QTableWidget(mapping);
     m_members->setObjectName("SclConnectionMembers");
     m_members->setColumnCount(6);
-    m_members->setHorizontalHeaderLabels({QStringLiteral("序号"), QStringLiteral("发送成员 / FC"),
-        QStringLiteral("对象描述"), QStringLiteral("接收 IED"), QStringLiteral("接收内部地址 intAddr"), QStringLiteral("证据")});
+    m_members->setHorizontalHeaderLabels({UiText("序号"), UiText("发送成员 / FC"),
+        UiText("对象描述"), UiText("接收 IED"), UiText("接收内部地址 intAddr"), UiText("证据")});
     m_members->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_members->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_members->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -228,28 +229,28 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
         return SclReferenceMenuContext{m_snapshot, std::move(request)};
     });
     memberInteraction->SetEnabled(true);
-    tabs->addTab(mapping, style()->standardIcon(QStyle::SP_FileDialogDetailedView), QStringLiteral("成员映射"));
+    tabs->addTab(mapping, style()->standardIcon(QStyle::SP_FileDialogDetailedView), UiText("成员映射"));
 
     auto* graphPanel = new QWidget(tabs);
     auto* graphLayout = new QVBoxLayout(graphPanel);
     auto* graphActions = new QHBoxLayout;
-    auto* legend = new QLabel(QStringLiteral("实线：明确绑定 · 虚线：候选 · 点线：归属或依据 · 双击：原文"), graphPanel);
+    auto* legend = new QLabel(UiText("实线：明确绑定 · 虚线：候选 · 点线：归属或依据 · 双击：原文"), graphPanel);
     legend->setWordWrap(true);
     graphActions->addWidget(legend, 1);
-    auto* fit = new QPushButton(QStringLiteral("适应"), graphPanel);
-    auto* zoomIn = new QPushButton(QStringLiteral("放大 +"), graphPanel);
-    auto* zoomOut = new QPushButton(QStringLiteral("缩小 −"), graphPanel);
+    auto* fit = new QPushButton(UiText("适应"), graphPanel);
+    auto* zoomIn = new QPushButton(UiText("放大 +"), graphPanel);
+    auto* zoomOut = new QPushButton(UiText("缩小 −"), graphPanel);
     graphActions->addWidget(zoomOut);
     graphActions->addWidget(zoomIn);
     graphActions->addWidget(fit);
-    m_expandGraph = new QPushButton(QStringLiteral("展开更多"), graphPanel);
+    m_expandGraph = new QPushButton(UiText("展开更多"), graphPanel);
     m_expandGraph->setObjectName("SclExpandRelationGraph");
     m_expandGraph->setCheckable(true);
     graphActions->addWidget(m_expandGraph);
     graphLayout->addLayout(graphActions);
     m_graphMember = new QComboBox(graphPanel);
     m_graphMember->setObjectName("SclConnectionGraphMember");
-    m_graphMember->setAccessibleName(QStringLiteral("关系图当前成员"));
+    m_graphMember->setAccessibleName(UiText("关系图当前成员"));
     m_graphMember->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     graphLayout->addWidget(m_graphMember);
     auto* graph = new ConnectionGraph(graphPanel);
@@ -276,7 +277,7 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     m_graphStatus->setWordWrap(true);
     graphLayout->addWidget(m_graphStatus);
     graphLayout->addWidget(graph, 1);
-    tabs->addTab(graphPanel, style()->standardIcon(QStyle::SP_ComputerIcon), QStringLiteral("关系图"));
+    tabs->addTab(graphPanel, style()->standardIcon(QStyle::SP_ComputerIcon), UiText("关系图"));
     connect(m_expandGraph, &QPushButton::toggled, this, [this](bool expanded) {
         m_graphExpanded = expanded;
         LoadGraph();
@@ -293,12 +294,12 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     m_inspector = new QTextBrowser(inspector);
     m_inspector->setObjectName("SclConnectionInspector");
     inspectorLayout->addWidget(m_inspector);
-    tabs->addTab(inspector, QStringLiteral("成员详情"));
+    tabs->addTab(inspector, UiText("成员详情"));
     m_endpoints = new QTableWidget(tabs);
     m_endpoints->setObjectName("SclPublicationEndpoints");
     m_endpoints->setColumnCount(6);
     m_endpoints->setHorizontalHeaderLabels({QStringLiteral("SubNetwork"), QStringLiteral("AP"),
-        QStringLiteral("APPID"), QStringLiteral("MAC"), QStringLiteral("VLAN-ID"), QStringLiteral("VLAN 优先级")});
+        QStringLiteral("APPID"), QStringLiteral("MAC"), QStringLiteral("VLAN-ID"), UiText("VLAN 优先级")});
     m_endpoints->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_endpoints->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_endpoints->verticalHeader()->hide();
@@ -316,17 +317,17 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
         if (row >= 0 && row < int(m_detail.endpoints.size()))
             emit OpenEvidence(m_detail.endpoints[row].node);
     });
-    tabs->addTab(m_endpoints, QStringLiteral("网络端点"));
+    tabs->addTab(m_endpoints, UiText("网络端点"));
     tabs->setTabVisible(tabs->indexOf(m_endpoints), false);
     auto* actions = new QHBoxLayout;
-    m_source = new QPushButton(QStringLiteral("发送成员原文"), body);
+    m_source = new QPushButton(UiText("发送成员原文"), body);
     connect(memberInteraction, &SclTableInteraction::OpenSource, m_source, &QPushButton::click);
-    m_input = new QPushButton(QStringLiteral("接收声明原文"), body);
+    m_input = new QPushButton(UiText("接收声明原文"), body);
     m_evidence = new QComboBox(body);
     m_evidence->setObjectName("SclConnectionEvidence");
     m_evidence->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_evidence->setMinimumContentsLength(7);
-    auto* evidence = new QPushButton(QStringLiteral("查看所选依据"), body);
+    auto* evidence = new QPushButton(UiText("查看所选依据"), body);
     evidence->setObjectName("SclConnectionOpenEvidence");
     actions->addWidget(m_source);
     actions->addWidget(m_input);
@@ -418,8 +419,8 @@ void SclConnectionView::ClearDetail()
     m_previous->setEnabled(false);
     m_next->setEnabled(false);
     m_paging->clear();
-    m_breadcrumb->setText(QStringLiteral("选择关系树中的发布流"));
-    m_summary->setText(QStringLiteral("从发端看去向，从收端查来源；缺省的源控制块将保留为成员匹配候选。"));
+    m_breadcrumb->setText(UiText("选择关系树中的发布流"));
+    m_summary->setText(UiText("从发端看去向，从收端查来源；缺省的源控制块将保留为成员匹配候选。"));
 }
 
 void SclConnectionView::SetPublicationMode()
@@ -442,9 +443,9 @@ void SclConnectionView::SetPublicationMode()
     for (auto* child : findChildren<QWidget*>())
         if (child->objectName().startsWith(QStringLiteral("SclConnection")))
             child->setObjectName(QStringLiteral("SclPublication") + child->objectName().mid(13));
-    m_members->setHorizontalHeaderItem(3, new QTableWidgetItem(QStringLiteral("属性描述")));
+    m_members->setHorizontalHeaderItem(3, new QTableWidgetItem(UiText("属性描述")));
     m_members->setHorizontalHeaderItem(4, new QTableWidgetItem(QStringLiteral("FC")));
-    m_members->setHorizontalHeaderItem(5, new QTableWidgetItem(QStringLiteral("接收映射")));
+    m_members->setHorizontalHeaderItem(5, new QTableWidgetItem(UiText("接收映射")));
     setObjectName("SclPublication");
 }
 
@@ -458,7 +459,7 @@ void SclConnectionView::SetPublication(Scl::NodeId control, const std::optional<
     if (control != Scl::NoNode && isVisible())
         LoadMembers();
     else
-        m_summary->setText(QStringLiteral("选择发布流查看网络端点和数据集成员。"));
+        m_summary->setText(UiText("选择发布流查看网络端点和数据集成员。"));
 }
 
 void SclConnectionView::SetContext(std::shared_ptr<const SclSnapshot> snapshot, Scl::NodeId scope)
@@ -481,7 +482,7 @@ void SclConnectionView::SetContext(std::shared_ptr<const SclSnapshot> snapshot, 
     if (m_publication)
     {
         m_control = Scl::NoNode;
-        m_summary->setText(QStringLiteral("选择发布流查看网络端点和数据集成员。"));
+        m_summary->setText(UiText("选择发布流查看网络端点和数据集成员。"));
         return;
     }
     Schedule();
@@ -523,7 +524,7 @@ void SclConnectionView::Schedule()
     m_restore.reset();
     m_tree->clear();
     ClearDetail();
-    m_stats->setText(m_snapshot ? QStringLiteral("正在整理当前 IED 的收发关系…") : QStringLiteral("打开 SCL 后查看收发关系"));
+    m_stats->setText(m_snapshot ? UiText("正在整理当前 IED 的收发关系…") : UiText("打开 SCL 后查看收发关系"));
     if (isVisible() && m_snapshot) m_delay.start();
 }
 
@@ -540,14 +541,14 @@ void SclConnectionView::Reload()
         watcher->deleteLater();
         if (m_query != task || m_snapshot != snapshot) return;
         auto result = watcher->future().takeResult();
-        if (!result) { m_stats->setText(QStringLiteral("关系查询失败，请重试或重载")); return; }
+        if (!result) { m_stats->setText(UiText("关系查询失败，请重试或重载")); return; }
         m_list = std::move(*result);
         m_dirty = false;
         m_stats->setText(m_list.statistics);
         QTreeWidgetItem* selected = nullptr;
         std::map<std::pair<bool, QString>, QTreeWidgetItem*> groups;
-        auto* outgoing = new QTreeWidgetItem(m_tree, {QStringLiteral("↑ 发送到 / 发布配置")});
-        auto* incoming = new QTreeWidgetItem(m_tree, {QStringLiteral("↓ 接收自 / 外部输入")});
+        auto* outgoing = new QTreeWidgetItem(m_tree, {UiText("↑ 发送到 / 发布配置")});
+        auto* incoming = new QTreeWidgetItem(m_tree, {UiText("↓ 接收自 / 外部输入")});
         outgoing->setIcon(0, style()->standardIcon(QStyle::SP_ArrowUp));
         incoming->setIcon(0, style()->standardIcon(QStyle::SP_ArrowDown));
         for (int i = 0; i < int(m_list.rows.size()); ++i)
@@ -562,7 +563,7 @@ void SclConnectionView::Reload()
                 group->setIcon(0, style()->standardIcon(QStyle::SP_ComputerIcon));
             }
             const auto label = connection.service + QStringLiteral(" · ")
-                + (connection.controlName.isEmpty() ? QStringLiteral("未定位发布流") : connection.controlName.section('/', -1))
+                + (connection.controlName.isEmpty() ? UiText("未定位发布流") : connection.controlName.section('/', -1))
                 + QStringLiteral("  [%1 / %2]").arg(connection.bound).arg(connection.candidates);
             auto* item = new QTreeWidgetItem(group, {label});
             item->setData(0, Qt::UserRole, i);
@@ -580,7 +581,7 @@ void SclConnectionView::Reload()
         if (!outgoing->childCount()) outgoing->setHidden(true);
         if (!incoming->childCount()) incoming->setHidden(true);
         if (selected) m_tree->setCurrentItem(selected);
-        else m_summary->setText(QStringLiteral("当前范围没有匹配关系。可清除筛选、切换服务或返回整个工程。"));
+        else m_summary->setText(UiText("当前范围没有匹配关系。可清除筛选、切换服务或返回整个工程。"));
     });
     watcher->setFuture(QtConcurrent::run([snapshot, scope, service, filter, task]() -> std::optional<SclConnectionList> {
         try { return QuerySclConnections(*snapshot, scope, service, filter, task.get()); }
@@ -621,36 +622,36 @@ void SclConnectionView::LoadMembers()
     m_evidence->clear();
     m_previous->setEnabled(false);
     m_next->setEnabled(false);
-    m_summary->setText(QStringLiteral("正在整理成员与接收内部地址…"));
+    m_summary->setText(UiText("正在整理成员与接收内部地址…"));
     auto* watcher = new QFutureWatcher<std::optional<SclConnectionDetail>>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, snapshot, task, connection] {
         watcher->deleteLater();
         if (m_selection != task || m_snapshot != snapshot) return;
         auto result = watcher->future().takeResult();
-        if (!result) { m_summary->setText(QStringLiteral("成员查询失败")); return; }
+        if (!result) { m_summary->setText(UiText("成员查询失败")); return; }
         m_detail = std::move(*result);
         const auto crumb = [](Scl::NodeId id, const QString& label) {
             if (id == Scl::NoNode) return label.toHtmlEscaped();
             return QStringLiteral("<a href=\"%1\">%2</a>").arg(id).arg(label.toHtmlEscaped());
         };
-        m_breadcrumb->setText(QStringLiteral("<a href=\"-1\">工程</a> / ")
+        m_breadcrumb->setText(UiText("<a href=\"-1\">工程</a> / ")
             + crumb(connection.sender, connection.sourceName) + QStringLiteral(" → ")
             + crumb(connection.receiver, connection.targetName));
         m_summary->setText(m_detail.description);
         if (m_publication)
         {
             if (m_detail.endpoints.empty())
-                m_summary->setText(m_summary->text() + QStringLiteral("\n网络端点未解析。"));
+                m_summary->setText(m_summary->text() + UiText("\n网络端点未解析。"));
             if (m_detail.endpointsLimited)
-                m_summary->setText(m_summary->text() + QStringLiteral("\n端点超过展示上限，完整配置见原文。"));
+                m_summary->setText(m_summary->text() + UiText("\n端点超过展示上限，完整配置见原文。"));
             m_endpoints->setRowCount(int(m_detail.endpoints.size()));
             for (int row = 0; row < m_endpoints->rowCount(); ++row)
                 for (int col = 0; col < m_endpoints->columnCount(); ++col)
                 {
                     const auto& value = m_detail.endpoints[row].cells[col];
                     auto* cell = new QTableWidgetItem(value.size() > SclTableInteraction::PreviewLimit
-                        ? tr("完整值 %1 字符（右键查看）").arg(value.size())
-                        : value.isEmpty() ? QStringLiteral("未声明") : value);
+                        ? UiText("完整值 %1 字符（右键查看）").arg(value.size())
+                        : value.isEmpty() ? UiText("未声明") : value);
                     cell->setData(SclTableInteraction::FullValueRole, value);
                     m_endpoints->setItem(row, col, cell);
                 }
@@ -665,7 +666,7 @@ void SclConnectionView::LoadMembers()
             {
                 const auto& value = member.cells[col];
                 const auto display = value.size() > SclTableInteraction::PreviewLimit
-                    ? tr("完整值 %1 字符（右键查看）").arg(value.size()) : value;
+                    ? UiText("完整值 %1 字符（右键查看）").arg(value.size()) : value;
                 auto* cell = new QTableWidgetItem(display);
                 cell->setData(SclTableInteraction::FullValueRole, value);
                 cell->setToolTip(display.toHtmlEscaped());
@@ -677,7 +678,7 @@ void SclConnectionView::LoadMembers()
             m_graphMember->addItem(member.cells.value(0) + QStringLiteral(" · ") + member.cells.value(1)
                 + QStringLiteral(" → ") + member.cells.value(4));
         }
-        m_paging->setText(QStringLiteral("%1–%2 / %3 行").arg(m_detail.total ? m_offset + 1 : 0)
+        m_paging->setText(UiText("%1–%2 / %3 行").arg(m_detail.total ? m_offset + 1 : 0)
             .arg(m_offset + m_detail.members.size()).arg(m_detail.total));
         m_previous->setEnabled(m_offset > 0);
         m_next->setEnabled(m_offset + int(m_detail.members.size()) < m_detail.total);
@@ -719,21 +720,21 @@ void SclConnectionView::SelectMember(int row)
         if (field.node != Scl::NoNode)
             m_evidence->addItem(label, field.node);
         for (int i = 0; i < field.candidates.size(); ++i)
-            m_evidence->addItem(label + QStringLiteral(" · 候选 %1").arg(i + 1), field.candidates[i]);
+            m_evidence->addItem(label + UiText(" · 候选 %1").arg(i + 1), field.candidates[i]);
     }
     if (m_publication)
     {
         for (const auto& item : member.reception)
             m_evidence->addItem(item.label, item.node);
         m_inspector->setPlainText(member.cells.value(1) + '\n' + descriptions.join('\n')
-            + QStringLiteral("\n%1\nMMS Domain（推导） · %2\nMMS Item（推导） · %3\n数组索引 · %4")
-                .arg(member.cells.value(5), member.mmsDomain.isEmpty() ? QStringLiteral("未确认") : member.mmsDomain,
-                    member.mmsItem.isEmpty() ? QStringLiteral("未确认") : member.mmsItem,
-                    member.arrayIndex < 0 ? QStringLiteral("未指定") : QString::number(member.arrayIndex)));
+            + UiText("\n%1\nMMS Domain（推导） · %2\nMMS Item（推导） · %3\n数组索引 · %4")
+                .arg(member.cells.value(5), member.mmsDomain.isEmpty() ? UiText("未确认") : member.mmsDomain,
+                    member.mmsItem.isEmpty() ? UiText("未确认") : member.mmsItem,
+                    member.arrayIndex < 0 ? UiText("未指定") : QString::number(member.arrayIndex)));
         return;
     }
     const auto& connection = m_list.rows[m_current];
-    m_inspector->setPlainText(QStringLiteral("发送装置：%1\n发送成员：%2\n接收装置：%3\n内部地址：%4\n证据：%5\n\n%6\n\n%7")
+    m_inspector->setPlainText(UiText("发送装置：%1\n发送成员：%2\n接收装置：%3\n内部地址：%4\n证据：%5\n\n%6\n\n%7")
         .arg(connection.sourceName, member.cells.value(1), member.cells.value(3),
             member.cells.value(4), member.cells.value(5), descriptions.join('\n'), m_detail.description));
     LoadGraph();
@@ -757,7 +758,7 @@ void SclConnectionView::LoadGraph()
     if (m_publication || !m_snapshot || !isVisible() || !modes || modes->currentIndex() != 1 || m_current < 0
         || row < 0 || row >= int(m_detail.members.size()))
         return;
-    m_graphStatus->setText(QStringLiteral("正在整理关系…"));
+    m_graphStatus->setText(UiText("正在整理关系…"));
     const auto snapshot = m_snapshot;
     const auto connection = m_list.rows[m_current];
     const auto member = m_detail.members[row];
@@ -770,13 +771,13 @@ void SclConnectionView::LoadGraph()
         const auto graph = watcher->future().takeResult();
         if (!graph)
         {
-            m_graphStatus->setText(QStringLiteral("无法生成当前关系图。"));
+            m_graphStatus->setText(UiText("无法生成当前关系图。"));
             return;
         }
-        m_graphStatus->setText(QStringLiteral("%1 个节点 · %2 条关系 · 隐藏映射 %3%4")
+        m_graphStatus->setText(UiText("%1 个节点 · %2 条关系 · 隐藏映射 %3%4")
             .arg(graph->nodes.size()).arg(graph->edges.size()).arg(graph->hiddenMappings)
-            .arg(graph->limited ? QStringLiteral(" · 达到展示上限") : QString{}));
-        m_expandGraph->setText(m_graphExpanded ? QStringLiteral("收起扩展") : QStringLiteral("展开更多"));
+            .arg(graph->limited ? UiText(" · 达到展示上限") : QString{}));
+        m_expandGraph->setText(m_graphExpanded ? UiText("收起扩展") : UiText("展开更多"));
         auto* scene = m_graph->scene();
         const auto base = palette().color(QPalette::Base);
         const auto ink = palette().color(QPalette::Text);
@@ -798,12 +799,12 @@ void SclConnectionView::LoadGraph()
             const auto role = [kind = node.role] {
                 switch (kind)
                 {
-                case SclGraphRole::Sender: return QStringLiteral("发送 IED");
-                case SclGraphRole::Publication: return QStringLiteral("发布流");
-                case SclGraphRole::Member: return QStringLiteral("数据集成员");
-                case SclGraphRole::Input: return QStringLiteral("接收声明");
-                case SclGraphRole::Receiver: return QStringLiteral("接收 IED");
-                case SclGraphRole::Definition: return QStringLiteral("描述依据");
+                case SclGraphRole::Sender: return UiText("发送 IED");
+                case SclGraphRole::Publication: return UiText("发布流");
+                case SclGraphRole::Member: return UiText("数据集成员");
+                case SclGraphRole::Input: return UiText("接收声明");
+                case SclGraphRole::Receiver: return UiText("接收 IED");
+                case SclGraphRole::Definition: return UiText("描述依据");
                 }
                 return QString{};
             }();
@@ -836,9 +837,9 @@ void SclConnectionView::LoadGraph()
             }
             if (candidate)
                 line->setToolTip(edge.relation == SclGraphRelation::ContainmentCandidate
-                    ? QStringLiteral("对象包含候选") : QStringLiteral("成员匹配候选"));
+                    ? UiText("对象包含候选") : UiText("成员匹配候选"));
             else if (bound)
-                line->setToolTip(QStringLiteral("明确绑定"));
+                line->setToolTip(UiText("明确绑定"));
         }
         scene->setSceneRect(scene->itemsBoundingRect().adjusted(-12, -12, 12, 12));
         static_cast<ConnectionGraph*>(m_graph)->Fit();

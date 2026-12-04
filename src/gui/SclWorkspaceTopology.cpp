@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclWorkspace.hpp"
 #include "SclTopology.hpp"
 #include "SclReferenceMenu.hpp"
@@ -95,10 +96,10 @@ void SclWorkspace::CreateTopologyControls(QVBoxLayout* layout)
 {
     m_topologyFiles = std::make_shared<SclTopologyFiles>();
     auto* actions = new QHBoxLayout;
-    m_topology = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon), QStringLiteral("打开局部引用拓扑"), this);
+    m_topology = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon), UiText("打开局部引用拓扑"), this);
     m_topology->setObjectName("SclOpenTopology");
-    m_topology->setToolTip(QStringLiteral("打开当前所选节点的本地只读关系图"));
-    m_copyTopologyPath = new QPushButton(QStringLiteral("复制本地页面路径"), this);
+    m_topology->setToolTip(UiText("打开当前所选节点的本地只读关系图"));
+    m_copyTopologyPath = new QPushButton(UiText("复制本地页面路径"), this);
     actions->addWidget(m_topology);
     actions->addWidget(m_copyTopologyPath);
     actions->addStretch();
@@ -125,7 +126,7 @@ void SclWorkspace::AddTopologyAction(QAbstractItemView* view)
         const auto id = index.data(Qt::UserRole).toInt();
         const std::weak_ptr<const SclSnapshot> snapshot = m_snapshot;
         if (!m_buildingTopology && CanShowSclTopology(*m_snapshot, id))
-            menu.addAction(QStringLiteral("打开引用拓扑"), this, [this, id, snapshot] {
+            menu.addAction(UiText("打开引用拓扑"), this, [this, id, snapshot] {
                 if (snapshot.lock() == m_snapshot) OpenTopology(id);
             });
         AddMmsAttributeAction(menu, id, view, index);
@@ -140,7 +141,7 @@ void SclWorkspace::AddMmsAttributeAction(QMenu& menu, Scl::NodeId node, QAbstrac
     const auto scope = m_ied;
     const auto generation = m_referenceGeneration;
     const auto identity = index.data(Qt::UserRole);
-    auto* action = menu.addAction(QStringLiteral("在 MMS 中查阅属性"), this,
+    auto* action = menu.addAction(UiText("在 MMS 中查阅属性"), this,
         [this, snapshot, scope, node, generation, identity, view = QPointer<QAbstractItemView>(view), hit = QPersistentModelIndex(index)] {
         if (snapshot.lock() != m_snapshot || scope != m_ied || generation != m_referenceGeneration
             || !view || !view->isVisible() || !view->isEnabled() || !hit.isValid()
@@ -190,13 +191,13 @@ void SclWorkspace::OpenTopology(Scl::NodeId id)
     const auto directory = files->Path();
     if (directory.isEmpty())
     {
-        m_topologyStatus->setText(QStringLiteral("无法创建引用拓扑的本地临时目录。"));
+        m_topologyStatus->setText(UiText("无法创建引用拓扑的本地临时目录。"));
         UpdateTopologyControls();
         return;
     }
     m_buildingTopology = true;
     m_topologyPath.clear();
-    m_topologyStatus->setText(QStringLiteral("正在生成局部引用拓扑…"));
+    m_topologyStatus->setText(UiText("正在生成局部引用拓扑…"));
     UpdateTopologyControls();
     auto* watcher = new QFutureWatcher<Output>(this);
     connect(watcher, &QFutureWatcher<Output>::finished, this, [this, watcher, snapshot] {
@@ -207,11 +208,11 @@ void SclWorkspace::OpenTopology(Scl::NodeId id)
         {
             m_topologyPath = output.path;
             if (output.path.isEmpty())
-                m_topologyStatus->setText(QStringLiteral("生成引用拓扑失败 · %1").arg(output.error));
+                m_topologyStatus->setText(UiText("生成引用拓扑失败 · %1").arg(output.error));
             else
                 m_topologyStatus->setText(QDesktopServices::openUrl(QUrl::fromLocalFile(output.path))
-                    ? QStringLiteral("已请求浏览器打开本地只读快照。")
-                    : QStringLiteral("无法启动浏览器，可重试或复制本地页面路径后手动打开。"));
+                    ? UiText("已请求浏览器打开本地只读快照。")
+                    : UiText("无法启动浏览器，可重试或复制本地页面路径后手动打开。"));
         }
         else if (!output.path.isEmpty())
             QFile::remove(output.path);

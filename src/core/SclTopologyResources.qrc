@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/scl-topology">
     <file>SclTopology.html</file>
+    <file>SclTopologyEn.html</file>
   </qresource>
 </RCC>

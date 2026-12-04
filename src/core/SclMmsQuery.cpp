@@ -1,3 +1,4 @@
+#include "UiTaskJournal.hpp"
 #include "SclMmsQuery.hpp"
 #include "SclUnitPresentation.hpp"
 #include "SclAnalysisService.hpp"
@@ -1546,7 +1547,7 @@ SclMmsQuerySession::~SclMmsQuerySession() { Cancel(); }
 void SclMmsQuerySession::Cancel()
 {
     ++m_generation;
-    if (m_control) m_control->cancelled.store(true, std::memory_order_relaxed);
+    if (m_control){if(!m_control->cancelled.load())ReportUiTask(this,"SCL MMS query","Cancelling");m_control->cancelled.store(true, std::memory_order_relaxed);}
     m_pending.reset(); m_result.reset();
 }
 void SclMmsQuerySession::SetContext(std::shared_ptr<const SclSnapshot> snapshot, SclMmsScope scope)
@@ -1569,14 +1570,14 @@ void SclMmsQuerySession::Start()
     const auto generation = m_generation;
     m_pending.reset();
     m_control = std::make_shared<TaskControl>();
-    auto control = m_control;
+    auto control = m_control;ReportUiTask(this,"SCL MMS query","Running",[this]{Cancel();});
     auto* watcher = new QFutureWatcher<std::shared_ptr<const SclMmsResult>>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, snapshot, request, generation, control] {
         m_control.reset();
         auto result = watcher->result(); watcher->deleteLater();
         const bool accepted = !control->cancelled.load(std::memory_order_relaxed) && generation == m_generation &&
             snapshot == m_snapshot && request.scope == m_scope && result;
-        if (accepted) m_result = std::move(result);
+        ReportUiTask(this,"SCL MMS query",control->cancelled.load()?"Cancelled":result?(result->limited?"Limited":"Completed"):"Failed");if (accepted) m_result = std::move(result);
         Start();
         if (accepted) emit Ready(); // Last operation: receiver may delete this.
     });

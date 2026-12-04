@@ -1,3 +1,5 @@
+#include "UiLiveTranslations.hpp"
+#include "UiText.hpp"
 #include "SclWorkspace.hpp"
 #include "SclUnitButton.hpp"
 #include "SclUnitPresentation.hpp"
@@ -22,10 +24,10 @@ void SclWorkspace::CreateInspectorContext(QWidget* host,QVBoxLayout* layout) {
         label->setTextFormat(Qt::PlainText); label->setWordWrap(true);
         label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); layout->addWidget(label);
     }
-    m_inspectorIdentity->setText(QStringLiteral("请选择一条记录"));
-    m_inspectorScope->setText(QStringLiteral("FILE · 只读 · 尚无文档"));
+    m_inspectorIdentity->setText(UiText("请选择一条记录"));
+    m_inspectorScope->setText(UiText("FILE · 只读 · 尚无文档"));
     m_fullIdentityButton=new QToolButton(host); m_fullIdentityButton->setObjectName("SclInspectorFullIdentity");
-    m_fullIdentityButton->setText(QStringLiteral("完整身份")); m_fullIdentityButton->setPopupMode(QToolButton::InstantPopup);
+    m_fullIdentityButton->setText(UiText("完整身份")); m_fullIdentityButton->setPopupMode(QToolButton::InstantPopup);
     m_fullIdentityButton->setMinimumHeight(28);
     auto* identityMenu=new QMenu(m_fullIdentityButton); m_fullIdentityButton->setMenu(identityMenu);
     m_fullIdentity=new QPlainTextEdit(identityMenu); m_fullIdentity->setReadOnly(true);
@@ -45,7 +47,7 @@ void SclWorkspace::CreateInspectorContext(QWidget* host,QVBoxLayout* layout) {
         RememberView(); Select(node,false,-1,true); m_signalEvidence=label;
         RefreshSourcePreview(); RememberView();
     });
-    SetInspectorUnits(nullptr,QStringLiteral("请选择一条记录；尚未取得单位证据。"));
+    SetInspectorUnits(nullptr,UiText("请选择一条记录；尚未取得单位证据。"));
 }
 
 void SclWorkspace::SetInspectorUnits(std::shared_ptr<const SclUnitPresentation> units,const QString& empty) {
@@ -74,13 +76,13 @@ void SclWorkspace::SetInspectorUnits(std::shared_ptr<const SclUnitPresentation> 
             && m_taskBrowser->Units()==units && m_taskBrowser->View()->Table()->isEnabled();
         return m_tableModes->currentIndex()==0 && m_selected==selected && m_advancedEvidenceId==evidenceId;
     });
-    QString html=QStringLiteral("<h3>%1</h3><p>%2</p>").arg(units->summary.toHtmlEscaped(),units->status.toHtmlEscaped());
+    QString html=QStringLiteral("<h3>%1</h3><p>%2</p>").arg(UiHuman(units->summary).toHtmlEscaped(),UiHuman(units->status).toHtmlEscaped());
     for(const auto& field:units->fields) {
-        html+=QStringLiteral("<p><b>%1</b><br>%2<br>%3</p>").arg(field.label.toHtmlEscaped(),
-            (field.present ? field.value : QStringLiteral("未声明")).toHtmlEscaped(),field.explanation.toHtmlEscaped());
+        html+=QStringLiteral("<p><b>%1</b><br>%2<br>%3</p>").arg(UiHuman(field.label).toHtmlEscaped(),
+            field.present ? UiRawHtml(field.value) : UiText("未声明").toHtmlEscaped(),UiHuman(field.explanation).toHtmlEscaped());
     }
-    if(units->limited) html+=QStringLiteral("<p>单位证据受限；不能作为完整结论。</p>");
-    m_unitDetails->setHtml(html);
+    if(units->limited) html+=UiText("<p>单位证据受限；不能作为完整结论。</p>");
+    UiSetHtml(m_unitDetails,html);
 }
 
 void SclWorkspace::RefreshInspectorContext() {
@@ -91,28 +93,28 @@ void SclWorkspace::RefreshInspectorContext() {
     const bool mmsContext=business && m_taskBrowser->IsMmsPage();
     const bool signal=business && m_taskBrowser->IsSignalPage();
     const bool available=m_snapshot && !guide;
-    QString identity=QStringLiteral("请选择一条记录");
+    QString identity=UiText("请选择一条记录");
     if(available && m_selected>=0 && m_selected<int(m_snapshot->analysis.document->nodes.size())) {
         const auto& doc=*m_snapshot->analysis.document; const auto& node=doc.nodes[m_selected];
         auto name=doc.attribute(m_selected,"name"); if(name.isEmpty()) name=doc.attribute(m_selected,"id");
         identity=node.name+(name.isEmpty() ? QString() : " · "+name);
     }
-    if(mmsContext) identity=mms->Selected() ? mms->SelectionTitle() : QStringLiteral("请选择一条 MMS 记录");
-    if(signal) identity=m_taskBrowser->SignalPath().isEmpty() ? QStringLiteral("请选择一个信号") : m_taskBrowser->SignalPath();
-    QString scope=!m_snapshot ? QStringLiteral("尚无文档") : m_ied==Scl::NoNode ? QStringLiteral("整个工程")
+    if(mmsContext) identity=mms->Selected() ? mms->SelectionTitle() : UiText("请选择一条 MMS 记录");
+    if(signal) identity=m_taskBrowser->SignalPath().isEmpty() ? UiText("请选择一个信号") : m_taskBrowser->SignalPath();
+    QString scope=!m_snapshot ? UiText("尚无文档") : m_ied==Scl::NoNode ? UiText("整个工程")
         : QStringLiteral("IED %1").arg(m_snapshot->analysis.document->attribute(m_ied,"name"));
     if(mmsContext && m_snapshot) {
         const auto request=mms->CurrentLocation().request;
-        scope=request.kind==SclMmsQueryKind::Search ? QStringLiteral("整个工程 · MMS 搜索") : scope;
-        scope+=request.scope.accessPoint==Scl::NoNode ? QStringLiteral(" · AP 全部")
+        scope=request.kind==SclMmsQueryKind::Search ? UiText("整个工程 · MMS 搜索") : scope;
+        scope+=request.scope.accessPoint==Scl::NoNode ? UiText(" · AP 全部")
             : QStringLiteral(" · AP %1").arg(m_snapshot->analysis.document->attribute(request.scope.accessPoint,"name"));
-        scope+=request.scope.server==Scl::NoNode ? QStringLiteral(" · Server 全部")
+        scope+=request.scope.server==Scl::NoNode ? UiText(" · Server 全部")
             : QStringLiteral(" · Server #%1").arg(request.scope.server);
-    } else scope+=QStringLiteral(" · AP / Server 不适用");
-    const auto provenance=QStringLiteral("FILE · 只读%1").arg(mmsContext || signal
-        ? QStringLiteral(" · DERIVED 类型/规则投影") : QString());
+    } else scope+=UiText(" · AP / Server 不适用");
+    const auto provenance=UiText("FILE · 只读%1").arg(mmsContext || signal
+        ? UiText(" · DERIVED 类型/规则投影") : QString());
     QString full=identity+'\n'+provenance+'\n'+scope;
-    if(m_snapshot) full+='\n'+m_snapshot->path+QStringLiteral("\n快照 SHA-256：")+QString::fromLatin1(m_snapshot->analysis.sha256.toHex());
+    if(m_snapshot) full+='\n'+m_snapshot->path+UiText("\n快照 SHA-256：")+QString::fromLatin1(m_snapshot->analysis.sha256.toHex());
     if(mmsContext && mms->Selected()) {
         const auto& key=*mms->Selected();
         const auto location=mms->CurrentLocation();
@@ -123,17 +125,17 @@ void SclWorkspace::RefreshInspectorContext() {
             "request.report="+QString::number(location.request.report),"request.target="+QString::number(location.request.target),
             "request.signal="+QString::number(location.request.signal),"request.arrayMember="+QString::number(location.request.arrayMember),
             "detail.field="+location.field};
-        full+=QStringLiteral("\n记录键与查阅来源：\n")+keys.join('\n');
+        full+=UiText("\n记录键与查阅来源：\n")+keys.join('\n');
     }
     if(m_fullIdentity->toPlainText()!=full) { m_fullIdentityButton->menu()->close(); m_fullIdentity->setPlainText(full); }
     m_fullIdentityButton->setEnabled(bool(m_snapshot));
-    m_inspectorIdentity->setText(identity.size()>160 ? QStringLiteral("所选记录 #%1 · 请查看完整身份").arg(m_selected) : identity);
+    m_inspectorIdentity->setText(identity.size()>160 ? UiText("所选记录 #%1 · 请查看完整身份").arg(m_selected) : identity);
     m_inspectorIdentity->setToolTip(identity.toHtmlEscaped());
-    m_inspectorScope->setText(provenance+'\n'+(scope.size()>160 ? QStringLiteral("范围详见完整身份") : scope));
+    m_inspectorScope->setText(provenance+'\n'+(scope.size()>160 ? UiText("范围详见完整身份") : scope));
     if(!available) {
         m_inspector->ShowEmpty(InspectorPage::Properties);
         m_inspector->ShowEmpty(InspectorPage::Evidence);
-        SetInspectorUnits(nullptr,QStringLiteral("请选择适用记录；尚未取得单位证据。")); return;
+        SetInspectorUnits(nullptr,UiText("请选择适用记录；尚未取得单位证据。")); return;
     }
     m_inspector->ShowContent(InspectorPage::Properties,mmsContext ? mms->Inspector() : signal ? m_signalInspector : m_properties);
     if(mmsContext) m_inspector->ShowContent(InspectorPage::Evidence,mms->EvidencePanel());
@@ -141,7 +143,7 @@ void SclWorkspace::RefreshInspectorContext() {
     else m_inspector->ShowContent(InspectorPage::Evidence,m_structureRelations);
     std::shared_ptr<const SclUnitPresentation> units;
     bool structuralReady=false;
-    QString empty=QStringLiteral("不适用：当前记录不提供单位投影。");
+    QString empty=UiText("不适用：当前记录不提供单位投影。");
     if(mmsContext) units=mms->Units();
     else if(signal) units=m_taskBrowser->Units();
     else if(const auto evidence=m_advancedEvidence->result(); evidence && evidence->document==m_snapshot->analysis.document
@@ -150,13 +152,13 @@ void SclWorkspace::RefreshInspectorContext() {
     }
     if((mmsContext && !mms->Selected()) || (!mmsContext && m_selected==Scl::NoNode)
         || (signal && m_taskBrowser->SignalPath().isEmpty()))
-        empty=QStringLiteral("请选择一条记录；尚未取得单位证据。");
+        empty=UiText("请选择一条记录；尚未取得单位证据。");
     else if((mmsContext && (!mms->isVisible() || !mms->Table()->isEnabled() || !mms->Fields()->isEnabled()))
         || (signal && !m_taskBrowser->View()->Table()->isEnabled()))
-        empty=QStringLiteral("尚未取得当前可操作的单位证据；等待后台交付，或返回来源继续查阅。");
+        empty=UiText("尚未取得当前可操作的单位证据；等待后台交付，或返回来源继续查阅。");
     else if(!business && m_snapshot->browse.objects.contains(m_selected) && !units && !structuralReady)
-        empty=m_advancedEvidenceId ? QStringLiteral("尚未取得单位证据；后台查询中。")
-            : QStringLiteral("未执行单位查询；切换属性、依据或单位页按需取得证据。");
+        empty=m_advancedEvidenceId ? UiText("尚未取得单位证据；后台查询中。")
+            : UiText("未执行单位查询；切换属性、依据或单位页按需取得证据。");
     SetInspectorUnits(units,empty);
 }
 }

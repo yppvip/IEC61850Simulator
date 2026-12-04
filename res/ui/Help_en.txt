@@ -1,0 +1,34 @@
+IEC61850Simulator Help
+
+The six modules
+SCL: read-only offline browsing of projects, signals, reports, datasets, GOOSE/SV configuration and source evidence. Full XSD, signal-list completeness and online checks have not been performed.
+Model reading: an independent short-lived DEMO session. Input addresses are not contacted. Exported ICD files are frozen self-authored samples, not device readbacks.
+IED simulation: local DEMO values, scans and replay. Only typed fields owned by this process in an editable state can be changed. Protection logic and protocol publishing are not implemented.
+Monitoring: independent read-only DEMO sessions. Freezing stops display updates while collection continues. STALE is separate from original quality. A signal context menu can create an actual observation card.
+Observation: four MDI card types inside six canvases. Source identity and write permission are checked per variable; FILE/MON remain read-only. Time alignment does not establish physical device synchronization.
+Settings: theme and language apply immediately. Other groups use Apply as described. Category changes retain drafts; apply or discard them before leaving. Unconnected network and plugin capabilities are identified explicitly.
+
+Browsing SCL
+Open .icd / .scd / .cid / .ccd files from File. Choose an IED scope; project searches always cover the entire project. Six navigation groups and the business/structure lenses share one snapshot and history without selecting the first row automatically.
+Follow report → dataset → FCDA member → signal/source. Shared datasets retain their parent-report context. Candidates are not confirmed bindings; repeated original member occurrences are counted separately. Not declared, unknown, not executed, not applicable and resource limited are distinct states.
+Unit, type and reference evidence belongs to the current snapshot. Unit revisions are controlled proposals; real projects remain read-only and copy export retains its existing gates. Settings and scenes never rewrite the source SCL.
+
+Full values, editing and return navigation
+Double-click or Ctrl+C copies the full value for the targeted identity; Ctrl+Shift+C copies the full row. Enter opens source/evidence, or commits inside an editor. Copy and source navigation are separate actions.
+The 150 ms delay only validates and previews a draft. Explicit commit changes local simulation values. Soft thresholds, precision loss and forced replacement retain their confirmation rules. Stop retains values and quality with freshness shown separately.
+Back/forward restores the same snapshot, IED, parent report, full key, field, filter and visible scroll position. Cross-module navigation uses an explicit return-to-origin action rather than a second SCL history.
+
+Observation scenes and time
+Save scenes independently as .observation.json. Files contain layout, binding descriptions and display settings, not values, curves, connections or editing drafts. Reopening requires explicit rebinding and does not start sources. Source changes never bind by matching names.
+Cursor input is UTC. Runtime displays follow UTC, system time-zone rules or a fixed offset; the default is +08:00. Source text and original time fields remain unchanged. Pausing a canvas still collects data. Gaps are not interpolated and out-of-tolerance slices show no sample.
+Limits are 32 cards and 1,000 distinct variables per canvas, 200 bindings per card, 1,200 points per variable and a 64 MiB global trend cache. Limits, eviction and rejected writes are reported. These budgets do not guarantee process memory or field throughput.
+
+Shortcuts and utilities
+Ctrl+Alt+1…6: modules; F1: Help; Ctrl+K: commands and project objects; Ctrl+D: inspector; Ctrl+O / Ctrl+W: open/close SCL; Ctrl+S: save an observation scene; Alt+Left/Right: unified SCL history.
+Ctrl+F: applicable search; Ctrl+Shift+F: entire SCL project. Space toggles observation pause only when canvas focus is outside editors. Esc closes menus/dialogs/drawers first, then cancels a supported current query. It does not silently close a document.
+Settings can rebind commands. Duplicate and prefix conflicts are reported. Editor/table-owned keys cannot become global commands. The command palette shows actual bindings.
+The task center separates real SCL work from DEMO sessions, uses indeterminate progress for unknown totals and cancels only the corresponding service. Diagnostics reads local logs with explicit budgets. Application logs and DEMO events are separate. Default diagnostic packages omit project contents, addresses, runtime values and log bodies.
+
+Layout and limits
+Compact windows use navigation/inspector drawers; Esc restores focus. MDI maximize stays inside its canvas. Layout presets affect only the module used before Settings. Outer and module ADS managers retain separate ownership.
+Real-device reading, protocol services/publishing, subscriptions and packet capture are not connected. Physical multi-screen/high-DPI checks, independent human review and historical performance/completeness gates remain as recorded in the phase documents.

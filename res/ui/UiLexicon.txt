@@ -1,0 +1,1242 @@
+# Authored UI and diagnostic vocabulary. Source values never pass through this generator at runtime.
+发生|Occurred
+工作|Work
+尽|As far as possible
+控制|Control
+里|Within
+命|Command
+批|Batch
+工|Work
+控|Control
+当前文件模型支持|Supported by the current file model
+当前文件模型不支持此输入|This input is not supported by the current file model
+离线映射通过|Offline mapping passed
+没有匹配的界面命令|No matching commands
+未取得设备原文|Device source text is unavailable
+源已变化，需要重新绑定|Source changed; explicit rebinding is required
+源已失效或指纹已变化|Source unavailable or fingerprint changed
+写权限由当前源注册表逐变量校验|Write permission is checked per variable against the current source registry
+场景重开不恢复权限|Reopening a scene does not restore write permission
+只允许提案|Proposals only
+白名单|Allowlist
+必要|Required
+编号|Identifier
+别名|Alias
+测量量|Measured quantity
+厂商|Vendor
+超大提案|Oversized proposal
+断言|Assertion
+规范|Specification
+尽量|Where possible
+进入|Enter
+经过|Through
+竞争|Contention
+静态|Static
+纠错|Correction
+拒绝|Reject
+具备|Has
+具体|Specific
+聚焦|Focus
+卷|Volume
+均拒绝|All rejected
+开关|Switch
+外壳|Shell
+控制模式|Control mode
+控制|Control
+扩展名|Extension
+扩展语义|Extension semantics
+扩展|Extension
+类别|Category
+离开|Leave
+立即重绘|Redraw immediately
+立即|Immediately
+例如|For example
+连续位|Consecutive bits
+链接|Link
+支持|Supported
+两种|Both forms
+量纲|Dimension
+浏览方式|Browse mode
+浏览器|Browser
+浏览|Browse
+逻辑设备|Logical device
+逻辑节点|Logical node
+逻辑|Logical
+落入|Falls within
+满足|Satisfies
+冒充|Pretend
+明确允许|Explicitly allowed
+明确|Explicit
+命名空间|Namespace
+命名|Naming
+模型|Model
+目标|Target
+能力|Capability
+排除|Exclude
+排序|Sort
+派生|Derived
+判断|Determine
+判错|Reject
+拼接|Join
+平面列表|Flat list
+平台|Platform
+普通驱动器|Regular drive
+普通|Regular
+期间|During
+起始|Start
+切换|Switch
+情况|Situation
+区分同名|Distinguish same-named objects
+取得|Obtain
+取自|Taken from
+全文|Full text
+权限|Permissions
+缺省|Default
+确定|Determine
+人工|Manual review
+认定|Determine
+任一|Any
+如何使用|How to use
+入口|Entry
+设备约束|Device constraints
+设备|Device
+识别|Recognize
+始终|Always
+视作|Treat as
+适应|Adapt
+释放|Release
+收发|Send/receive
+授予额外|Grant additional
+授予|Grant
+属于|Belongs to
+数字|Numbers
+双击|Double-click
+双向|Bidirectional
+损坏|Corrupt
+缩放|Zoom
+所属|Owner
+索引|Index
+其他|Other
+提案目标|Proposal target
+提案|Proposal
+通过|Passed
+同名|Same-named
+投影|Projection
+拖动平移|Drag to pan
+拖动|Drag
+子网掩码|Subnet mask
+网掩码|Network mask
+位于|Located at
+问题严重度|Finding severity
+问题|Findings
+物理|Physical
+系统|System
+现场|Field
+线索|Clues
+相位|Phase
+相应|Corresponding
+详情|Details
+详细|Detailed
+响应|Response
+信息|Information
+修复|Fix
+虚线|Dashed line
+宣告|Declare
+掩盖|Mask
+遥测|Telemetry
+遥控|Remote control
+遥信|Indications
+追溯|Trace
+一致|Consistent
+移动|Move
+疑似|Suspected
+优先|Prioritize
+语义|Semantics
+语境|Context
+预期|Expected
+预设|Preset
+元素|Element
+原型|Prototype
+约束|Constraints
+越界|Out of bounds
+窄窗|Compact window
+粘贴|Paste
+展示|Display
+占位|Placeholder
+长度|Length
+折叠|Collapse
+正文|Body
+证明|Prove
+之间|Between
+直接|Direct
+指定|Specified
+指数|Exponent
+种类|Kind
+主工具栏|Main toolbar
+转换|Convert
+状态信息|Status information
+状态|Status
+前缀|Prefix
+后缀|Suffix
+准备|Prepare
+总数|Total count
+祖先|Ancestor
+左右|Left/right
+按键|Keys
+差别|Difference
+完整性|Completeness
+扩展属性|Extension attributes
+维度|Dimensions
+剩余预算|Remaining budget
+本身|Itself
+进行|Perform
+沿途|Along the path
+文本片段|Text fragment
+文本节点|Text node
+双精度|Double precision
+阶|Order
+必需|Required
+可见|Visible
+额外|Additional
+默认策略|Default policy
+增量|Incremental
+统计量|Statistics
+四遥|Four telecontrol categories
+会签|Countersignature
+协作|Cooperative
+持有|Retain
+建议值|Suggested value
+未获设备约束|Device constraints unavailable
+保护语境|Protection context
+组播地址|Multicast address
+结构覆盖|Structure coverage
+同名候选|Same-named candidates
+逐层|Level by level
+单独|Separately
+叶属性|Leaf attribute
+语法|Syntax
+动态|Dynamic
+根值|Root value
+在途|In flight
+任务身份|Task identity
+报告定义引用|Report definition reference
+永久拒绝|Always rejected
+原文片段|Source excerpt
+原始成员|Original member
+初始化|Initialize
+单元|Unit
+内置|Built in
+结构化|Structured
+重命名|Rename
+越过|Cross
+按钮绘制|Button painting
+键名|Key name
+触发|Trigger
+触限|Limit reached
+参与|Participate
+已发现|Discovered
+门槛|Gate
+键值|Key/value
+资源预算|Resource budget
+资源|Resources
+单独显示|Show separately
+缩写|Abbreviation
+无效|Invalid
+未更新|Not updated
+非标准|Nonstandard
+最大|Maximum
+最小|Minimum
+最多|At most
+最早|Earliest
+最后|Last
+能够|Can
+启用|Enable
+停用|Disable
+停靠|Dock
+侧|Side
+反|Reverse
+方|Party
+归|Assign
+间|Interval
+界|Boundary
+经|Through
+据|Based on
+看|View
+壳|Shell
+刻|Time
+库|Library
+栏|Column
+了|Has
+类|Class
+立|Establish
+联|Link
+链|Chain
+两|Two
+量|Quantity
+列|Column
+临|Temporary
+另|Other
+流|Stream
+留|Retain
+六|Six
+码|Code
+满|Full
+每|Each
+名|Name
+某|Specific
+目|Target
+哪|Which
+能|Can
+判|Determine
+片|Fragment
+普|General
+启|Enable
+起|Start
+切|Switch
+清|Clear
+取|Get
+全|All
+如|If
+尚|Yet
+设|Set
+谁|Who
+什么|What
+使|Use
+示|Show
+适|Applicable
+收|Collect
+首|First
+树|Tree
+数|Count
+送|Send
+随|With
+所|The
+他|Other
+提|Propose
+填|Fill
+停|Stop
+同|Same
+图|Graph
+往|Towards
+尾|Tail
+文|Text
+先|First
+现|Current
+线|Line
+相|Phase
+详|Details
+效|Effect
+性|Property
+修|Revise
+须|Must
+选|Select
+沿|Along
+样|Sample
+要|Requires
+叶|Leaf
+一|One
+以|With
+义|Meaning
+因|Because
+应|Should
+拥|Own
+右|Right
+于|At
+余|Remaining
+语|Language
+域|Domain
+遇|On encountering
+原|Original
+增|Add
+长|Long
+找|Find
+整|Entire
+证|Evidence
+只|Only
+至|To
+置|Place
+重|Re
+逐|Per
+专|Dedicated
+追|Trace
+缀|Suffix
+资|Resources
+自|Self
+足|Sufficient
+阻|Block
+最|Most
+作|As
+编|Compile
+包|Package
+白|White
+服务|Service
+服务器|Server
+客户端|Client
+帮助|Help
+关于|About
+插件|Plugins
+脚本|Scripts
+模块|Module
+工作台|Workbench
+工作区|Workspace
+工作单元|Work units
+分析|Analysis
+读取|Read
+写入|Write
+只读设备|Read-only device
+场景|Scene
+查阅|Browse
+参数|Parameters
+参数子元素|Parameter child elements
+副本|Copy
+部分|Partial
+部分模型|Partial model
+部分写入|Partial writes
+解释|Explanation
+内部|Internal
+外部|External
+基准|Baseline
+一致性|Consistency
+实际|Actual
+标识|Identifier
+标准符合性|Standards compliance
+标准|Standard
+补充|Supplement
+补丁|Patch
+单元格|Cell
+表格|Table
+表单|Form
+点表|Signal list
+点线|Dotted line
+百分比|Percentage
+毫秒|Milliseconds
+分钟|Minutes
+秒|Seconds
+端点|Endpoint
+端口|Port
+初始|Initial
+变化|Changed
+变更|Changes
+改变|Change
+改写|Rewrite
+超出|Exceeds
+超过|Exceeds
+剩余|Remaining
+字符|Characters
+深度|Depth
+显式|Explicit
+猜测|Guess
+接线|Wiring
+抽屉|Drawer
+出现|Occurrences
+非空|Nonempty
+处理|Process
+纯客户端|Client only
+词法|Lexical
+非法|Invalid
+存储|Storage
+代表|Represents
+待查|Pending query
+相关|Related
+单列|Separate column
+单一|Single
+当成|Treat as
+点击|Click
+电压|Voltage
+定值|Setting value
+丢弃|Discard
+动效|Animation
+动作|Action
+独占|Exclusive
+多层|Multiple levels
+多维|Multiple dimensions
+发端|Publisher
+接收端|Subscriber
+去向|Destinations
+发现|Find
+生成|Generate
+推导|Derived
+反向索引|Reverse index
+方向|Direction
+访问点|Access point
+访问|Access
+形态|Form
+放大|Zoom in
+缩小|Zoom out
+非缓冲|Unbuffered
+非索引|Non-indexed
+非预期响应|Unexpected response
+分隔符|Delimiter
+分配|Allocate
+分列|Separate
+格式化副本|Formatted copy
+格式|Format
+是否|Whether
+否定|Negative
+符号链接|Symbolic link
+符合|Conforms
+附属|Attached
+复合|Composite
+现有|Existing
+各自|Each
+给出|Provide
+根据|According to
+更多|More
+公共数据类|Common data class
+功能约束|Functional constraint
+功能|Function
+共同限定|Jointly scoped
+共享|Shared
+构建|Build
+异常|Exception
+故障注入|Fault injection
+关键词|Keywords
+观测|Observe
+观察|Observed
+归属|Ownership
+滚轮缩放|Wheel zoom
+映射|Mapping
+合式|Well formed
+核实|Verify
+核验|Verify
+对话框|Dialog
+环境|Environment
+缓冲|Buffered
+回车|Enter
+执行|Execute
+回读|Readback
+活动|Active
+获取|Retrieve
+机器键|Machine keys
+机器字段|Machine fields
+基础|Foundation
+基础问题|Base findings
+继承|Inheritance
+兼容|Compatible
+兼容解释|Compatibility interpretation
+监控|Monitoring
+检索|Search
+首项|First entry
+阻断|Blocked
+遮挡|Obscured
+建立|Build
+浏览索引|Browse index
+键盘|Keyboard
+箭头|Arrow
+降级|Fallback
+降序|Descending
+升序|Ascending
+交付|Delivered
+较早|Earlier
+接入|Integration
+声明位置|Declaration location
+范围变化|Scope change
+变量库|Variable library
+待绑定|Awaiting binding
+待重绑|Awaiting rebind
+通信子网|Communication subnet
+整行|Entire row
+文本编辑|Text editing
+永久|Permanent
+终端|Terminal
+虚端子|Virtual terminal
+运行|Running
+运行时|Runtime
+数据|Data
+历史记录|History records
+视图|View
+生存期|Lifetime
+循环|Cycle
+可靠|Reliable
+即时生效|Takes effect immediately
+应用后立即生效|Takes effect after Apply
+主题与语言立即生效|Theme and language apply immediately
+应用本组|Apply group
+恢复本组默认|Restore group defaults
+默认目录|Default directory
+统计|Statistics
+符合性|Compliance
+协议栈|Protocol stack
+读取上限|Read limit
+定位到行|Locate line
+点击应用后生效|Takes effect after clicking Apply
+只作用于|Applies only to
+有待应用的设置|There are unapplied settings
+切换分类保留草稿|Changing category retains drafts
+没有待应用的设置|No unapplied settings
+待应用设置|Unapplied settings
+离开设置前，应用所有待应用组还是放弃草稿？|Apply all pending groups or discard drafts before leaving Settings?
+快捷键未应用：冲突或由编辑器拥有。|Shortcut not applied: conflict or reserved editor key.
+快捷键已应用。|Shortcut applied.
+设置未应用。|Settings were not applied.
+当前快照|Current snapshot
+当前文档|Current document
+有效文档|Valid document
+有效|Valid
+目的|Destination
+保证|Guarantee
+接受|Accept
+建议分类|Suggested category
+落点|Resolved target
+不可用|Unavailable
+可用|Available
+阐述|Explain
+替代|Alternative
+引导|Guide
+收录|Include
+摘要|Summary
+字节|Bytes
+行内|Within row
+偏移量|Offset
+边缘|Edges
+边界外|Outside bounds
+复用|Reuse
+匹配链|Matching chain
+保守|Conservative
+计费|Accounting
+空|Empty
+浅|Light
+深|Dark
+更改|Change
+更|More
+超过支持上限|Exceeds the supported limit
+数量上限|Count limit
+无法|Unable to
+缺少|Missing
+实际连接|Actual connection
+未在线验证|Not verified online
+在线未验证|Not verified online
+未完成|Incomplete
+完成|Completed
+断开|Disconnect
+断链|Connection lost
+默认设置|Default settings
+提示原因|Explain the reason
+手动重试|Retry manually
+返回模块|Return module
+语言设置|Language settings
+默认中文|Chinese by default
+中文|Chinese
+英文|English
+环境信息|Environment information
+可复制|Copyable
+许可证|Licenses
+分发|Distribution
+关于信息|About information
+隐式|Implicit
+实体|Physical
+单行|Single line
+换行|Wrap
+按需|On demand
+测高|Measure row heights
+指向|Points to
+唯一解析|Uniquely resolved
+不唯一|Not unique
+未解析|Unresolved
+未验证|Unverified
+已验证|Verified
+被引用|Referenced
+被使用|Used
+地址组成|Address composition
+组成|Composition
+类型结构|Type structure
+类型定义|Type definition
+证据状态|Evidence status
+已观察下界|Observed lower bound
+包含|Contains
+范围内|Within scope
+跨|Across
+受|Subject to
+靠|Near
+本机|Local
+内存|Memory
+后端|Backend
+下一次|Next
+新会话|New session
+未选择|No selection
+应用程序|Application
+数量受限|Count limited
+批量|Batch
+分支已访问|Branch already visited
+注释|Comments
+签名|Signature
+未签名|Unsigned
+文档|Document
+交接|Handoff
+不变|Unchanged
+路径长度|Path length
+自有|Owned
+停止影响|Stop impact
+路径预算|Path budget
+未构建|Not built
+一键|One click
+变体|Variant
+源|Source
+值|Value
+边|Edges
+表|Table
+点|Points
+层|Level
+段|Segments
+端|Endpoint
+单|Single
+多|Multiple
+各|Each
+根|Root
+需|Requires
+见|See
+父|Parent
+子|Child
+副|Copy
+键|Key
+标|Mark
+号|Number
+共|Total
+供|For
+存|Store
+查|Query
+读|Read
+写|Write
+待|Pending
+调|Adjust
+变|Change
+处|Location
+部|Part
+计|Count
+级|Level
+集|Set
+参|Reference
+实|Actual
+调|Adjust
+件|Items
+这|This
+些|These
+第|No.
+达|Reach
+出|Out
+复|Again
+改|Modify
+刚|Just
+号|Number
+环|Loop
+核|Verify
+回|Return
+机|Machine
+基|Base
+既|Already
+加|Add
+脚|Script
+成|Into
+采|Sample
+符|Symbol
+获|Get
+话|Message
+合|Combined
+词|Word
+法|Method
+纯|Only
+否|No
+未接入协议服务或以太帧发布|Protocol services and Ethernet frame publishing are not connected
+未连接真实装置|Not connected to real devices
+当前上下文不可执行|Unavailable in the current context
+语言切换|Language switching
+完整值|Full value
+完整描述|Full description
+原始值|Original value
+原文件|Source file
+原始文本|Original text
+原文|Source
+依据|Evidence
+属性|Attributes
+单位|Units
+工程导航|Project navigation
+文件检查|File checks
+信号查阅|Signal browser
+工程概览|Project overview
+数据监控|Data monitoring
+模型读取|Model reading
+观测台|Observation
+IED 仿真|IED simulation
+本地 DEMO|Local DEMO
+仿真|Simulation
+任务中心|Task center
+日志诊断|Logs and diagnostics
+基础组件与外观|Components and appearance
+外观与语言|Appearance and language
+免重启|Without restarting
+快捷键|Shortcuts
+命令面板|Command palette
+完整身份|Full identity
+当前快照|Current snapshot
+同快照|Same snapshot
+快照|Snapshot
+资源受限|Resource limited
+资源限制|Resource limits
+覆盖受限|Limited coverage
+未声明|Not declared
+已声明空值|Declared empty value
+已声明|Declared
+未初始化|Uninitialized
+尚未确定|Undetermined
+未确定|Undetermined
+尚未取得|Not yet available
+未取得|Unavailable
+不适用|Not applicable
+未执行|Not executed
+尚未实现|Not implemented
+未实现|Not implemented
+尚未接入|Not connected
+未接入|Not connected
+未发现|Not found
+不支持|Unsupported
+已执行|Executed
+已取消|Cancelled
+正在取消|Cancelling
+取消中|Cancelling
+已暂停|Paused
+已停止|Stopped
+正在准备|Preparing
+正在查询|Querying
+正在后台|In the background
+总量未知|Total unknown
+无法完成|Unable to complete
+无法读取|Unable to read
+不能证明|Does not prove
+不能判定|Cannot determine
+不代表|Does not represent
+不表示|Does not indicate
+不推断|Do not infer
+不允许|Not allowed
+不能|Cannot
+请先|First
+请选择|Select
+请重新|Please repeat
+请缩小|Narrow
+请细化|Refine
+请补充|Provide
+请检查|Check
+选择引导|Selection guide
+选择|Select
+查询|Query
+搜索|Search
+筛选|Filter
+整个工程|Entire project
+全工程|Entire project
+全局|Global
+当前范围|Current scope
+范围|Scope
+装置档案|Device profiles
+档案|Profile
+装置|Device
+连接|Connection
+网络|Network
+实例|Instance
+对象|Object
+会话|Session
+后台|Background
+页面|Page
+窗口|Window
+画布|Canvas
+卡片|Card
+变量|Variable
+信号目录|Signal catalogue
+对象目录|Object catalogue
+信号|Signal
+目录|Catalogue
+子窗|Subwindow
+分组|Group
+分支|Branch
+节点|Node
+工程|Project
+文件|File
+数据集|DataSet
+成员|Member
+报告|Report
+控制块|Control block
+发布流|Publishing stream
+发布|Publish
+订阅|Subscribe
+接收|Receive
+发送|Send
+收发关系|Send/receive relationships
+输入|Input
+输出|Output
+外部输入|External inputs
+服务能力|Service capabilities
+通信|Communication
+地址|Address
+引用|Reference
+定义|Definition
+声明|Declaration
+配置|Configuration
+类型|Type
+结构|Structure
+模板|Template
+候选|Candidate
+覆盖|Coverage
+父报告|Parent report
+上级|Parent
+父级|Parent
+层级|Hierarchy
+关联|Association
+关系|Relationship
+来源|Origin
+使用方|Users
+证据|Evidence
+解析|Resolution
+唯一|Unique
+歧义|Ambiguous
+精确|Exact
+未知|Unknown
+不完整|Incomplete
+完整|Complete
+缺失|Missing
+空值|Empty value
+空态|Empty state
+重复|Duplicate
+失败|Failed
+成功|Succeeded
+错误|Error
+警告|Warning
+提示|Information
+正常|Normal
+限制|Limitation
+预算|Budget
+容量|Capacity
+数量|Count
+计数|Count
+上限|Limit
+下界|Lower bound
+小计|Subtotal
+合计|Total
+总量|Total
+偏移|Offset
+位置|Position
+行号|Line number
+标签起始行|Opening-tag line
+标签|Tag
+标题|Title
+名称|Name
+描述|Description
+说明|Description
+路径|Path
+字段|Field
+原始|Original
+原值|Original value
+内容|Content
+文本|Text
+当前|Current
+所选|Selected
+已选|Selected
+选中|Selected
+尚无|No
+没有|No
+未找到|Not found
+没有匹配|No matches
+匹配|Match
+定位|Locate
+跳转|Navigate
+导航|Navigate
+返回来源|Return to origin
+返回|Return
+后退|Back
+前进|Forward
+上一级|Parent
+上一页|Previous page
+下一页|Next page
+首页|First page
+末页|Last page
+分页|Paging
+页|Page
+概览|Overview
+高级|Advanced
+技术|Technical
+业务|Business
+镜头|Lens
+组内|Within group
+默认|Default
+恢复|Restore
+重置|Reset
+保留|Retain
+保持|Keep
+重建|Rebuild
+重载|Reload
+重新加载|Reload
+加载|Load
+关闭|Close
+打开|Open
+新建|Create
+创建|Create
+复制|Copy
+查看|View
+显示|Display
+隐藏|Hide
+展开|Expand
+收起|Collapse
+展开叶|Expanded leaf
+清除|Clear
+清理|Clear
+取消|Cancel
+停止|Stop
+启动|Start
+开始|Start
+继续|Continue
+暂停|Pause
+重试|Retry
+刷新|Refresh
+更新|Update
+保存|Save
+另存为|Save as
+导出|Export
+导入|Import
+应用|Apply
+放弃|Discard
+提交|Commit
+确认|Confirm
+预览|Preview
+校核|Check
+校验|Validate
+检查|Check
+比较|Compare
+差异|Difference
+验证|Validate
+回放|Replay
+扫描|Scan
+手动|Manual
+自动|Automatic
+回退|Fallback
+绑定|Binding
+重新绑定|Rebind
+重绑|Rebind
+失效|Unavailable
+过期|Stale
+冻结|Freeze
+采集|Collect
+采样|Sample
+游标|Cursor
+时间|Time
+时刻|Time
+时区|Time zone
+时标|Timestamp
+序号|Ordinal
+顺序|Order
+版本|Version
+身份|Identity
+指纹|Fingerprint
+规则|Rules
+边界|Boundary
+理由|Reason
+原因|Reason
+结论|Conclusion
+结果|Result
+部分结果|Partial results
+受限|Limited
+无可信位置|No trusted position
+可信|Trusted
+只读|Read only
+本地|Local
+离线|Offline
+在线|Online
+真实设备|Real device
+真实|Real
+演示|Demo
+合成|Synthetic
+样例|Sample
+自建|Self-authored
+固定|Fixed
+不可变|Immutable
+记录|Record
+历史|History
+草案|Draft
+草稿|Draft
+建议|Suggestion
+修订|Revision
+撤销|Undo
+重做|Redo
+替换|Replace
+强制|Forced
+锁定|Lock
+解锁|Unlock
+硬范围|Hard range
+软阈值|Soft threshold
+阈值|Threshold
+精度|Precision
+倍率|Multiplier
+换算|Conversion
+幅值|Magnitude
+相角|Phase angle
+枚举|Enum
+标量|Scalar
+数组|Array
+布尔|Boolean
+整数|Integer
+数值|Numeric
+品质|Quality
+新鲜度|Freshness
+时钟|Clock
+对齐|Alignment
+乱序|Out of order
+缺测|Missing samples
+缓存|Cache
+水位|Watermark
+淘汰|Evict
+整理|Arrange
+平铺|Tile
+层叠|Cascade
+自由|Free
+网格|Grid
+吸附|Snap
+最小化|Minimize
+最大化|Maximize
+还原|Restore
+浮动|Float
+面板|Panel
+检查器|Inspector
+布局|Layout
+外观|Appearance
+主题|Theme
+语言|Language
+字号|Font size
+字体|Font
+密度|Density
+浅色|Light
+深色|Dark
+设置|Settings
+分类|Category
+即时|Immediate
+待应用|Pending apply
+生效|Take effect
+意图|Intent
+协议|Protocol
+网卡|Adapter
+组播|Multicast
+超时|Timeout
+重连|Reconnect
+默认值|Defaults
+值源|Value source
+模拟请求|Simulated requests
+请求|Request
+只影响|Only affects
+影响|Impact
+日志|Log
+诊断|Diagnostics
+级别|Level
+抓包|Packet capture
+事件|Events
+任务|Task
+进度|Progress
+阶段|Stage
+耗时|Elapsed
+节拍|Tick
+线程|Thread
+命令|Command
+常用|Common
+最近|Recent
+焦点|Focus
+冲突|Conflict
+编辑器|Editor
+编辑|Edit
+操作|Action
+按钮|Button
+底部|Bottom
+顶部|Top
+左侧|Left
+右侧|Right
+中央|Center
+关联图|Relationship graph
+局部图|Local graph
+拓扑|Topology
+局部|Local
+全量|All
+全部|All
+任意|Any
+所有|All
+每个|Each
+逐项|Per item
+逐变量|Per variable
+同一|Same
+相同|Same
+不同|Different
+独立|Independent
+同时|At the same time
+分别|Separately
+依次|In order
+合并|Merge
+截断|Truncated
+省略|Omitted
+原样|Unchanged
+不可|Cannot
+不再|No longer
+并非|Not
+不是|Not
+不会|Will not
+禁止|Prohibited
+需要|Requires
+必须|Must
+至少|At least
+最多|At most
+仅为|Only
+仅作|Only as
+仅|Only
+仅有|Only
+目前|Currently
+暂时|Currently
+正在|In progress
+已经|Already
+尚未|Not yet
+未|Not
+已|Already
+有|Has
+无|No
+及|And
+与|And
+和|And
+或|Or
+且|And
+为|Is
+是|Is
+的|Of
+在|At
+由|By
+从|From
+到|To
+按|By
+对|For
+被|By
+后|After
+前|Before
+内|Within
+外|Outside
+中|In
+上|On
+下|Below
+不|Not
+可|Can
+请|Please
+等|Etc.
+项|Entries
+条|Rows
+行|Rows
+个|Items
+次|Occurrences
+组|Groups
+此|This
+该|This
+本|This
+其|Its
+时|When
+新|New
+旧|Previous
+再|Again
+并|And
+将|Will
+仍|Still
+才|Only then
+都|All
+也|Also
+但|But
+来|From
+含|Contains
+用|Use
+做|Perform
+后续|Subsequent

@@ -1,3 +1,4 @@
+#include "AppSettings.hpp"
 #include "ModelReadService.hpp"
 #include <QCryptographicHash>
 #include <QFile>
@@ -154,7 +155,7 @@ QByteArray ModelReadService::Report(const ModelReadResult& result) {
         {"comparisonFileReferenceOnly",result->comparisonFile},{"comparisonAlgorithm","not-implemented-scripted-differences-only"},
         {"state",StateKey(result->state)},{"scenario",int(result->scenario)},{"complete",result->complete},{"completenessMeaning","demo-script-only-not-real-project"},{"reason",result->reason},
         {"startedUtc",result->startedUtc.toString(Qt::ISODateWithMs)},{"finishedUtc",result->finishedUtc.toString(Qt::ISODateWithMs)},
-        {"locale",QLocale().name()},{"displayOffset","+08:00"},{"steps",steps},{"nodes",nodes},{"differences",diffs}}).toJson(QJsonDocument::Indented);
+        {"locale",DisplayLocale()},{"displayOffset",DisplayOffsetMetadata()},{"steps",steps},{"nodes",nodes},{"differences",diffs}}).toJson(QJsonDocument::Indented);
 }
 bool ModelReadService::ExportSample(const ModelReadResult& result,const ModelReadExportOptions& options,const QString& path,QString* error) {
     const auto preview=Preview(result,options);

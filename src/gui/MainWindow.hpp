@@ -27,6 +27,10 @@ class MonitoringService;
 class ObservationService;
 class SclObservationBridge;
 class ConnectionProfileStore;
+class UiCommandRegistry;
+class SettingsView;
+class AppSettings;
+class UiTaskJournal;
 class SclWorkspace;
 class MainWindow final : public QMainWindow
 {
@@ -49,6 +53,9 @@ private:
     void ShowCommands();
     void ShowTasks();
     void ShowDiagnostics();
+    void RegisterCommands();
+    void ApplyLayoutPreset(const QString&);
+    void TrackServices();
     void RestoreDockLayout();
     void ResetDockLayout();
     void ShowSclHelp();
@@ -71,6 +78,10 @@ private:
     ObservationService* m_observationService = nullptr;
     SclObservationBridge* m_observationFileBridge = nullptr;
     ConnectionProfileStore* m_profiles = nullptr;
+    UiCommandRegistry* m_commandsRegistry=nullptr;
+    AppSettings* m_uiSettings=nullptr;
+    UiTaskJournal* m_taskJournal=nullptr;
+    ModuleId m_settingsReturn=ModuleId::Scl;
     QToolButton* m_returnMonitoring = nullptr;
     SclWorkspace* m_sclWorkspace = nullptr;
     QStackedWidget* m_workspacePages = nullptr;

@@ -9,6 +9,7 @@
 #include "RedisAvailabilityChecker.hpp"
 #include "AppSettings.hpp"
 #include "ThemeManager.hpp"
+#include "UiText.hpp"
 
 int main(int argc, char* argv[])
 {
@@ -18,23 +19,22 @@ int main(int argc, char* argv[])
     iec61850sim::ThemeManager theme(settings,&application);
 
     iec61850sim::MainWindow mainWindow;
-    mainWindow.statusBar()->showMessage(QStringLiteral("正在检查 Redis 服务…"));
-    auto* redisStatus=new QLabel(QStringLiteral("Redis · 检查中"),mainWindow.statusBar());
+    mainWindow.statusBar()->showMessage(iec61850sim::UiText("正在检查 Redis 服务…"));
+    auto* redisStatus=new QLabel(iec61850sim::UiText("Redis · 检查中"),mainWindow.statusBar());
     redisStatus->setObjectName("RedisStatus"); mainWindow.statusBar()->setMinimumHeight(24);
     mainWindow.statusBar()->addPermanentWidget(redisStatus);
 
     iec61850sim::RedisAvailabilityChecker redisChecker(&mainWindow);
+    auto lastState=iec61850sim::RedisConnectionState::Checking;
+    QString lastDetail;
+    const auto refreshStatus=[&]{using State=iec61850sim::RedisConnectionState;redisStatus->setText(iec61850sim::UiText(lastState==State::Available ? "Redis · 可用" : lastState==State::Unavailable ? "Redis · 不可用" : lastState==State::Starting ? "Redis · 启动中" : "Redis · 检查中"));redisStatus->setToolTip(iec61850sim::UiHuman(lastDetail));if(!lastDetail.isEmpty())mainWindow.statusBar()->showMessage(iec61850sim::UiHuman(lastDetail));};
+    QObject::connect(&theme,&iec61850sim::ThemeManager::Changed,&mainWindow,refreshStatus);
     QObject::connect(&redisChecker, &iec61850sim::RedisAvailabilityChecker::StateChanged, &mainWindow,
-        [&mainWindow,redisStatus](iec61850sim::RedisConnectionState state, const QString& detail) {
-            mainWindow.statusBar()->showMessage(detail);
-            using State=iec61850sim::RedisConnectionState;
-            redisStatus->setText(state==State::Available ? QStringLiteral("Redis · 可用")
-                : state==State::Unavailable ? QStringLiteral("Redis · 不可用")
-                : state==State::Starting ? QStringLiteral("Redis · 启动中") : QStringLiteral("Redis · 检查中"));
-            redisStatus->setToolTip(detail);
+        [&](iec61850sim::RedisConnectionState state, const QString& detail) {
+            lastState=state;lastDetail=detail;refreshStatus();
             if (state == iec61850sim::RedisConnectionState::Unavailable)
             {
-                QMessageBox::warning(&mainWindow, QStringLiteral("Redis"), QStringLiteral("Redis 数据库不可用"));
+                QMessageBox::warning(&mainWindow, QStringLiteral("Redis"), iec61850sim::UiText("Redis 数据库不可用"));
             }
         });
     mainWindow.show();

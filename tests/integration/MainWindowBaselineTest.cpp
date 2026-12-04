@@ -27,6 +27,12 @@
 #include "SclUnitQuerySession.hpp"
 #include "SclTaskBrowser.hpp"
 #include "AppSettings.hpp"
+#include "SettingsView.hpp"
+#include "UiCommandRegistry.hpp"
+#include "UiTaskJournal.hpp"
+#include "UiText.hpp"
+#include "UiLiveTranslations.hpp"
+#include <QSpinBox>
 #include "ThemeManager.hpp"
 
 #include <QAction>
@@ -350,6 +356,11 @@ class MainWindowBaselineTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void SettingsWorkflow_data();
+    void SettingsWorkflow();
+    void CommandWorkflow();
+    void UtilityWorkflow_data();
+    void UtilityWorkflow();
     void ObservationWorkflow_data();
     void ObservationWorkflow();
     void MonitoringWorkflow_data();
@@ -3024,9 +3035,10 @@ void MainWindowBaselineTest::ResetLayoutAndHelp()
 
     QString helpText;
     QTimer::singleShot(0, &window, [&] {
-        if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+        if (auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
         {
-            helpText = dialog->text();
+            auto* browser=dialog->findChild<QTextBrowser*>("ApplicationHelp");
+            if(browser) helpText = browser->toPlainText();
             dialog->accept();
         }
     });
@@ -3620,6 +3632,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12SimulationWorkflow.hpp"
 #include "Task12MonitoringWorkflow.hpp"
 #include "Task12ObservationWorkflow.hpp"
+#include "Task12SettingsWorkflow.hpp"
 
 int main(int argc, char** argv)
 {

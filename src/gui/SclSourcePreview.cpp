@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclSourcePreview.hpp"
 
 #include <QFontDatabase>
@@ -202,7 +203,7 @@ QString SclSourcePreview::Show(const Scl::SourceIndex* source, Scl::SourceLocati
     if (!source || source->lineCount() == 0)
     {
         clear();
-        return source ? QStringLiteral("原文行索引不可用") : QString();
+        return source ? UiText("原文行索引不可用") : QString();
     }
     const bool located = location.line > 0 && location.line <= source->lineCount();
     m_targetLine = located ? location.line : 0;
@@ -284,12 +285,12 @@ QString SclSourcePreview::Show(const Scl::SourceIndex* source, Scl::SourceLocati
     else
         setExtraSelections({});
     m_gutter->update();
-    auto label = located ? QStringLiteral("第 %1 行（%2–%3）").arg(location.line).arg(first).arg(last)
-        : QStringLiteral("位置不可用 · 显示第 %1–%2 行").arg(first).arg(last);
+    auto label = located ? UiText("第 %1 行（%2–%3）").arg(location.line).arg(first).arg(last)
+        : UiText("位置不可用 · 显示第 %1–%2 行").arg(first).arg(last);
     if (clipped)
-        label += QStringLiteral(" · %1 行已截断").arg(clipped);
+        label += UiText(" · %1 行已截断").arg(clipped);
     if (targetClipped)
-        label += QStringLiteral(" · 仅定位到行");
+        label += UiText(" · 仅定位到行");
     return label;
 }
 

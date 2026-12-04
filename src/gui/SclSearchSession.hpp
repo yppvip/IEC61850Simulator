@@ -18,6 +18,8 @@ public:
     void Cancel();
 
 signals:
+    void ActivityStarted();
+    void ActivityEnded(bool cancelled);
     void BatchReady(const SclHitBatch& hits);
     void Finished(const QString& error);
 

@@ -58,6 +58,7 @@ public:
     static SimulationSeed DemoSeed();
     static QString StateKey(SimulationState);
     const QVector<SimulationSnapshot>& Instances() const {return m_instances;}
+    QVector<SimulationEvent> EventSnapshot() const {return m_events;}
     SimulationSnapshot Find(const QUuid&) const;
     QUuid Create(const QString&,const SimulationSeed&);
     QUuid Duplicate(const QUuid&);

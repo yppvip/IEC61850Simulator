@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclTaskPages.hpp"
 #include "SclTableInteraction.hpp"
 #include "SclConnectionView.hpp"
@@ -29,7 +30,7 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     setObjectName("SclTaskPages");
     auto* layout = new QVBoxLayout(this);
     auto* navigation = new QHBoxLayout;
-    auto* scopeLabel = new QLabel(QStringLiteral("装置(&I)"), this);
+    auto* scopeLabel = new QLabel(UiText("装置(&I)"), this);
     m_scope = new QComboBox(this);
     m_scope->setObjectName("SclTaskIed");
     m_scope->setEditable(true);
@@ -51,13 +52,13 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     const auto addPage = [this](QStyle::StandardPixmap icon, const QString& label) {
         m_pages->addTab(style()->standardIcon(icon), label);
     };
-    addPage(QStyle::SP_DirHomeIcon, QStringLiteral("概览"));
-    addPage(QStyle::SP_FileDialogListView, QStringLiteral("信号查阅"));
+    addPage(QStyle::SP_DirHomeIcon, UiText("概览"));
+    addPage(QStyle::SP_FileDialogListView, UiText("信号查阅"));
     addPage(QStyle::SP_ArrowRight, QStringLiteral("GOOSE"));
     addPage(QStyle::SP_BrowserReload, QStringLiteral("SV"));
-    addPage(QStyle::SP_FileDialogDetailedView, QStringLiteral("文件检查"));
-    addPage(QStyle::SP_ComputerIcon, QStringLiteral("收发关系"));
-    addPage(QStyle::SP_DriveNetIcon, QStringLiteral("MMS 查阅"));
+    addPage(QStyle::SP_FileDialogDetailedView, UiText("文件检查"));
+    addPage(QStyle::SP_ComputerIcon, UiText("收发关系"));
+    addPage(QStyle::SP_DriveNetIcon, UiText("MMS 查阅"));
     layout->addWidget(m_pages);
 
     m_body = new QStackedWidget(this);
@@ -79,8 +80,8 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     m_coverage->setWordWrap(true);
     checkLayout->addWidget(m_coverage);
     auto* checkActions = new QHBoxLayout;
-    m_coverageButton = new QPushButton(QStringLiteral("规则覆盖"), m_checks);
-    m_exportIssues = new QPushButton(QStringLiteral("导出全工程问题"), m_checks);
+    m_coverageButton = new QPushButton(UiText("规则覆盖"), m_checks);
+    m_exportIssues = new QPushButton(UiText("导出全工程问题"), m_checks);
     checkActions->addWidget(m_coverageButton);
     checkActions->addWidget(m_exportIssues);
     checkActions->addStretch();
@@ -89,15 +90,15 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     m_checks->hide();
     m_filter = new QLineEdit(results);
     m_filter->setObjectName("SclTaskFilter");
-    m_filter->setAccessibleName(QStringLiteral("筛选当前页"));
-    m_filter->setPlaceholderText(QStringLiteral("筛选当前页"));
-    m_filter->setToolTip(QStringLiteral("可按对象路径、分类建议或当前页的声明标识筛选。"));
+    m_filter->setAccessibleName(UiText("筛选当前页"));
+    m_filter->setPlaceholderText(UiText("筛选当前页"));
+    m_filter->setToolTip(UiText("可按对象路径、分类建议或当前页的声明标识筛选。"));
     m_filter->setClearButtonEnabled(true);
     auto* filters = new QHBoxLayout;
     m_direction = new QComboBox(results);
     m_direction->setObjectName("SclTaskDirection");
-    m_direction->setAccessibleName(QStringLiteral("信号方向"));
-    m_direction->addItems({QStringLiteral("本机对象"), QStringLiteral("外部输入")});
+    m_direction->setAccessibleName(UiText("信号方向"));
+    m_direction->addItems({UiText("本机对象"), UiText("外部输入")});
     m_direction->hide();
     filters->addWidget(m_direction);
     filters->addWidget(m_filter, 1);
@@ -109,7 +110,7 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     resultLayout->addWidget(m_status);
     m_table = new QTableView(results);
     m_table->setObjectName("SclTaskResults");
-    m_table->setAccessibleName(QStringLiteral("当前任务的查阅结果"));
+    m_table->setAccessibleName(UiText("当前任务的查阅结果"));
     m_table->setAlternatingRowColors(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -138,16 +139,16 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     m_tableInteraction = new SclTableInteraction(m_table);
     m_detail = new QTextBrowser(results);
     m_detail->setObjectName("SclTaskDetail");
-    m_detail->setAccessibleName(QStringLiteral("所选条目的解释与证据"));
+    m_detail->setAccessibleName(UiText("所选条目的解释与证据"));
     m_detail->setMinimumHeight(72);
     m_detail->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
     resultLayout->addWidget(m_detail, 2);
-    m_source = new QPushButton(QStringLiteral("查看文件依据(&E)"), results);
+    m_source = new QPushButton(UiText("查看文件依据(&E)"), results);
     m_source->setObjectName("SclTaskSource");
     m_source->setEnabled(false);
     auto* sources = new QHBoxLayout;
     m_evidence = new QComboBox(results);
-    m_evidence->setAccessibleName(QStringLiteral("选择文件依据"));
+    m_evidence->setAccessibleName(UiText("选择文件依据"));
     m_evidence->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_evidence->hide();
     sources->addWidget(m_evidence, 1);
@@ -163,7 +164,7 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     m_mms = new SclMmsView(m_body);
     m_body->addWidget(m_mms);
     auto* relations = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon),
-        QStringLiteral("查看双向收发与成员映射 →"), this);
+        UiText("查看双向收发与成员映射 →"), this);
     relations->setObjectName("SclOpenConnections");
     navigation->addWidget(relations);
     connect(relations, &QPushButton::clicked, this, [this] {
@@ -178,8 +179,8 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
         m_tableInteraction->SetEnabled(index == Signals && m_direction->currentIndex() == 0);
         m_body->setCurrentIndex(index == Mms ? 3 : index == Connections ? 2 : index == Overview ? 0 : 1);
         const bool communication = index == Goose || index == SampledValues;
-        m_direction->setItemText(0, communication ? QStringLiteral("发送配置") : QStringLiteral("本机对象"));
-        m_direction->setItemText(1, communication ? QStringLiteral("接收声明") : QStringLiteral("外部输入"));
+        m_direction->setItemText(0, communication ? UiText("发送配置") : UiText("本机对象"));
+        m_direction->setItemText(1, communication ? UiText("接收声明") : UiText("外部输入"));
         m_direction->setVisible(index == Signals || communication);
         m_checks->setVisible(index == Checks);
         emit PageChanged(static_cast<Page>(index));
@@ -200,7 +201,7 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     connect(m_source, &QPushButton::clicked, this, &SclTaskPages::OpenSource);
     connect(m_exportIssues, &QPushButton::clicked, this, &SclTaskPages::ExportIssues);
     connect(m_coverageButton, &QPushButton::clicked, this, [this] {
-        QMessageBox dialog(QMessageBox::Information, QStringLiteral("规则覆盖"), m_rules, QMessageBox::Ok, this);
+        QMessageBox dialog(QMessageBox::Information, UiText("规则覆盖"), m_rules, QMessageBox::Ok, this);
         dialog.setTextFormat(Qt::PlainText);
         dialog.exec();
     });

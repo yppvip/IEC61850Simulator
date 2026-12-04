@@ -1,4 +1,5 @@
 #include "SclUnitQuerySession.hpp"
+#include "UiTaskJournal.hpp"
 #include "SclAnalysisService.hpp"
 #include "SclUnitPresentation.hpp"
 #include <QElapsedTimer>
@@ -157,7 +158,7 @@ SclUnitQuerySession::~SclUnitQuerySession() { Cancel(); }
 void SclUnitQuerySession::Cancel()
 {
     ++m_generation;
-    if (m_control) m_control->cancelled.store(true,std::memory_order_relaxed);
+    if (m_control) {if(!m_control->cancelled.load())ReportUiTask(this,"SCL unit query","Cancelling");m_control->cancelled.store(true,std::memory_order_relaxed);}
     m_pending.reset(); m_result.reset();
 }
 void SclUnitQuerySession::SetContext(std::shared_ptr<const SclSnapshot> snapshot, SclMmsScope scope)
@@ -175,12 +176,14 @@ void SclUnitQuerySession::Start()
     if (m_control || !m_pending || !m_snapshot) return;
     const auto snapshot = m_snapshot; const auto request = std::move(*m_pending); const auto generation = m_generation;
     m_pending.reset(); const auto control = m_control = std::make_shared<TaskControl>();
+    ReportUiTask(this,"SCL unit query","Running",[this]{Cancel();});
     using ResultPtr = std::shared_ptr<const SclUnitResult>;
     auto* watcher = new QFutureWatcher<ResultPtr>(this);
     connect(watcher,&QFutureWatcherBase::finished,this,[this,watcher,snapshot,request,generation,control] {
         m_control.reset(); auto result = watcher->result(); watcher->deleteLater();
         const bool accepted = result && !control->cancelled.load(std::memory_order_relaxed)
             && generation == m_generation && snapshot == m_snapshot && request.target.scope == m_scope;
+        ReportUiTask(this,"SCL unit query",control->cancelled.load()?"Cancelled":result?(result->limited?"Limited":"Completed"):"Failed");
         if (accepted) m_result = std::move(result);
         Start();
         if (accepted) emit Ready();

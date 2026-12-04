@@ -1,9 +1,18 @@
+#include <QFile>
+#include <QTextBrowser>
+#include <QScrollBar>
+#include <QPushButton>
+#include <QEvent>
+#include "UiText.hpp"
 #include "MainWindow.hpp"
 #include "SclAnalysisService.hpp"
 #include "SimulationService.hpp"
 #include "SimulationView.hpp"
 #include "MonitoringView.hpp"
 #include "ObservationView.hpp"
+#include "SettingsView.hpp"
+#include "UiCommandRegistry.hpp"
+#include "UiTaskJournal.hpp"
 #include "SclObservationCatalogue.hpp"
 #include "SclWorkspace.hpp"
 #include "AppSettings.hpp"
@@ -67,6 +76,8 @@ MainWindow::MainWindow(QWidget* parent)
     setWindowTitle(QStringLiteral("IEC61850Simulator"));
     setWindowIcon(UiIcon("app"));
     resize(1280, 800);
+    m_uiSettings=qApp->findChild<AppSettings*>();if(!m_uiSettings)m_uiSettings=new AppSettings(this);
+    m_taskJournal=new UiTaskJournal(this);
 
     m_profiles = new ConnectionProfileStore(this);
     m_monitoringService = new MonitoringService(this);
@@ -75,6 +86,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_observationService = new ObservationService(m_simulationService,m_monitoringService,this);
     m_observationFileBridge=new SclObservationBridge(m_sclService,m_observationService,m_observationService);
     CreateMenus();
+    m_commandsRegistry=new UiCommandRegistry(this);
     const auto appearanceTitle=[] {return QCoreApplication::translate("iec61850sim::UiShell","基础组件与外观");};
     auto* appearance=menuBar()->addAction(appearanceTitle());
     appearance->setObjectName("ShowUiFoundations");
@@ -92,6 +104,8 @@ MainWindow::MainWindow(QWidget* parent)
     });
     CreateToolBar();
     CreateDockLayout();
+    RegisterCommands();
+    TrackServices();
     m_defaultDockLayout = m_dockManager->saveState(DockLayoutVersion);
     RestoreDockLayout();
     auto settings = LayoutSettings();
@@ -113,7 +127,7 @@ MainWindow::MainWindow(QWidget* parent)
     statusBar()->addPermanentWidget(m_sclStatus);
     connect(m_sclService, &SclAnalysisService::Changed, this, &MainWindow::UpdateSclStatus);
     UpdateSclStatus();
-    statusBar()->showMessage(QStringLiteral("就绪"));
+    statusBar()->showMessage(UiText("就绪"));
 }
 
 MainWindow::~MainWindow()
@@ -130,28 +144,29 @@ MainWindow::~MainWindow()
 
 void MainWindow::CreateMenus()
 {
-    QMenu* fileMenu = menuBar()->addMenu(QStringLiteral("文件"));
-    QAction* openAction = fileMenu->addAction(QStringLiteral("打开文件"));
+    QMenu* fileMenu = menuBar()->addMenu(UiText("文件"));
+    QAction* openAction = fileMenu->addAction(UiText("打开文件"));
+    openAction->setObjectName("OpenScl");
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::OpenSclFile);
-    m_reloadScl = fileMenu->addAction(QStringLiteral("重新加载 SCL"));
+    m_reloadScl = fileMenu->addAction(UiText("重新加载 SCL"));
     m_reloadScl->setObjectName(QStringLiteral("ReloadScl"));
     connect(m_reloadScl, &QAction::triggered, m_sclService, &SclAnalysisService::Reload);
-    m_cancelScl = fileMenu->addAction(QStringLiteral("取消 SCL 分析"));
+    m_cancelScl = fileMenu->addAction(UiText("取消 SCL 分析"));
     m_cancelScl->setObjectName(QStringLiteral("CancelScl"));
     connect(m_cancelScl, &QAction::triggered, m_sclService, &SclAnalysisService::Cancel);
-    m_closeScl = fileMenu->addAction(QStringLiteral("关闭 SCL 文档"));
+    m_closeScl = fileMenu->addAction(UiText("关闭 SCL 文档"));
     m_closeScl->setObjectName("CloseScl");
-    m_closeScl->setShortcut(QKeySequence::Close);
+    m_closeScl->setShortcut(QKeySequence("Ctrl+W"));
     connect(m_closeScl, &QAction::triggered, this, [this] {
         m_sclService->Close();
         ShowWorkspace(true);
     });
-    auto* viewMenu = menuBar()->addMenu(QStringLiteral("视图"));
-    auto* simulation = viewMenu->addAction(QStringLiteral("仿真工作区"));
+    auto* viewMenu = menuBar()->addMenu(UiText("视图"));
+    auto* simulation = viewMenu->addAction(UiText("仿真工作区"));
     simulation->setObjectName("ShowSimulation");
     connect(simulation, &QAction::triggered, this, [this] { ShowWorkspace(false); });
-    auto* analysis = viewMenu->addAction(QStringLiteral("SCL 分析工作台"));
+    auto* analysis = viewMenu->addAction(UiText("SCL 分析工作台"));
     analysis->setObjectName("ShowSclWorkspace");
     connect(analysis, &QAction::triggered, this, [this] { ShowWorkspace(true); });
     viewMenu->addSeparator();
@@ -170,11 +185,11 @@ void MainWindow::CreateMenus()
     connect(tasks,&QAction::triggered,this,&MainWindow::ShowTasks);
     auto* diagnostics=viewMenu->addAction(UiShellText("日志诊断")); diagnostics->setObjectName("ShowDiagnostics");
     connect(diagnostics,&QAction::triggered,this,&MainWindow::ShowDiagnostics);
-    auto* reset = viewMenu->addAction(QStringLiteral("恢复当前模块默认布局"));
+    auto* reset = viewMenu->addAction(UiText("恢复当前模块默认布局"));
     reset->setObjectName("ResetDockLayout");
     connect(reset, &QAction::triggered, this, &MainWindow::ResetDockLayout);
-    auto* help = menuBar()->addMenu(QStringLiteral("帮助"));
-    auto* sclHelp = help->addAction(QStringLiteral("SCL 使用帮助"));
+    auto* help = menuBar()->addMenu(UiText("帮助"));
+    auto* sclHelp = help->addAction(UiText("SCL 使用帮助"));
     sclHelp->setObjectName("SclHelp");
     sclHelp->setShortcut(QKeySequence::HelpContents);
     connect(sclHelp, &QAction::triggered, this, &MainWindow::ShowSclHelp);
@@ -182,13 +197,15 @@ void MainWindow::CreateMenus()
 
 void MainWindow::CreateToolBar()
 {
-    QToolBar* toolBar = addToolBar(QStringLiteral("主工具栏"));
+    QToolBar* toolBar = addToolBar(UiText("主工具栏"));
     toolBar->setObjectName(QStringLiteral("MainToolBar"));
 
-    QAction* newServerAction = toolBar->addAction(QStringLiteral("新建服务器"));
+    QAction* newServerAction = toolBar->addAction(UiText("新建服务器"));
+    newServerAction->setObjectName("CreateSimulation");
     connect(newServerAction, &QAction::triggered, this, &MainWindow::CreateServer);
 
-    QAction* newClientAction = toolBar->addAction(QStringLiteral("新建客户端"));
+    QAction* newClientAction = toolBar->addAction(UiText("新建客户端"));
+    newClientAction->setObjectName("CreateMonitoring");
     connect(newClientAction, &QAction::triggered, this, &MainWindow::CreateClient);
     auto* compatibility=menuBar()->actions().front()->menu()->addMenu(UiShellText("兼容占位入口"));
     compatibility->addAction(newServerAction); compatibility->addAction(newClientAction);
@@ -197,29 +214,18 @@ void MainWindow::CreateToolBar()
 
 void MainWindow::ShowSclHelp()
 {
-    QMessageBox help(QMessageBox::Information, QStringLiteral("SCL 使用帮助"),
-        QStringLiteral("左侧依次为 SCL、模型读取、IED 仿真、数据监控、观测台和设置。Ctrl+Alt+1…6 切换模块，Ctrl+K 打开命令。\n"
-            "未接入模块显示空态；服务器/客户端兼容入口只创建占位。窄窗通过「导航」「详情」打开抽屉，Esc 收起。\n\n"
-            "在「文件」中打开 ICD、SCD、CID 或 CCD。分析完成后进入工作台。\n\n"
-            "从「概览」「信号查阅」「GOOSE」「SV」「文件检查」进入任务页。选择装置或切回整个工程。\n"
-            "信号页可切换本机对象和外部输入。选中一行后，从文件依据列表打开对应原文。\n"
-            "「收发关系」按方向、对端装置和发布流展开；成员表显示原始序号与接收内部地址，摘要显示 APPID/MAC/VLAN。\n"
-            "在「关系图」中选择成员，拖动平移、Ctrl+滚轮缩放，双击节点看原文。虚线仅代表候选，不能证明现场已收到。\n"
-            "「高级视图」保留工程树表和引用关系。顶部全局搜索始终搜索整个工程。\n"
-            "默认左侧导航、中央业务页、右侧检查器；窄窗用「详情」打开抽屉，Esc 收起，可拖动标题栏调整或浮动。点「详情」收起详情，点「重置工作台布局」恢复。\n"
-            "Ctrl+F 聚焦搜索，Enter 立即查询或打开选中的结果，Esc 取消搜索，Alt+左右方向键浏览历史。\n\n"
-            "在「引用与使用方」中沿报告、数据集和 FCDA 追查对象。点「打开引用拓扑」在默认浏览器查看本地快照。\n"
-            "浏览器中可用 Tab 和 Enter 操作关系列表及「以此为焦点」。重载后请从工作台重新打开拓扑。\n"
-            "「文件检查」显示规则覆盖及执行状态，可导出全工程问题。完整 XSD 和工程点表完整性未执行。\n\n"
-            "「文件 → 关闭 SCL 文档」释放当前分析会话。「视图」可切回仿真或恢复默认布局。\n"
-            "SCL 分析支持离线运行。"), QMessageBox::Ok, this);
-    help.setObjectName("SclHelpDialog");
-    help.setTextFormat(Qt::PlainText);
+    class HelpDialog final:public QDialog {
+    public:
+        QTextBrowser* text;QString language;
+        HelpDialog(QWidget* parent):QDialog(parent){setObjectName("SclHelpDialog");resize(800,600);setMinimumSize(0,0);auto* layout=new QVBoxLayout(this);text=new QTextBrowser; text->setObjectName("ApplicationHelp");text->setProperty("UiRawContent",true);layout->addWidget(text,1);auto* close=new QPushButton(UiText("关闭"));close->setObjectName("HelpClose");layout->addWidget(close,0,Qt::AlignRight);connect(close,&QPushButton::clicked,this,&QDialog::accept);Refresh();}
+        void Refresh(){setWindowTitle(UiText("SCL 使用帮助"));const auto current=qApp->property("UiLanguage").toString();if(current==language&&!text->toPlainText().isEmpty())return;language=current;QFile file(current=="en"?":/ui/Help_en.txt":":/ui/Help_zh.txt");if(file.open(QIODevice::ReadOnly)){const int scroll=text->verticalScrollBar()->value();text->setPlainText(QString::fromUtf8(file.readAll()));text->verticalScrollBar()->setValue(scroll);}}
+    protected:void changeEvent(QEvent* e)override{QDialog::changeEvent(e);if(e->type()==QEvent::LanguageChange)Refresh();}
+    } help(this);
     help.exec();
 }
-
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    if(auto* settings=findChild<SettingsView*>())if(!settings->CanLeave()){event->ignore();return;}
     QMainWindow::closeEvent(event);
     if (!event->isAccepted())
         return;
@@ -251,8 +257,8 @@ void MainWindow::closeEvent(QCloseEvent* event)
 
 void MainWindow::OpenSclFile()
 {
-    const auto fileName = QFileDialog::getOpenFileName(this, QStringLiteral("打开 SCL 文件"), {},
-        QStringLiteral("SCL 文件 (*.icd *.scd *.cid *.ccd *.ICD *.SCD *.CID *.CCD)"));
+    const auto fileName = QFileDialog::getOpenFileName(this, UiText("打开 SCL 文件"), {},
+        UiText("SCL 文件 (*.icd *.scd *.cid *.ccd *.ICD *.SCD *.CID *.CCD)"));
     m_sclService->Open(fileName);
 }
 
@@ -276,33 +282,33 @@ void MainWindow::UpdateSclStatus()
     switch (state)
     {
     case State::Idle:
-        text = QStringLiteral("SCL：未打开");
+        text = UiText("SCL：未打开");
         break;
     case State::Loading: {
         QString stage;
         switch (m_sclService->stage())
         {
-        case Scl::TaskStage::Reading: stage = QStringLiteral("读取文件"); break;
-        case Scl::TaskStage::SourceIndex: stage = QStringLiteral("建立原文索引"); break;
-        case Scl::TaskStage::Xml: stage = QStringLiteral("解析 XML"); break;
-        case Scl::TaskStage::ReferenceIndex: stage = QStringLiteral("建立引用索引"); break;
-        case Scl::TaskStage::Validation: stage = QStringLiteral("解析引用并校验"); break;
-        case Scl::TaskStage::BrowseIndex: stage = QStringLiteral("建立浏览索引"); break;
+        case Scl::TaskStage::Reading: stage = UiText("读取文件"); break;
+        case Scl::TaskStage::SourceIndex: stage = UiText("建立原文索引"); break;
+        case Scl::TaskStage::Xml: stage = UiText("解析 XML"); break;
+        case Scl::TaskStage::ReferenceIndex: stage = UiText("建立引用索引"); break;
+        case Scl::TaskStage::Validation: stage = UiText("解析引用并校验"); break;
+        case Scl::TaskStage::BrowseIndex: stage = UiText("建立浏览索引"); break;
         }
         text = QStringLiteral("SCL：%1 · %2").arg(stage, name);
         break;
     }
     case State::Ready:
-        text = QStringLiteral("SCL：已分析 %1").arg(name);
+        text = UiText("SCL：已分析 %1").arg(name);
         break;
     case State::Cancelled:
-        text = QStringLiteral("SCL：已取消 %1").arg(name);
+        text = UiText("SCL：已取消 %1").arg(name);
         break;
     case State::Failed: {
         const auto& failure = m_sclService->failure().diagnostic;
-        text = QStringLiteral("SCL：%1 加载失败").arg(name);
+        text = UiText("SCL：%1 加载失败").arg(name);
         if (failure.line > 0)
-            text += QStringLiteral("（第 %1 行）").arg(failure.line);
+            text += UiText("（第 %1 行）").arg(failure.line);
         detail += '\n' + failure.detail;
         text += QStringLiteral(" · %1").arg(failure.detail);
         break;
@@ -310,11 +316,11 @@ void MainWindow::UpdateSclStatus()
     }
     if (snapshot && state != State::Ready)
     {
-        text += QStringLiteral(" · 当前文档 %1").arg(QFileInfo(snapshot->path).fileName());
-        detail += QStringLiteral("\n当前文档：%1").arg(snapshot->path);
+        text += UiText(" · 当前文档 %1").arg(QFileInfo(snapshot->path).fileName());
+        detail += UiText("\n当前文档：%1").arg(snapshot->path);
     }
     if (m_sclService->sourceChanged())
-        text += QStringLiteral(" · 当前文件已变化，请重新加载");
+        text += UiText(" · 当前文件已变化，请重新加载");
     m_sclStatus->setText(text);
     RetranslateShell();
     m_sclStatus->setToolTip(QStringLiteral("<qt>%1</qt>")
@@ -335,17 +341,17 @@ void MainWindow::ShowWorkspace(bool analysis)
 void MainWindow::CreateServer()
 {
     SelectModule(ModuleId::Simulation);
-    const QString name = QStringLiteral("服务器 %1").arg(++m_serverCount);
+    const QString name = UiText("服务器 %1").arg(++m_serverCount);
     findChild<SimulationView*>()->CreateDemo(name);
-    statusBar()->showMessage(QStringLiteral("DEMO · 已请求创建 %1，本地演示不启动协议服务。").arg(name));
+    statusBar()->showMessage(UiText("DEMO · 已请求创建 %1，本地演示不启动协议服务。").arg(name));
 }
 
 void MainWindow::CreateClient()
 {
     SelectModule(ModuleId::Monitoring);
-    const QString name = QStringLiteral("客户端 %1").arg(++m_clientCount);
+    const QString name = UiText("客户端 %1").arg(++m_clientCount);
     findChild<MonitoringView*>()->CreateDemo(name);
-    statusBar()->showMessage(QStringLiteral("DEMO · 已请求创建 %1，只读演示会话未启动网络。").arg(name));
+    statusBar()->showMessage(UiText("DEMO · 已请求创建 %1，只读演示会话未启动网络。").arg(name));
 }
 
 void MainWindow::ShowDetail(const QString& identifier, const QString& title, const QString& type)
@@ -362,7 +368,7 @@ void MainWindow::ShowDetail(const QString& identifier, const QString& title, con
         return;
     }
 
-    auto* detailLabel = new QLabel(QStringLiteral("%1\n\n名称：%2\n状态：占位 · 未运行\n\n变量和参数将在后续阶段接入。")
+    auto* detailLabel = new QLabel(UiText("%1\n\n名称：%2\n状态：占位 · 未运行\n\n变量和参数将在后续阶段接入。")
                                        .arg(type, title));
     detailLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     detailLabel->setMargin(16);

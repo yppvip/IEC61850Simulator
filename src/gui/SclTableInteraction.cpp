@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclTableInteraction.hpp"
 
 #include <QApplication>
@@ -427,7 +428,7 @@ void SclTableInteraction::Copy(const QModelIndex& index, bool row)
     if (!value.isEmpty())
         QApplication::clipboard()->setText(value);
     QToolTip::showText(m_view->viewport()->mapToGlobal(m_view->visualRect(index).bottomLeft()),
-        value.isEmpty() ? tr("无可复制内容") : tr("已复制 %1 字符").arg(value.size()), m_view, {}, 900);
+        value.isEmpty() ? UiText("无可复制内容") : UiText("已复制 %1 字符").arg(value.size()), m_view, {}, 900);
 }
 
 void SclTableInteraction::ShowFull(const QModelIndex& index)
@@ -436,7 +437,7 @@ void SclTableInteraction::ShowFull(const QModelIndex& index)
         return;
     auto* dialog = new QDialog(m_view);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(tr("完整单元格内容"));
+    dialog->setWindowTitle(UiText("完整单元格内容"));
     auto* layout = new QVBoxLayout(dialog);
     auto* text = new QPlainTextEdit(dialog);
     text->setReadOnly(true);
@@ -455,10 +456,10 @@ bool SclTableInteraction::OpenContextMenu(const QPoint& global, bool keyboard)
     if (!m_referenceMenus) m_view->setCurrentIndex(index);
     const QPointer<SclTableInteraction> alive(this);
     QMenu menu;
-    const auto* cell = m_enabled ? menu.addAction(tr("复制单元格")) : nullptr;
-    const auto* row = m_enabled ? menu.addAction(tr("复制行")) : nullptr;
-    const auto* full = m_enabled ? menu.addAction(tr("查看完整值")) : nullptr;
-    const auto* source = m_enabled ? menu.addAction(tr("查看原文")) : nullptr;
+    const auto* cell = m_enabled ? menu.addAction(UiText("复制单元格")) : nullptr;
+    const auto* row = m_enabled ? menu.addAction(UiText("复制行")) : nullptr;
+    const auto* full = m_enabled ? menu.addAction(UiText("查看完整值")) : nullptr;
+    const auto* source = m_enabled ? menu.addAction(UiText("查看原文")) : nullptr;
     for (auto* action : m_view->actions()) {
         if (!m_referenceMenus) { menu.addAction(action); continue; }
         auto* copy = menu.addAction(action->icon(), action->text(), this, [this, index, original = QPointer<QAction>(action)] {
@@ -517,6 +518,7 @@ bool SclTableInteraction::eventFilter(QObject* receiver, QEvent* event)
         Schedule();
         break;
     case QEvent::FontChange:
+    case QEvent::LanguageChange:
     case QEvent::DevicePixelRatioChange:
     case QEvent::StyleChange:
         Invalidate();

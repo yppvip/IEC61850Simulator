@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclSheetHeader.hpp"
 #include <QLabel>
 #include <QPushButton>
@@ -15,7 +16,7 @@ SclSheetHeader::SclSheetHeader(const QString& title,const char* backName,QWidget
     heading->setObjectName("SclSheetTitle"); heading->setTextFormat(Qt::PlainText); heading->setWordWrap(true);
     auto font=heading->font(); font.setBold(true); heading->setFont(font);
     heading->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    m_back=new QPushButton(tr("返回来源"),this); m_back->setObjectName(backName); m_back->setMinimumHeight(28);
+    m_back=new QPushButton(UiText("返回来源"),this); m_back->setObjectName(backName); m_back->setMinimumHeight(28);
     row->addWidget(heading,1); row->addWidget(m_back); layout->addLayout(row);
     m_source=new QLabel(this); m_source->setObjectName("SclSheetSource");
     m_status=new QLabel(this); m_status->setObjectName("SclSheetStatus");
@@ -23,7 +24,7 @@ SclSheetHeader::SclSheetHeader(const QString& title,const char* backName,QWidget
         label->setTextFormat(Qt::PlainText); label->setWordWrap(true);
         label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); layout->addWidget(label);
     }
-    SetSource(tr("FILE · 尚未选择来源"));
+    SetSource(UiText("FILE · 尚未选择来源"));
     Retranslate();
 }
 void SclSheetHeader::Retranslate() {

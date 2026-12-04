@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "SclReferenceTraceView.hpp"
 #include "SclSheetHeader.hpp"
 #include <QFileInfo>
@@ -36,7 +37,7 @@ public:
         setRenderHint(QPainter::Antialiasing);
         setTransformationAnchor(AnchorUnderMouse);
         setMinimumSize(0, 0);
-        setAccessibleName(QStringLiteral("引用来源图，滚轮缩放，空白处拖动平移"));
+        setAccessibleName(UiText("引用来源图，滚轮缩放，空白处拖动平移"));
     }
     std::function<void(int, bool)> activate;
 protected:
@@ -91,12 +92,12 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
         row->addWidget(action);
         return action;
     };
-    m_sheet=new SclSheetHeader(QStringLiteral("引用组成"),"SclTraceBack",this);
+    m_sheet=new SclSheetHeader(UiText("引用组成"),"SclTraceBack",this);
     layout->addWidget(m_sheet); auto* back=m_sheet->BackButton();
-    m_treeMode = button(tools, QStringLiteral("证据树"), "SclTraceSwitch");
+    m_treeMode = button(tools, UiText("证据树"), "SclTraceSwitch");
     m_treeMode->setCheckable(true);
-    m_fit = button(tools, QStringLiteral("适应视图"), "SclTraceFit");
-    auto* first = button(tools, QStringLiteral("仅看首层"), "SclTraceFirstLayer");
+    m_fit = button(tools, UiText("适应视图"), "SclTraceFit");
+    auto* first = button(tools, UiText("仅看首层"), "SclTraceFirstLayer");
     tools->addStretch();
     layout->addLayout(tools);
 
@@ -108,7 +109,7 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
     layout->addWidget(m_title);
     m_choices = new QComboBox(this);
     m_choices->setObjectName("SclTraceChoices");
-    m_choices->setAccessibleName(QStringLiteral("引用值和声明来源"));
+    m_choices->setAccessibleName(UiText("引用值和声明来源"));
     m_choices->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     layout->addWidget(m_choices);
 
@@ -125,8 +126,8 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
     m_views->addWidget(m_graph);
     m_tree = new QTreeWidget(m_views);
     m_tree->setObjectName("SclTraceTree");
-    m_tree->setAccessibleName(QStringLiteral("引用证据树"));
-    m_tree->setHeaderLabels({QStringLiteral("组成或证据"), QStringLiteral("值"), QStringLiteral("关系")});
+    m_tree->setAccessibleName(UiText("引用证据树"));
+    m_tree->setHeaderLabels({UiText("组成或证据"), UiText("值"), UiText("关系")});
     m_tree->setColumnWidth(0, 146);
     m_tree->setMinimumSize(0, 0);
     m_tree->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -134,7 +135,7 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
 
     m_detail = new QPlainTextEdit(split);
     m_detail->setObjectName("SclTraceDetail");
-    m_detail->setAccessibleName(QStringLiteral("所选节点的值、规则和原文依据"));
+    m_detail->setAccessibleName(UiText("所选节点的值、规则和原文依据"));
     m_detail->setReadOnly(true);
     m_detail->setMinimumSize(0, 0);
     m_detail->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -143,8 +144,8 @@ SclReferenceTraceView::SclReferenceTraceView(QWidget* parent) : QWidget(parent)
     layout->addWidget(split, 1);
 
     auto* actions = new QHBoxLayout();
-    m_expand = button(actions, QStringLiteral("展开所选"), "SclTraceExpand");
-    m_source = button(actions, QStringLiteral("查看原文"), "SclTraceSource");
+    m_expand = button(actions, UiText("展开所选"), "SclTraceExpand");
+    m_source = button(actions, UiText("查看原文"), "SclTraceSource");
     m_status = m_sheet->StatusLabel();
     m_status->setObjectName("SclTraceStatus");
     m_status->setWordWrap(true);
@@ -293,7 +294,7 @@ void SclReferenceTraceView::Queue(int id)
 {
     if (!m_location || m_location->candidate < 0 || !isVisible()) return;
     if (id != Root && m_location->entries.size() >= SclReferenceTrace::VisibleLimit) {
-        m_status->setText(QStringLiteral("已到显示上限。折叠其他分支后重试。"));
+        m_status->setText(UiText("已到显示上限。折叠其他分支后重试。"));
         return;
     }
     if (m_running && m_running->location == m_location && m_running->candidate == m_location->candidate
@@ -320,7 +321,7 @@ void SclReferenceTraceView::StartPending()
         }
         requested = entry->second.node;
     }
-    m_status->setText(QStringLiteral("正在查找依据…"));
+    m_status->setText(UiText("正在查找依据…"));
     m_worker->setFuture(QtConcurrent::run([snapshot = selection->snapshot, value = selection->values[job.candidate],
         requested, control = job.control] {
         try { return TraceSclReference(*snapshot, value, requested, control.get()); }
@@ -349,7 +350,7 @@ void SclReferenceTraceView::Receive()
                     ancestor = entries.find(ancestor->second.parent)) {
                     if (ancestor->second.node.source == child.source && ancestor->second.node.branch == child.branch) {
                         child.branch = SclTraceBranch::None;
-                        child.explanation += QStringLiteral("\n本分支已访问该定义，停止继续展开。");
+                        child.explanation += UiText("\n本分支已访问该定义，停止继续展开。");
                     }
                 }
                 entries.emplace(m_location->nextId++, SclReferenceTraceLocation::Entry{std::move(child), job.id});
@@ -374,12 +375,12 @@ void SclReferenceTraceView::PopulateChooser()
     m_views->setCurrentIndex(m_location->tree ? 1 : 0);
     m_fit->setEnabled(!m_location->tree);
     if (!multiple) return;
-    m_choices->addItem(QStringLiteral("选择要追溯的值或声明"));
+    m_choices->addItem(UiText("选择要追溯的值或声明"));
     const auto& doc = *m_location->selection->snapshot->analysis.document;
     for (const auto& value : m_location->selection->values) {
         auto display = value.value;
         if (value.unit) display = SclReferenceLabel(value.kind) + " · "
-            + (value.value.isEmpty() ? QStringLiteral("（空值）") : value.value.left(128))
+            + (value.value.isEmpty() ? UiText("（空值）") : value.value.left(128))
             + " · " + value.unit->objectPath + (value.unit->attributePath.isEmpty() ? QString() : '.'+value.unit->attributePath)
             + (value.unit->arrayIndex >= 0 ? QStringLiteral(" [%1]").arg(value.unit->arrayIndex) : QString());
         if (value.basis) {
@@ -394,7 +395,7 @@ void SclReferenceTraceView::PopulateChooser()
             const auto& source = doc.nodes[id];
             const auto name = doc.attribute(id, QStringLiteral("name"));
             display += QStringLiteral(" · %1 %2").arg(source.name, name);
-            if (source.source.line > 0) display += QStringLiteral(" · 第 %1 行").arg(source.source.line);
+            if (source.source.line > 0) display += UiText(" · 第 %1 行").arg(source.source.line);
         }
         m_choices->addItem(display);
         m_choices->setItemData(m_choices->count() - 1, display, Qt::ToolTipRole);
@@ -462,26 +463,26 @@ void SclReferenceTraceView::FirstLayer()
 
 void SclReferenceTraceView::Refresh()
 {
-    m_sheet->SetSource(m_location ? QStringLiteral("FILE · %1 · DERIVED 引用证据").arg(QFileInfo(m_location->selection->snapshot->path).fileName())
-        : QStringLiteral("FILE · 尚未选择来源"));
+    m_sheet->SetSource(m_location ? UiText("FILE · %1 · DERIVED 引用证据").arg(QFileInfo(m_location->selection->snapshot->path).fileName())
+        : UiText("FILE · 尚未选择来源"));
     const QSignalBlocker blocked(m_tree);
     m_tree->clear();
     m_title->clear();
-    m_sheet->SetStatus(QStringLiteral("只读引用证据 · FILE / DERIVED · 在线未验证"));
+    m_sheet->SetStatus(UiText("只读引用证据 · FILE / DERIVED · 在线未验证"));
     if (m_location) {
         const auto& selection = *m_location->selection;
         const auto kind = selection.values.front().kind;
         if (m_location->candidate < 0) {
             m_title->setText(SclReferenceLabel(kind));
             m_status->setText(selection.limited
-                ? QStringLiteral("来源列表受限。请选择一个可查阅的来源。")
-                : QStringLiteral("请选择一个引用值或原始声明。"));
+                ? UiText("来源列表受限。请选择一个可查阅的来源。")
+                : UiText("请选择一个引用值或原始声明。"));
         } else {
             const auto& value = selection.values[m_location->candidate];
             m_title->setText(SclReferenceLabel(kind) + QStringLiteral(" · ") + value.value);
             if (selection.limited || std::any_of(m_location->entries.begin(), m_location->entries.end(),
                 [](const auto& item) { return item.second.limited; }))
-                m_status->setText(QStringLiteral("部分证据达到交付上限。可折叠展开项再查看其他分支。"));
+                m_status->setText(UiText("部分证据达到交付上限。可折叠展开项再查看其他分支。"));
         }
         QHash<int, QTreeWidgetItem*> items;
         for (const auto& [id, entry] : m_location->entries) {
@@ -558,7 +559,7 @@ void SclReferenceTraceView::Draw()
             auto* control = addText(entry.expanded ? QStringLiteral("−") : QStringLiteral("+"), {199, 5}, 22);
             control->setData(0, id);
             control->setData(1, true);
-            control->setToolTip(entry.expanded ? QStringLiteral("折叠依据") : QStringLiteral("展开依据"));
+            control->setToolTip(entry.expanded ? UiText("折叠依据") : UiText("展开依据"));
         }
     }
     m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
@@ -582,15 +583,15 @@ void SclReferenceTraceView::RefreshDetail()
     if (!node.value.isEmpty()) details << node.value;
     if (!node.explanation.isEmpty()) details << node.explanation;
     if (!node.path.isEmpty()) details << node.path;
-    if (!node.attribute.isEmpty()) details << QStringLiteral("属性 @%1").arg(node.attribute);
+    if (!node.attribute.isEmpty()) details << UiText("属性 @%1").arg(node.attribute);
     if (node.location.line > 0) {
-        details << QStringLiteral("标签起始行 %1").arg(node.location.line) << node.excerpt;
+        details << UiText("标签起始行 %1").arg(node.location.line) << node.excerpt;
         m_source->setEnabled(true);
     } else if (node.source != Scl::NoNode) {
-        details << QStringLiteral("该证据没有可用的源码位置。");
+        details << UiText("该证据没有可用的源码位置。");
     }
     m_detail->setPlainText(details.join('\n'));
     m_expand->setEnabled(it->first != Root && node.branch != SclTraceBranch::None);
-    m_expand->setText(it->second.expanded ? QStringLiteral("折叠所选") : QStringLiteral("展开所选"));
+    m_expand->setText(it->second.expanded ? UiText("折叠所选") : UiText("展开所选"));
 }
 }

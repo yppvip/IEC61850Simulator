@@ -1,3 +1,4 @@
+#include "UiText.hpp"
 #include "WorkbenchModule.hpp"
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
@@ -45,6 +46,7 @@ WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* par
         layout->setContentsMargins(24,16,24,16); return panel;
     };
     if(definition.id==ModuleId::Settings) {
+        if(centerContent){outer->addWidget(centerContent);return;}
         auto* row=new QHBoxLayout; outer->addLayout(row);
         auto* categories=new QListWidget; categories->setObjectName("SettingsCategories");
         categories->addItems({UiShellText("外观与语言"),UiShellText("布局")}); categories->setMaximumWidth(280);
@@ -88,7 +90,7 @@ WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* par
     if(!UiLayoutStore::Restore(m_docks,"Modules/"+key,1) || !m_center->dockAreaWidget() || m_center->isClosed()
         || !m_navigation->dockAreaWidget() || m_navigation->isClosed()) {
         if(m_docks->property("LayoutFallback").toString().isEmpty()) {
-            UiLayoutStore::Backup("Modules/"+key,QStringLiteral("必要面板缺失")); m_docks->setProperty("LayoutFallback",QStringLiteral("必要面板缺失"));
+            UiLayoutStore::Backup("Modules/"+key,UiText("必要面板缺失")); m_docks->setProperty("LayoutFallback",UiText("必要面板缺失"));
         }
         m_docks->restoreState(m_default,1);
     }
@@ -147,7 +149,7 @@ void WorkbenchModule::Retranslate()
         m_inspector->setWindowTitle(UiShellText("检查器"));
         if(!m_customInspector)static_cast<QLabel*>(m_inspector->widget())->setText(UiShellText("检查器 · 尚无选择\n此模块功能尚未接入，没有在线数据。"));
     }
-    if(auto* categories=findChild<QListWidget*>("SettingsCategories")) {
+    if(auto* categories=findChild<QListWidget*>("SettingsCategories"); categories && findChild<QLabel*>("SettingsExplanation")) {
         categories->item(0)->setText(UiShellText("外观与语言")); categories->item(1)->setText(UiShellText("布局"));
         categories->item(1)->setToolTip(UiShellText("完整布局设置尚未接入。可通过视图菜单恢复当前模块布局。"));
         findChild<QLabel*>("SettingsExplanation")->setText(UiShellText("设置仅作用于本地界面。布局重置仅作用于当前模块。"));

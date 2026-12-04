@@ -1,5 +1,7 @@
+#include "UiText.hpp"
 #include "SclSearchSession.hpp"
 #include "SclTiming.hpp"
+#include "UiTaskJournal.hpp"
 
 #include <QMutex>
 #include <QMutexLocker>
@@ -31,6 +33,7 @@ SclSearchSession::SclSearchSession(QObject* parent) : QObject(parent)
         worker->finished = true;
         if (worker->task.cancelled.load(std::memory_order_relaxed))
         {
+            ReportUiTask(this,"SCL search / filter","Cancelled");emit ActivityEnded(true);
             m_worker.reset();
             Launch();
             return;
@@ -50,13 +53,16 @@ void SclSearchSession::Cancel()
     m_timer.stop();
     if (const auto worker = m_worker)
     {
+        if(!worker->task.cancelled.load())ReportUiTask(this,"SCL search / filter","Cancelling");
         {
             QMutexLocker guard(&worker->mutex);
             worker->task.cancelled.store(true, std::memory_order_relaxed);
             worker->spaceAvailable.wakeAll();
         }
-        if (worker->finished)
+        if (worker->finished) {
             m_worker.reset();
+            ReportUiTask(this,"SCL search / filter","Cancelled");emit ActivityEnded(true);
+        }
     }
 }
 
@@ -74,6 +80,7 @@ void SclSearchSession::Launch()
     auto request = std::move(*m_pending);
     m_pending.reset();
     m_worker = std::make_shared<Worker>();
+    ReportUiTask(this,"SCL search / filter","Running",[this]{Cancel();});emit ActivityStarted();
     m_timer.start();
     m_watcher.setFuture(QtConcurrent::run([request = std::move(request), worker = m_worker] {
         try
@@ -98,7 +105,7 @@ void SclSearchSession::Launch()
         }
         catch (const std::exception&)
         {
-            return QStringLiteral("搜索未能完成。");
+            return UiText("搜索未能完成。");
         }
         return QString();
     }));
@@ -134,6 +141,7 @@ void SclSearchSession::Drain()
         m_timer.stop();
         const auto error = m_watcher.result();
         m_worker.reset();
+        ReportUiTask(this,"SCL search / filter",error.isEmpty()?"Completed":"Failed");emit ActivityEnded(false);
         emit Finished(error);
     }
 }

@@ -1,3 +1,4 @@
+#include "AppSettings.hpp"
 #include "SimulationService.hpp"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -41,7 +42,7 @@ QUuid SimulationService::Create(const QString& name,const SimulationSeed& seed) 
         keys.insert(field.key);
         if(field.initialized&&!ValidateTypedValue(field.spec,field.value).valid)return {};
     }
-    SimulationInstance instance;instance.id=QUuid::createUuid();instance.name=name.trimmed();instance.seed=seed;
+    SimulationInstance instance;instance.id=QUuid::createUuid();instance.name=name.trimmed();instance.seed=seed;if(seed.fingerprint=="self-authored-demo-v1"){instance.valueSource=UiOption("simulation.valueSource")=="scan"?SimulationValueSource::Scan:SimulationValueSource::Manual;instance.acceptClientWrites=UiOption("simulation.allowRequests").toBool();for(auto& field:instance.seed.fields)if(field.initialized){field.quality=UiOption("simulation.quality").toString();if(UiOption("simulation.valueSource")=="scan"&&field.spec.bType=="FLOAT32")field.lastSource="scan";}}
     instance.sv.identifier="DEMO_SV";instance.sv.mac="01-0C-CD-04-00-01";
     m_instances.append(std::make_shared<const SimulationInstance>(instance));Log(instance.id,"created",{},seed.source);emit Changed();return instance.id;
 }
@@ -197,6 +198,6 @@ QVector<SimulationEvent> SimulationService::Events(const QUuid& id,const QString
 }
 QByteArray SimulationService::ExportEvents(const QUuid& id,const QString& filter) const {
     QJsonArray events;for(int page=0;page<50;++page){const auto rows=Events(id,filter,page,100);for(const auto& event:rows)events.append(QJsonObject{{"utc",event.utc.toString(Qt::ISODateWithMs)},{"instance",event.instance.toString()},{"source","DEMO"},{"action",event.action},{"key",event.key},{"detail",event.detail}});if(rows.size()<100)break;}
-    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO"},{"networkUsed",false},{"droppedEvents",qint64(m_droppedEvents)},{"displayOffset","+08:00"},{"events",events}}).toJson(QJsonDocument::Indented);
+    return QJsonDocument(QJsonObject{{"schemaVersion",1},{"source","DEMO"},{"networkUsed",false},{"droppedEvents",qint64(m_droppedEvents)},{"displayOffset",DisplayOffsetMetadata()},{"locale",DisplayLocale()},{"events",events}}).toJson(QJsonDocument::Indented);
 }
 }

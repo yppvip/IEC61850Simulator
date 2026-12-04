@@ -1,4 +1,6 @@
 #include "SclTopology.hpp"
+#include "UiText.hpp"
+#include <QCoreApplication>
 
 #include <QFile>
 #include <QFileInfo>
@@ -35,14 +37,14 @@ QString State(LinkState state)
 {
     switch (state)
     {
-    case LinkState::Resolved: return QStringLiteral("已解析");
-    case LinkState::Missing: return QStringLiteral("缺失");
-    case LinkState::Ambiguous: return QStringLiteral("有歧义");
-    case LinkState::Unbound: return QStringLiteral("未绑定");
-    case LinkState::External: return QStringLiteral("文件外");
-    case LinkState::Unsupported: return QStringLiteral("未覆盖");
-    case LinkState::Blocked: return QStringLiteral("前置条件失败");
-    case LinkState::Partial: return QStringLiteral("部分解析");
+    case LinkState::Resolved: return UiText("已解析");
+    case LinkState::Missing: return UiText("缺失");
+    case LinkState::Ambiguous: return UiText("有歧义");
+    case LinkState::Unbound: return UiText("未绑定");
+    case LinkState::External: return UiText("文件外");
+    case LinkState::Unsupported: return UiText("未覆盖");
+    case LinkState::Blocked: return UiText("前置条件失败");
+    case LinkState::Partial: return UiText("部分解析");
     }
     return {};
 }
@@ -51,13 +53,13 @@ QString Field(FcdaField field)
 {
     switch (field)
     {
-    case FcdaField::Ied: return QStringLiteral("IED 作用域");
+    case FcdaField::Ied: return UiText("IED 作用域");
     case FcdaField::LdInst: return QStringLiteral("ldInst");
     case FcdaField::LogicalNode: return QStringLiteral("prefix / lnClass / lnInst");
     case FcdaField::DoName: return QStringLiteral("doName");
     case FcdaField::DaName: return QStringLiteral("daName");
     case FcdaField::Fc: return QStringLiteral("fc");
-    case FcdaField::Ix: return QStringLiteral("ix / 内联索引");
+    case FcdaField::Ix: return UiText("ix / 内联索引");
     }
     return {};
 }
@@ -233,10 +235,10 @@ private:
         const auto key = ObjectKey(ref);
         if (const auto found = m_objects.constFind(key); found != m_objects.cend())
             return *found;
-        const auto title = ref.objectReference.isEmpty() ? QStringLiteral("已解析对象实例") : ref.objectReference;
-        const auto detail = QStringLiteral("实例：%1\nFC：%2\n数组下标：%3\nMMS 组件：%4").arg(
+        const auto title = ref.objectReference.isEmpty() ? UiText("已解析对象实例") : ref.objectReference;
+        const auto detail = UiText("实例：%1\nFC：%2\n数组下标：%3\nMMS 组件：%4").arg(
             Scope(ref.logicalNode), Attr(ref.source, "fc"),
-            ref.arrayIndex < 0 ? QStringLiteral("未指定") : QString::number(ref.arrayIndex), ref.mmsComponent);
+            ref.arrayIndex < 0 ? UiText("未指定") : QString::number(ref.arrayIndex), ref.mmsComponent);
         const int graph = Annotation(title, "derived", detail, ref.source, ref.objectReference);
         if (graph >= 0)
             m_objects.insert(key, graph);
@@ -253,12 +255,12 @@ private:
     QJsonArray ObjectView(const Reference& ref, int focus)
     {
         QJsonArray groups;
-        Group target(QStringLiteral("对象实例和模板定义"));
+        Group target(UiText("对象实例和模板定义"));
         const auto definition = ref.candidates.front();
-        target.Add(focus, Xml(definition, true), "reference", QStringLiteral("采用模板定义"));
-        target.Add(focus, Xml(ref.logicalNode), "reference", QStringLiteral("所属 LN 实例"));
+        target.Add(focus, Xml(definition, true), "reference", UiText("采用模板定义"));
+        target.Add(focus, Xml(ref.logicalNode), "reference", UiText("所属 LN 实例"));
         Append(groups, std::move(target));
-        Group peers(QStringLiteral("引用同一对象实例的 FCDA"));
+        Group peers(UiText("引用同一对象实例的 FCDA"));
         const auto key = ObjectKey(ref);
         const auto range = m_analysis.incoming.equal_range(definition);
         for (auto it = range.first; it != range.second; ++it)
@@ -276,8 +278,8 @@ private:
 
     void ReferenceGroup(QJsonArray& groups, const Reference& ref, int focus)
     {
-        const auto label = ref.kind == LinkKind::ControlDataSet ? QStringLiteral("控制块引用数据集")
-            : QStringLiteral("引用 · %1").arg(Bounded(ref.declared, 100));
+        const auto label = ref.kind == LinkKind::ControlDataSet ? UiText("控制块引用数据集")
+            : UiText("引用 · %1").arg(Bounded(ref.declared, 100));
         Group group(label);
         const auto state = State(ref.state);
         if (ref.state == LinkState::Resolved && !ref.candidates.isEmpty())
@@ -287,7 +289,7 @@ private:
             const int status = Annotation(state, "evidence", ref.declared + '\n' + ref.detail, ref.source, ref.declared);
             group.Add(focus, status, "status", state, ref.detail);
             for (int i = 0; i < ref.candidates.size(); ++i)
-                group.Add(status, i < GroupLimit ? Xml(ref.candidates[i]) : -1, "candidate", QStringLiteral("候选"), ref.detail);
+                group.Add(status, i < GroupLimit ? Xml(ref.candidates[i]) : -1, "candidate", UiText("候选"), ref.detail);
         }
         Append(groups, std::move(group));
     }
@@ -296,11 +298,11 @@ private:
     {
         switch (field)
         {
-        case FcdaField::Ied: return QStringLiteral("由数据集所属服务器确定");
+        case FcdaField::Ied: return UiText("由数据集所属服务器确定");
         case FcdaField::LdInst:
         {
             const auto value = Attr(ref.source, "ldInst");
-            return value.isEmpty() ? QStringLiteral("使用数据集所属 LD") : value;
+            return value.isEmpty() ? UiText("使用数据集所属 LD") : value;
         }
         case FcdaField::LogicalNode:
         {
@@ -308,7 +310,7 @@ private:
             for (const auto* key : {"prefix", "lnClass", "lnInst"})
             {
                 const auto value = Attr(ref.source, key);
-                parts.push_back(QString::fromLatin1(key) + '=' + (value.isNull() ? QStringLiteral("未声明") : value));
+                parts.push_back(QString::fromLatin1(key) + '=' + (value.isNull() ? UiText("未声明") : value));
             }
             return parts.join('\n');
         }
@@ -333,21 +335,21 @@ private:
     {
         const auto& ref = m_analysis.references[reference];
         const auto trace = m_analysis.fcdaTraces.constFind(ref.source);
-        Group scope(QStringLiteral("所属数据集"));
+        Group scope(UiText("所属数据集"));
         scope.Add(Xml(m_document.nodes[ref.source].parent, true), focus, "contains",
             QStringLiteral("FCDA #%1").arg(ref.memberOrdinal));
         Append(groups, std::move(scope));
         if (ref.state == LinkState::Resolved)
         {
-            Group derived(QStringLiteral("对象实例和派生映射"));
+            Group derived(UiText("对象实例和派生映射"));
             const int object = Object(reference);
-            derived.Add(focus, object, "derived", QStringLiteral("解析到对象实例"));
+            derived.Add(focus, object, "derived", UiText("解析到对象实例"));
             for (const auto& field : {qMakePair(QStringLiteral("MMS domain"), ref.mmsDomain),
                                       qMakePair(QStringLiteral("MMS item"), ref.mmsItem),
-                                      qMakePair(QStringLiteral("MMS 组件"), ref.mmsComponent)})
+                                      qMakePair(UiText("MMS 组件"), ref.mmsComponent)})
                 if (!field.second.isEmpty())
                     derived.Add(object, Annotation(field.first + QStringLiteral(" · ") + field.second, "derived",
-                        QStringLiteral("离线推导值\n") + field.second, ref.source, field.second), "derived", field.first);
+                        UiText("离线推导值\n") + field.second, ref.source, field.second), "derived", field.first);
             Append(groups, std::move(derived));
         }
         if (trace == m_analysis.fcdaTraces.cend())
@@ -361,11 +363,11 @@ private:
                 continue;
             const auto name = Field(field);
             Group group(name);
-            const auto detail = value.isEmpty() ? QStringLiteral("未声明") : value;
+            const auto detail = value.isEmpty() ? UiText("未声明") : value;
             const bool inferred = field == FcdaField::Ied || (field == FcdaField::LdInst && Attr(ref.source, "ldInst").isEmpty());
             const int origin = Annotation(name + QStringLiteral(" · ") + detail.simplified(), "declaration",
                                           name + '\n' + detail, ref.source, inferred ? QString() : value);
-            group.Add(focus, origin, "contains", QStringLiteral("字段"));
+            group.Add(focus, origin, "contains", UiText("字段"));
             int stepIndex = 0;
             int previous = origin;
             for (const auto& step : trace->steps)
@@ -373,7 +375,7 @@ private:
                 if (step.field != field)
                     continue;
                 const int matched = Xml(step.node);
-                group.Add(previous, matched, "reference", QStringLiteral("匹配 %1").arg(++stepIndex));
+                group.Add(previous, matched, "reference", UiText("匹配 %1").arg(++stepIndex));
                 previous = matched;
             }
             if (stopped)
@@ -382,7 +384,7 @@ private:
                 const int status = Annotation(state, "evidence", ref.detail, ref.source);
                 group.Add(previous, status, "status", state, ref.detail);
                 for (int i = 0; i < ref.candidates.size(); ++i)
-                    group.Add(status, i < GroupLimit ? Xml(ref.candidates[i]) : -1, "candidate", QStringLiteral("候选"));
+                    group.Add(status, i < GroupLimit ? Xml(ref.candidates[i]) : -1, "candidate", UiText("候选"));
             }
             Append(groups, std::move(group));
         }
@@ -397,7 +399,7 @@ private:
         if (const auto found = m_snapshot.browse.dataSetMembers.constFind(id);
             found != m_snapshot.browse.dataSetMembers.cend())
         {
-            Group members(QStringLiteral("数据集成员 · 原文顺序"));
+            Group members(UiText("数据集成员 · 原文顺序"));
             for (int i = 0; i < qMin(found->count, GroupLimit); ++i)
                 members.Add(focus, Xml(m_snapshot.browse.memberRows[found->first + i], true),
                     "contains", QStringLiteral("FCDA #%1").arg(i + 1));
@@ -408,8 +410,8 @@ private:
         for (auto it = outgoing.first; it != outgoing.second; ++it)
             if (*it != member)
                 ReferenceGroup(groups, m_analysis.references[*it], focus);
-        Group incoming(QStringLiteral("使用方"));
-        Group templates(QStringLiteral("引用同一模板定义的 FCDA · 可跨实例"));
+        Group incoming(UiText("使用方"));
+        Group templates(UiText("引用同一模板定义的 FCDA · 可跨实例"));
         const auto sources = m_analysis.incoming.equal_range(id);
         for (auto it = sources.first; it != sources.second; ++it)
         {
@@ -418,7 +420,7 @@ private:
             const bool room = group.total < GroupLimit;
             const auto detail = room && ref.kind == LinkKind::Fcda ? Scope(ref.logicalNode) : QString();
             group.Add(room ? Xml(ref.source, true) : -1, focus, "reference",
-                ref.kind == LinkKind::Fcda ? QStringLiteral("FCDA #%1").arg(ref.memberOrdinal) : QStringLiteral("引用"), detail);
+                ref.kind == LinkKind::Fcda ? QStringLiteral("FCDA #%1").arg(ref.memberOrdinal) : UiText("引用"), detail);
         }
         Append(groups, std::move(incoming));
         Append(groups, std::move(templates));
@@ -455,15 +457,15 @@ QString WriteSclTopology(const SclSnapshot& snapshot, Scl::NodeId focus, const Q
     const auto graph = BuildSclTopology(snapshot, focus);
     if (graph.isEmpty())
     {
-        error = QStringLiteral("该对象没有可展示的引用关系。");
+        error = UiText("该对象没有可展示的引用关系。");
         return {};
     }
     static const bool resourceInitialized = InitSclTopologyResource();
     Q_UNUSED(resourceInitialized);
-    QFile page(QStringLiteral(":/scl-topology/SclTopology.html"));
+    QFile page(QCoreApplication::instance()&&QCoreApplication::instance()->property("UiLanguage")=="en" ? QStringLiteral(":/scl-topology/SclTopologyEn.html") : QStringLiteral(":/scl-topology/SclTopology.html"));
     if (!page.open(QIODevice::ReadOnly))
     {
-        error = QStringLiteral("无法读取引用拓扑页面资源。");
+        error = UiText("无法读取引用拓扑页面资源。");
         return {};
     }
     const auto html = page.readAll();
@@ -471,7 +473,7 @@ QString WriteSclTopology(const SclSnapshot& snapshot, Scl::NodeId focus, const Q
     const auto offset = html.indexOf(marker);
     if (offset < 0)
     {
-        error = QStringLiteral("引用拓扑页面资源格式无效。");
+        error = UiText("引用拓扑页面资源格式无效。");
         return {};
     }
     const auto encoded = QJsonDocument(graph).toJson(QJsonDocument::Compact).toBase64();
