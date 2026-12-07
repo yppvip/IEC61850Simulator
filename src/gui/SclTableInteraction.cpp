@@ -123,6 +123,12 @@ SclTableInteraction::SclTableInteraction(QAbstractItemView* view, QTableView* ta
     view->viewport()->installEventFilter(this);
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, &SclTableInteraction::Measure);
+    // QTableWidget's owned model can reset while QObject deletes children,
+    // after the view and its headers have already finished destruction.
+    connect(view, &QObject::destroyed, this, [this] {
+        m_timer.stop();
+        SetModel(nullptr);
+    });
     connect(view->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
         if (!m_measuring)
         {

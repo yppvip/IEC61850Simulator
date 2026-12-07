@@ -1,5 +1,7 @@
 # IEC61850Simulator
 
+2026-12-07 [T12.10](docs/Tasks/Task12T12.10.md) 部署与交接已完成：提供 [能力矩阵及使用说明](docs/Task12Handoff.md)、截图索引与复跑/打包脚本。当前独立程序为 `build/task12-t1210/delivery-final/IEC61850Simulator/IEC61850Simulator.exe`。本轮默认 CTest 39/40，旧主窗聚合 30 秒超时保留；必要导出 ON 对照 2/2，清洁 PATH Windows 原生隐藏启动/包内插件加载/正常关闭通过。按用户要求未扩大验证；人工、实体跨屏和实际容量仍待测，不能标全部验收通过。
+
 2026-12-04 已完成 [T12.9](docs/Tasks/Task12T12.9.md)：十分类本地设置、免重启中英/字体/时区、命令与快捷键、真实 SCL/DEMO 任务摘要、后台日志与脱敏诊断包。新增设置不启用协议或插件；原文和机器字段保留。最终 CTest 40/40、四档深浅矩阵 48/48、T12.9 原生流程 12/12；额外原生回归按用户要求停止，未进入 T12.10。当前程序为 `build/task12-t129/bin/IEC61850Simulator.exe`，详细记录见阶段文档。
 
 2026-11-30 按用户要求继续原 Stitch 项目的设计补充见 [交接清单](design/supplements/task12-20261130/README.md) / [离线预览](design/supplements/task12-20261130/index.html)：21 张 B–D 界面/状态板及 A 双主题图标机械导出。原稿保留；资源包本身不代表 Qt 验收，正式接入与验证进度见下方 Task12。
