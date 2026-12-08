@@ -304,6 +304,8 @@ ctest --preset windows-debug
 也可在对应的 MSYS2 终端直接运行 `./scripts/BuildMinGW64.sh` 或
 `./scripts/BuildUcrt64.sh`。脚本使用相互独立的构建目录，避免两种工具链的产物混用。
 
+UCRT64 脚本默认最多 2 个构建任务，Qt AUTOGEN 内部并发固定为 1，避免 Debug 编译耗尽内存。仍出现 `cc1plus.exe: out of memory` 时，在 UCRT64 终端执行 `CMAKE_BUILD_PARALLEL_LEVEL=1 ./scripts/BuildUcrt64.sh`；内存充足时可用同一变量提高构建并发。可直接续编，无需删除构建目录。hiredis 的 CMake 最低版本弃用警告不导致该内存错误；若降低并发后 MOC 仍崩溃，应单独排查。
+
 ## 第三方依赖与版本管理
 
 - 库源码保存在 `third_party/` 并随仓库管理。hiredis 固定为 1.3.0，由根 CMake 静态构建，不需要额外部署 hiredis DLL，也不需要构建时联网下载。

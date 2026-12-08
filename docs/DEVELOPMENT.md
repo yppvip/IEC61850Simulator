@@ -264,6 +264,7 @@ IEC61850Simulator/
 
 ## 10. 编码与质量约定
 
+- UCRT64 Debug 构建入口 `scripts/BuildUcrt64.sh` 显式使用 `--parallel`，默认 2，允许用正整数 `CMAKE_BUILD_PARALLEL_LEVEL` 覆盖；同时配置 `CMAKE_AUTOGEN_PARALLEL=1`，限制单个 AUTOGEN 任务内的 MOC 并发。多处 `cc1plus.exe: out of memory` 时先以 `CMAKE_BUILD_PARALLEL_LEVEL=1 ./scripts/BuildUcrt64.sh` 续编，不清空缓存或改动依赖源码；降低并发后仍有 MOC 崩溃才单独定位。此限制只由该入口传入，不改变其他构建目录或冻结基线。
 - 文本文件统一使用 UTF-8（无 BOM）和 LF 行尾。
 - 自有源码文件使用 UpperCamelCase；工具链约定文件保留标准名称。
 - 使用 `.editorconfig`、`.gitattributes`、`.clang-format`、`.clang-tidy` 和 QML lint 固化规则。

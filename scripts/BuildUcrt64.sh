@@ -18,9 +18,19 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source_dir="$(cd -- "${script_dir}/.." && pwd)"
 build_dir="${source_dir}/build/windows-ucrt64-debug"
 
+# Ninja otherwise sizes concurrency from CPU count, which can exhaust memory
+# during Debug builds. Limit AUTOMOC's internal concurrency separately.
+build_jobs="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+if [[ ! "${build_jobs}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "CMAKE_BUILD_PARALLEL_LEVEL must be a positive integer." >&2
+    exit 1
+fi
+echo "Build parallelism: ${build_jobs}; Qt AUTOGEN parallelism: 1"
+
 cmake -S "${source_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
+    -DCMAKE_AUTOGEN_PARALLEL=1 \
     -DCMAKE_PREFIX_PATH=/ucrt64
-cmake --build "${build_dir}"
+cmake --build "${build_dir}" --parallel "${build_jobs}"
 
 echo "Build and Qt runtime deployment completed: ${build_dir}/bin/IEC61850Simulator.exe"

@@ -40,6 +40,7 @@
 
 ## QtADS 构建与部署
 
+- UCRT64 构建脚本默认构建并发 2，可用正整数 `CMAKE_BUILD_PARALLEL_LEVEL` 覆盖，Qt AUTOGEN 内部并发固定 1；不得恢复不受限并发而忽略 Debug 编译内存压力。内存不足时先单任务续编，不覆盖冻结基线、不修改第三方源码。
 - 2026-11-30 用户明确要求通过 Stitch 继续原 IEC61850 Simulator Desktop UI 项目，设计补充候选包见 [交接清单](design/supplements/task12-20261130/README.md)。原始返回保留，整理稿修正尺寸、离线依赖和领域文案；设计稿生成、图标机械导出不等于 Qt 光学/高 DPI 或 T12 阶段验收，不接入 qrc、不改变正式程序能力。
 
 - QtADS 源码固定在 `third_party/Qt-Advanced-Docking-System-5.0.0`，由根 CMake 通过 `add_subdirectory()` 构建并链接。 T12.2 本地 tab 延迟回调寿命修补见 [记录](third_party/patches/QtADS-5.0.0/Task12TabLifetime/README.md)，原文件与 patch 已备份；上游版本仍为 5.0.0，不回编旧冻结运行库。
