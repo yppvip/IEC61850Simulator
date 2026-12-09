@@ -1,6 +1,6 @@
 # Task12 · Stitch 设计资源补充包
 
-2026-11-30。按 `docs/Tasks/Task12DesignResourcePrompts.md` A–D 执行，继续原 Stitch 项目 [IEC61850 Simulator Desktop UI](https://stitch.withgoogle.com/projects/10048283270440008970)。原项目屏幕、原图标、ICO 和正式 Qt 程序均保留。这里是独立补充候选包，不表示 T12 阶段实施或 Qt 运行验收通过。
+2026-11-30。按 `docs/DesignResourcePrompts.md` A–D 执行，继续原 Stitch 项目 [IEC61850 Simulator Desktop UI](https://stitch.withgoogle.com/projects/10048283270440008970)。原项目屏幕、原图标、ICO 和正式 Qt 程序均保留。这里是独立补充候选包，不表示 T12 阶段实施或 Qt 运行验收通过。
 
 本地入口为 [index.html](index.html)，原始提示词在 `requests/`，Stitch 完整返回（含文字规格与建议）在 `responses/`，原始 HTML 在 `raw/`。整理后的可编辑 HTML 和精确尺寸 PNG 分组保存；`screens.json` 映射屏幕 ID、来源尺寸、交付尺寸。21 张整理稿已同步回原项目并加入画布，云端回读见 `stitch-sync.json`；原有 9 屏和设计系统保留。Stitch 返回文字的“全部通过”“严格符合”等评价不是验收结论，实施以 Task12 D01–D20 和本文为准。
 

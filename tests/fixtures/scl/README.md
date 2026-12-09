@@ -26,4 +26,4 @@
 
 P0 的 `SclFixtureBaselineTest` 使用 Qt 自带流式读取器检查清单、XML 状态、根和计数，尚未调用产品解析器或验证语义诊断。P1/P2 应复用这些输入建立独立的模型和规则断言，再补充结构数组、循环、作用域、编码、DTD、资源限制等样本。
 
-真实工程文件只用于本地可选验收，不提交、上传或作为 CI 必需文件。可运行 `scripts/MeasureSclBaseline.ps1` 将本地统计写入被忽略的 `build/`，详见 [P0 验收记录](../../../docs/Tasks/Task1P0.md)。
+真实工程文件只用于本地可选验收，不提交、上传或作为 CI 必需文件。可运行 `scripts/MeasureSclBaseline.ps1` 将本地统计写入被忽略的 `build/`，详见 [验证说明](../../../docs/VALIDATION.md)。

@@ -38,4 +38,4 @@ and canvas clipping, physical raster sizes at four DPR settings, and visible
 wrapped-row alignment with one measuring owner. They do not certify all product
 menus, history, keyboard use, physical DPI/cross-screen, or optical icon quality.
 The frozen native regression is separate and currently fails the dataset return
-anchor gate. See [the stage record](../../../docs/Tasks/Task12T12.0.md).
+anchor gate. The production fix was verified later; this frozen failure remains unchanged. See [validation status](../../../docs/VALIDATION.md).

@@ -59,7 +59,7 @@ F1 打开帮助，Ctrl+K 打开命令面板，Ctrl+Alt+1…6 切模块；Ctrl+F 
 
 原生部署探针为 `tests/integration/TestTask12Deployment.ps1`，参数 `-PackageDirectory` 指向独立包，`-OutputDirectory` 指向新的证据目录。探针在包的副本中运行，使用 Windows 平台但隐藏启动，不覆盖交付目录，不启动 Redis；原生窗口和加载路径以 Win32/进程模块记录核验。它会使用当前 Windows 用户的正常应用设置，独立用户走查仍需另行执行。
 
-在仓库查阅 [阶段记录](Tasks/Task12T12.10.md)、[功能说明](FunctionSummary.md) 及 [本轮截图索引](../build/task12-t1210/off-final/screenshots.html)。独立分发包内只附本交接说明；完整源码证据在仓库，以上相对链接仅在仓库有效。截图为程序驱动的离屏布局证据；不计为独立人工或实体屏幕验收。
+在仓库查阅 [验证状态](VALIDATION.md)、[功能说明](FunctionSummary.md) 及 [本轮截图索引](../build/task12-t1210/off-final/screenshots.html)。独立分发包内只附本交接说明；完整源码证据在仓库，以上相对链接仅在仓库有效。截图为程序驱动的离屏布局证据；不计为独立人工或实体屏幕验收。
 
 ## 后续后台与验收清单
 
