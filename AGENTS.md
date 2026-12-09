@@ -1,5 +1,7 @@
 # IEC61850Simulator 开发约定
 
+- SCL GOOSE 发送配置表头以“GOOSE 标识（appID / goID）”标明 GSEControl 文本属性；网络端点以“网络 APPID（十六进制）”标明地址数值，避免混名。表头通过 UiText 重译，原始字段值保留。
+
 ## 当前阶段：主程序 UI 骨架
 
 - 使用 CMake 和 Qt Widgets；顶层窗口为 `QMainWindow`，停靠布局由 Qt Advanced Docking System（ADS）统一管理。

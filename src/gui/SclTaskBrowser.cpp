@@ -33,7 +33,7 @@ QStringList Headers(SclTaskKind kind)
     case SclTaskKind::Goose:
     case SclTaskKind::Sv:
         return {UiText("控制块"), UiText("发送装置 / 路径"),
-                kind == SclTaskKind::Goose ? QStringLiteral("appID") : QStringLiteral("smvID"),
+                kind == SclTaskKind::Goose ? UiText("GOOSE 标识（appID / goID）") : QStringLiteral("smvID"),
                 UiText("数据集"), UiText("成员数"), UiText("端点数"), UiText("明确接收声明"),
                 QStringLiteral("APPID / MAC / VLAN")};
     case SclTaskKind::Finding:

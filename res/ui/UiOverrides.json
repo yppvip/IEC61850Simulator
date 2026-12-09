@@ -1,4 +1,6 @@
 {
+  "GOOSE 标识（appID / goID）": "GOOSE identifier (appID / goID)",
+  "网络 APPID（十六进制）": "Network APPID (hexadecimal)",
   "主题（立即生效）": "Theme (immediate)",
   "语言（立即生效）": "Language (immediate)",
   "字号（应用后立即生效）": "Font size (after Apply)",

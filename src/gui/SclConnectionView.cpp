@@ -299,7 +299,7 @@ SclConnectionView::SclConnectionView(QWidget* parent) : QWidget(parent)
     m_endpoints->setObjectName("SclPublicationEndpoints");
     m_endpoints->setColumnCount(6);
     m_endpoints->setHorizontalHeaderLabels({QStringLiteral("SubNetwork"), QStringLiteral("AP"),
-        QStringLiteral("APPID"), QStringLiteral("MAC"), QStringLiteral("VLAN-ID"), UiText("VLAN 优先级")});
+        UiText("网络 APPID（十六进制）"), QStringLiteral("MAC"), QStringLiteral("VLAN-ID"), UiText("VLAN 优先级")});
     m_endpoints->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_endpoints->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_endpoints->verticalHeader()->hide();

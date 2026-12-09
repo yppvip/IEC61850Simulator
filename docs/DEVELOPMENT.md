@@ -1,5 +1,7 @@
 # IEC61850Simulator 开发与架构设计
 
+2026-12-09 SclTaskBrowser 的 GOOSE 文本标识表头使用“GOOSE 标识（appID / goID）”，SclConnectionView 的网络端点表头使用“网络 APPID（十六进制）”。英文通过 UiOverrides 与 GenerateUiTranslations.ps1 同步；仅更改表头，不转换原值或修改解析与布局版本。
+
 2026-12-07 [T12.10](Tasks/Task12T12.10.md) 完成独立 OFF 包、能力/后台待办交接及有限综合回归。SclTableInteraction 在 view 的 QObject::destroyed、子模型销毁前停止计时器并断开模型回调，修复页面关闭时访问已析构视图/表头。原生探针在包副本中隐藏启动，记录 Windows HWND、包内 Qt/ADS/qwindows 模块及退出 0；不计人工双击。默认 CTest 39/40（261.17 秒），唯一旧主窗聚合 30 秒超时未关闭；ON 仅两项单位流程 2/2，标准程序与配置始终 OFF。228 PNG 复用同轮流程生成索引，未扩大四档/容量/外部样本矩阵。打包排除测试及用户配置，独立 Redis.portable.json 默认 autoStart=false；开发 Redis 配置和 tools 不变。详见阶段记录与 [交接说明](Task12Handoff.md)。
 
 2026-12-04 [T12.9](Tasks/Task12T12.9.md) 引入 UiPreferencesCore（仅 Qt Core）：AppSettings 本地 Ui/Options 原子组校验、显示时区、200 条 UiTaskJournal 摘要、64MiB 有界日志后台读取/导出及 UiText 人读文案投影。UiFoundation 承担 SettingsView、UiCommandRegistry 与活控件重译；主窗按原服务注册任务及独立日志/帮助窗口。语言变更经顶层 QWidget 传播，重译现有对象，模型按需绘制人读列；富文本原值显式保护，编辑缓冲区和机器字段不译。Legacy_en 由 UiLexicon/UiOverrides 与 GenerateUiTranslations.ps1 生成，保留占位符审计；JSON 资源无需新翻译工具。布局沿用原 ADS 版本，新偏好不写 Redis/SCL 命名空间。新建 DEMO 实例和新 ConnectionProfile 消费默认值，既有实体不重设。最终清洁 PATH 串行 CTest 40/40（189.21 秒）、四档深浅矩阵 48/48、T12.9 用户 Default 桌面原生 12/12；55 项部署、490 PNG / 30 导出与前阶段指纹归档。额外原生观测回归按用户要求中止，其余额外旧模块批次未运行；最终门槛、失败留档和限制见阶段记录，未进入 T12.10。
