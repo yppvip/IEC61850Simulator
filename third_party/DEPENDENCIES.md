@@ -7,6 +7,14 @@
 | Qt Advanced Docking System | 5.0.0 | `Qt-Advanced-Docking-System-5.0.0/` | 见该目录 `LICENSE` 与 `gnu-lgpl-v2.1.md` | CMake 子目录，动态库 |
 | hiredis | 1.3.0 | `hiredis-1.3.0/` | BSD-3-Clause，见 `COPYING`；适配器另保留各文件声明 | CMake 子目录，静态库 |
 
+## 模型读取 P0 内部实验候选
+
+| 依赖 | 固定来源 | 许可证 | 当前用途 |
+| --- | --- | --- | --- |
+| libIEC61850 | `6e265c54af66ea686453b6d31c4dcce1cf7ad2bd`，`v1.6_develop` 开发提交。版本宏仍报 1.6.2 | GPLv3，见 [COPYING](libiec61850-6e265c5/COPYING)；归档内保留各子组件原始声明 | 按用户确认的内部实验用途备份。P0 隔离 CMake 构建为静态库，P1 再接入应用目标。 |
+
+源包存于 `third_party/libiec61850-6e265c5/`，拉取自官方仓库该提交的源码归档。SHA-256 为 `726FA46A8899705F18263658EB6BA534A653844838CB8F50C1F42DA2FC19AB2C`，备份与验证用归档一致。上游源码未作补丁。 [固定提交](https://github.com/mz-automation/libiec61850/tree/6e265c54af66ea686453b6d31c4dcce1cf7ad2bd) · [探针说明](../tests/prototypes/modelread_p0/README.md)
+
 ## Task12 T12.0 依赖核查（2026-12-01）
 
 独立基线及探针复用 Qt 6.12.0 / GCC 16.2.0、仓库 QtADS 5.0.0 与 hiredis 1.3.0，没有新增库、字体或独立运行工具。探针在 `tests/prototypes/task12/` 独立构建，导入本轮 Debug ADS 库，不向正式构建添加依赖。双主题图标先使用现有本地图标 PNG，物理像素/DPR 解析路线通过四档程序驱动缩放；不分发新的图标库。本机未安装 QtSvg 和 LinguistTools，后续如引入须另记固定版本、来源和部署验证。本轮冻结依赖清单在 `build/task12-t120/frozen-baseline/manifest.json`，不作为包含完整许可证的发行包。详情见 [T12.0](../docs/Tasks/Task12T12.0.md)。

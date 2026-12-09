@@ -13,6 +13,8 @@ IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking Sys
 
 SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证仍待补齐。DEMO 不建立设备连接，不提供真实 MMS 服务、报告订阅或 GOOSE/SV 收发。能力详情见 [功能手册](docs/FunctionSummary.md)。
 
+在线模型读取 P0 已完成内部实验选型与本机回环验证。正式应用的在线连接入口从 P1 实施。 [Task1](docs/Tasks/Task1.md#8-p0-选型结论与-p1-接口约束)
+
 ## 文档入口
 
 | 文档 | 用途 |
