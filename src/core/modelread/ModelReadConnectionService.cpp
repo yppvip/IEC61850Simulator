@@ -22,8 +22,15 @@ ModelReadConnectionService::ModelReadConnectionService(QObject* parent) : QObjec
         if (m_cancel->load()) {
             result.state = ModelReadConnectState::Canceled;
             result.errorCode = 0;
+            if (result.model && result.model->status != OnlineStatus::Canceled) {
+                auto partial = std::make_shared<ModelReadOnlineResult>(*result.model);
+                partial->status = OnlineStatus::Canceled;
+                result.model = std::move(partial);
+            }
         }
         m_current = std::move(result);
+        if (m_current.readModel && m_current.model)
+            m_lastRead = m_current;
         m_cancel.reset();
         emit Changed();
     });
@@ -81,6 +88,19 @@ bool ModelReadConnectionService::Valid(const ModelReadEndpoint& endpoint)
 
 bool ModelReadConnectionService::Start(const ModelReadEndpoint& endpoint)
 {
+    return Start(endpoint, false, {});
+}
+
+bool ModelReadConnectionService::ReadModel(const ModelReadEndpoint& endpoint, const OnlineReadLimits& limits)
+{
+    if (limits.records <= 0 || limits.requests <= 0 || limits.pages <= 0 || limits.depth <= 0 || limits.valueBytes <= 0
+        || limits.totalTimeoutMs <= 0)
+        return false;
+    return Start(endpoint, true, limits);
+}
+
+bool ModelReadConnectionService::Start(const ModelReadEndpoint& endpoint, bool readModel, const OnlineReadLimits& limits)
+{
     if (Active() || !Valid(endpoint))
         return false;
 #ifdef IEC61850_ENABLE_MODEL_READ_ONLINE
@@ -88,9 +108,11 @@ bool ModelReadConnectionService::Start(const ModelReadEndpoint& endpoint)
     m_cancel = token;
     m_current = {};
     m_current.endpoint = endpoint;
+    m_current.id = QUuid::createUuid();
+    m_current.readModel = readModel;
     m_current.startedUtc = QDateTime::currentDateTimeUtc();
-    m_watcher.setFuture(QtConcurrent::run([this, token, evidence = m_current] {
-        return RunMmsAssociation(evidence, *token, [this, token](const ModelReadConnectionEvidence& progress) {
+    m_watcher.setFuture(QtConcurrent::run([this, token, limits, evidence = m_current] {
+        return RunMmsAssociation(evidence, *token, limits, [this, token](const ModelReadConnectionEvidence& progress) {
             QMetaObject::invokeMethod(this, [this, token, progress] {
                 if (m_cancel != token || token->load())
                     return;
@@ -102,6 +124,8 @@ bool ModelReadConnectionService::Start(const ModelReadEndpoint& endpoint)
     emit Changed();
     return true;
 #else
+    Q_UNUSED(readModel);
+    Q_UNUSED(limits);
     return false;
 #endif
 }

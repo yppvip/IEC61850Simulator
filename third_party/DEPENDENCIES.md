@@ -15,7 +15,7 @@
 
 源包存于 `third_party/libiec61850-6e265c5/`，拉取自官方仓库该提交的源码归档。SHA-256 为 `726FA46A8899705F18263658EB6BA534A653844838CB8F50C1F42DA2FC19AB2C`，备份与验证用归档一致。上游源码未作补丁。 [固定提交](https://github.com/mz-automation/libiec61850/tree/6e265c54af66ea686453b6d31c4dcce1cf7ad2bd) · [探针说明](../tests/prototypes/modelread_p0/README.md)
 
-启用后 CMake 核验归档并在构建目录解包。应用使用 MMS 客户端关联和本机 Winsock/IP Helper 接口，编译禁用二层及可路由 GOOSE/SV。Qt 和 Windows 运行时由原有部署目标处理。 [P1 单机连接](../docs/Tasks/Task1.md#9-p1-单机连接)
+启用后 CMake 核验归档并在构建目录解包。应用使用 MMS 客户端关联、名称分页、变量类型、数据集成员目录和只读控制块查询。二层及可路由 GOOSE/SV 的收发在构建中关闭。Qt 和 Windows 运行时由原有部署目标处理。 [P2 在线模型与报告](../docs/Tasks/Task1.md#10-p2-在线模型与报告)
 
 ## Task12 T12.0 依赖核查（2026-12-01）
 

@@ -3,13 +3,12 @@
 #include <iphlpapi.h>
 
 #include "MmsAssociation.hpp"
-#include "iec61850_client.h"
+#include "MmsModelReader.hpp"
 
 #include <QElapsedTimer>
 #include <QHostAddress>
 #include <QNetworkInterface>
 #include <QThread>
-#include <type_traits>
 
 namespace iec61850sim {
 namespace {
@@ -133,11 +132,10 @@ ModelReadConnectState TestTcp(const ModelReadEndpoint& endpoint, const std::atom
     return error == WSAECONNREFUSED ? State::TcpRefused : State::TcpFailed;
 }
 
-ModelReadConnectState TestMms(const ModelReadEndpoint& endpoint, const std::atomic_bool& canceled, int& detail)
+ModelReadConnectState AssociateMms(MmsReadClient& client, const ModelReadEndpoint& endpoint,
+    const std::atomic_bool& canceled, int& detail)
 {
     using State = ModelReadConnectState;
-    std::unique_ptr<std::remove_pointer_t<IedConnection>, decltype(&IedConnection_destroy)>
-        client(IedConnection_createEx(nullptr, false), IedConnection_destroy);
     if (!client)
         return State::MmsFailed;
 
@@ -156,7 +154,7 @@ ModelReadConnectState TestMms(const ModelReadEndpoint& endpoint, const std::atom
         IedConnection_tick(client.get());
         const auto state = IedConnection_getState(client.get());
         if (state == IED_STATE_CONNECTED)
-            return State::ConnectedAndClosed; // Client is destroyed before the result reaches the UI.
+            return State::ConnectedAndClosed; // The caller closes the session before returning terminal evidence.
         if (state == IED_STATE_CLOSED) {
             detail = state;
             return State::MmsFailed;
@@ -169,7 +167,8 @@ ModelReadConnectState TestMms(const ModelReadEndpoint& endpoint, const std::atom
 } // namespace
 
 ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence evidence,
-    const std::atomic_bool& canceled, const std::function<void(const ModelReadConnectionEvidence&)>& progress)
+    const std::atomic_bool& canceled, const OnlineReadLimits& limits,
+    const std::function<void(const ModelReadConnectionEvidence&)>& progress)
 {
     using State = ModelReadConnectState;
     const auto& endpoint = evidence.endpoint;
@@ -199,8 +198,17 @@ ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence eviden
     }
     QElapsedTimer clock;
     clock.start();
-    const auto state = TestMms(endpoint, canceled, evidence.errorCode);
+    MmsReadClient client(IedConnection_createEx(nullptr, false), IedConnection_destroy);
+    const auto state = AssociateMms(client, endpoint, canceled, evidence.errorCode);
     evidence.mmsMs = clock.elapsed();
+    if (state == State::ConnectedAndClosed && evidence.readModel) {
+        evidence.state = State::ReadingModel;
+        progress(evidence);
+        evidence.model = std::make_shared<ModelReadOnlineResult>(
+            ReadMmsModel(std::move(client), canceled, endpoint.timeoutMs, limits));
+        return finish(canceled.load() ? State::Canceled : state);
+    }
+    client.reset();
     return finish(state);
 }
 

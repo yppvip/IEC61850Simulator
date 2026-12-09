@@ -16,8 +16,10 @@ class QTreeWidget;
 class QPlainTextEdit;
 class QTextBrowser;
 class QCheckBox;
+class QTabWidget;
 namespace iec61850sim {
 class SclInspector;
+class ModelReadResultView;
 class ModelReadView final : public QWidget {
     Q_OBJECT
 public:
@@ -69,11 +71,13 @@ private:
     ModelReadResult m_rendered;
     QString m_inspection;
     QWidget* m_connectionPage = nullptr;
+    QTabWidget* m_onlineTabs = nullptr;
+    ModelReadResultView* m_onlineResults = nullptr;
     QLabel *m_demoBanner = nullptr, *m_connectionStatus = nullptr;
     QComboBox* m_interfaces = nullptr;
     QLineEdit* m_target = nullptr;
     QSpinBox *m_targetPort = nullptr, *m_connectionTimeout = nullptr;
-    QPushButton *m_testConnection = nullptr, *m_cancelConnection = nullptr;
+    QPushButton *m_testConnection = nullptr, *m_readOnline = nullptr, *m_cancelConnection = nullptr;
     QVector<ModelReadInterface> m_interfaceRows;
 };
 }

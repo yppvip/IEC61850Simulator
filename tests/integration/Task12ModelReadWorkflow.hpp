@@ -1,5 +1,11 @@
 // Dedicated production-module integration; no real engineering or protocol data.
 #include <QTcpServer>
+#include <QTabBar>
+#include <QTabWidget>
+#ifdef IEC61850_ENABLE_MODEL_READ_UI_TEST
+#include "iec61850_dynamic_model.h"
+#include "iec61850_server.h"
+#endif
 void MainWindowBaselineTest::ModelReadWorkflow_data() {
     QTest::addColumn<QSize>("size");QTest::newRow("normal")<<QSize(1280,800);QTest::newRow("short")<<QSize(1000,640);
 }
@@ -119,6 +125,69 @@ void MainWindowBaselineTest::ModelReadWorkflow() {
         }
         target->setText("127.0.0.2");
         QCOMPARE(status->text(), QStringLiteral("未测试"));
+#ifdef IEC61850_ENABLE_MODEL_READ_UI_TEST
+        struct ReadPeer {
+            IedModel* model = IedModel_create("P2VIEW");
+            IedServer server = nullptr;
+            ~ReadPeer()
+            {
+                if (server) {
+                    IedServer_stop(server);
+                    IedServer_destroy(server);
+                }
+                IedModel_destroy(model);
+            }
+        } readPeer;
+        auto* device = LogicalDevice_create("LD0", readPeer.model);
+        auto* lln0 = LogicalNode_create("LLN0", device);
+        auto* node = LogicalNode_create("GGIO1", device);
+        CDC_SPS_create("Ind1", reinterpret_cast<ModelNode*>(node), 0);
+        auto* events = DataSet_create("Events", lln0);
+        DataSetEntry_create(events, "GGIO1$ST$Ind1$stVal", -1, nullptr);
+        readPeer.server = IedServer_create(readPeer.model);
+        IedServer_setLocalIpAddress(readPeer.server, "127.0.0.1");
+        const auto port = peer.serverPort();
+        peer.close();
+        IedServer_start(readPeer.server, port);
+        QVERIFY(IedServer_isRunning(readPeer.server));
+        target->setText("127.0.0.1");
+        auto* read = view->findChild<QPushButton*>("ModelReadOnlineRead");
+        QVERIFY(read && read->isEnabled());
+        read->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!onlineService->Active(), 5000);
+        QVERIFY(onlineService->LastRead().model);
+        auto* tabs = view->findChild<QTabWidget*>("ModelReadOnlineTabs");
+        auto* categories = view->findChild<QTabBar*>("OnlineModelCategories");
+        auto* records = view->findChild<QTableWidget*>("OnlineModelRecords");
+        QVERIFY(tabs && categories && records);
+        QCOMPARE(tabs->currentIndex(), 1);
+        QTRY_VERIFY(records->rowCount() > 3);
+        capture("online-model");
+        categories->setCurrentIndex(1);
+        QTRY_COMPARE(records->rowCount(), 2);
+        QVERIFY(records->item(1, 1)->text().contains("GGIO1$ST$Ind1$stVal"));
+        records->selectRow(1);
+        QVERIFY(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text().contains("LLN0$Events"));
+        auto* filter = view->findChild<QLineEdit*>("OnlineModelFilter");
+        QVERIFY(filter);
+        filter->setText("GGIO1");
+        QTest::keyClick(filter, Qt::Key_Return);
+        QTRY_COMPARE(records->rowCount(), 1);
+        auto* exportOnline = view->findChild<QPushButton*>("OnlineModelExportJson");
+        QVERIFY(exportOnline && exportOnline->isEnabled());
+        if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
+            theme->ApplyLanguage("en");
+            QTRY_COMPARE(categories->tabText(0), QString("MMS model"));
+            QCOMPARE(filter->text(), QString("GGIO1"));
+            QCOMPARE(records->rowCount(), 1);
+            theme->ApplyLanguage("zh");
+        }
+        tabs->setCurrentIndex(0);
+        target->setText("127.0.0.2");
+        tabs->setCurrentIndex(1);
+        QCOMPARE(records->rowCount(), 0);
+        QVERIFY(!exportOnline->isEnabled());
+#endif
         QCOMPARE(service->Current(), demo);
         QCOMPARE(scl->snapshot(), sclSnapshot);
         QCOMPARE(monitor->Endpoints()->count(), monitorCount);

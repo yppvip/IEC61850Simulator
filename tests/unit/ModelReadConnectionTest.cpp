@@ -4,10 +4,15 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTextStream>
+#include <cstring>
 
 using namespace iec61850sim;
 using State = ModelReadConnectState;
@@ -25,11 +30,54 @@ ModelReadEndpoint LocalPeer(quint16 port)
 struct SyntheticIed {
     IedModel* model = IedModel_create("P1LAB");
     IedServer server = nullptr;
-    SyntheticIed()
+    std::atomic_int changes{0};
+    explicit SyntheticIed(bool rich = false, bool paged = false)
     {
-        LogicalNode_create("LLN0", LogicalDevice_create("LD0", model));
+        auto* device = LogicalDevice_create("LD0", model);
+        auto* root = LogicalNode_create("LLN0", device);
+        if (rich) {
+            auto* node = LogicalNode_create("GGIO1", device);
+            auto* signal = DataObject_create("Ind1", reinterpret_cast<ModelNode*>(node), 0);
+            DataAttribute_create("state", reinterpret_cast<ModelNode*>(signal), IEC61850_BOOLEAN, IEC61850_FC_ST, 0, 0, 0);
+            DataAttribute_create("state", reinterpret_cast<ModelNode*>(signal), IEC61850_INT32, IEC61850_FC_MX, 0, 0, 0);
+            auto* array = DataObject_create("Measurements", reinterpret_cast<ModelNode*>(node), 0);
+            DataAttribute_create("points", reinterpret_cast<ModelNode*>(array), IEC61850_INT32, IEC61850_FC_MX, 0, 3, 0);
+            auto* events = DataSet_create("Events", root);
+            DataSetEntry_create(events, "GGIO1$ST$Ind1$state", -1, nullptr);
+            DataSetEntry_create(events, "GGIO1$ST$Ind1$state", -1, nullptr);
+            DataSetEntry_create(events, "GGIO1$MX$Measurements$points", 1, nullptr);
+            auto* denied = DataSet_create("Denied", root);
+            DataSetEntry_create(denied, "GGIO1$MX$Ind1$state", -1, nullptr);
+            ReportControlBlock_create("Events01", root, "P2_RPT", false, "Events", 1, 0, 0, 0, 0);
+            ReportControlBlock_create("Buffer01", root, "P2_BRP", true, "Events", 1, 0, 0, 0, 0);
+            GSEControlBlock_create("EventsGo", root, "P2_GO", "Events", 1, false, 20, 1000);
+            SVControlBlock_create("Samples", root, "P2_SV", "Events", 1, 0, 80, 0, false);
+        }
+        if (paged) {
+            for (int ln = 0; ln < 36; ++ln) {
+                auto* node = LogicalNode_create(qPrintable(QString("GGIO%1").arg(ln + 2)), device);
+                for (int i = 0; i < 45; ++i) {
+                    auto* object = DataObject_create(qPrintable(QString("IndicationLongName%1").arg(i)),
+                        reinterpret_cast<ModelNode*>(node), 0);
+                    DataAttribute_create("BooleanStatus", reinterpret_cast<ModelNode*>(object),
+                        IEC61850_BOOLEAN, IEC61850_FC_ST, 0, 0, 0);
+                }
+            }
+        }
         server = IedServer_create(model);
         IedServer_setLocalIpAddress(server, "127.0.0.1");
+        IedServer_setDataSetAccessHandler(server, [](void* context, ClientConnection,
+                IedServer_DataSetOperation operation, const char* reference) {
+            if (operation == DATASET_WRITE || operation == DATASET_CREATE || operation == DATASET_DELETE)
+                ++*static_cast<std::atomic_int*>(context);
+            return operation != DATASET_GET_DIRECTORY || !reference || !std::strstr(reference, "Denied");
+        }, &changes);
+        IedServer_setControlBlockAccessHandler(server, [](void* context, ClientConnection, ACSIClass,
+                LogicalDevice*, LogicalNode*, const char*, const char*, IedServer_ControlBlockAccessType access) {
+            if (access == IEC61850_CB_ACCESS_TYPE_WRITE)
+                ++*static_cast<std::atomic_int*>(context);
+            return true;
+        }, &changes);
     }
     ~SyntheticIed()
     {
@@ -42,8 +90,10 @@ struct SyntheticIed {
 int AuthorizedLabCheck(const QStringList& args)
 {
     QTextStream output(stdout);
-    if (args.size() != 5) {
-        output << "Usage: --authorized-lab-check SOURCE_IPV4 TARGET_IPV4 PORT\n";
+    const bool read = args.value(1) == "--authorized-lab-read";
+    if (args.size() != (read ? 6 : 5)) {
+        output << "Usage: --authorized-lab-check SOURCE_IPV4 TARGET_IPV4 PORT\n"
+               << "       --authorized-lab-read SOURCE_IPV4 TARGET_IPV4 PORT REPORT_JSON\n";
         return 2;
     }
     ModelReadEndpoint endpoint;
@@ -66,10 +116,26 @@ int AuthorizedLabCheck(const QStringList& args)
                << " UTC=" << result.finishedUtc.toString(Qt::ISODateWithMs)
                << " tcp_ms=" << result.tcpMs << " mms_ms=" << result.mmsMs
                << " state=" << int(result.state) << " diagnostic=" << result.errorCode << '\n';
+        if (result.model) {
+            output << "model_status=" << OnlineStatusKey(result.model->status)
+                   << " requests=" << result.model->requests << " pages=" << result.model->pages << '\n';
+            for (int i = 0; i < int(OnlineCategory::Count); ++i) {
+                const auto& category = result.model->categories[i];
+                output << OnlineCategoryKey(OnlineCategory(i)) << ": status=" << OnlineStatusKey(category.status)
+                       << " records=" << category.records.size() << " issues=" << category.issues.size() << '\n';
+            }
+            const auto error = service.ExportReadingReport(result, args[5]);
+            if (!error.isEmpty()) {
+                output << "export_error=" << error << '\n';
+                output.flush();
+                QCoreApplication::exit(3);
+                return;
+            }
+        }
         output.flush();
         QCoreApplication::exit(result.state == State::ConnectedAndClosed ? 0 : 1);
     });
-    if (!service.Start(endpoint)) {
+    if (!(read ? service.ReadModel(endpoint) : service.Start(endpoint))) {
         output << "Invalid source or exact endpoint. No network request started.\n";
         return 2;
     }
@@ -178,13 +244,156 @@ private slots:
         QVERIFY(service.Current().finishedUtc.isValid());
         QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(peer.server), 0, 1500);
     }
+
+    void ReadModelAndExport()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        auto endpoint = LocalPeer(reservation.serverPort());
+        endpoint.timeoutMs = 1000;
+        reservation.close();
+        SyntheticIed peer(true);
+        IedServer_start(peer.server, endpoint.port);
+        QVERIFY(IedServer_isRunning(peer.server));
+        ModelReadConnectionService service;
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 6000);
+        const auto& evidence = service.Current();
+        QVERIFY(evidence.model);
+        const auto& result = *evidence.model;
+        const auto& model = result.categories[int(OnlineCategory::Model)];
+        const auto type = [&](const QString& item) {
+            for (const auto& row : model.records)
+                if (row.item == item)
+                    return row.type;
+            return QString();
+        };
+        QCOMPARE(type("GGIO1$ST$Ind1$state"), QString("BOOLEAN"));
+        QCOMPARE(type("GGIO1$MX$Ind1$state"), QString("INTEGER"));
+        QCOMPARE(type("GGIO1$MX$Measurements$points"), QString("ARRAY"));
+        QCOMPARE(type("GGIO1$MX$Measurements$points[]"), QString("INTEGER"));
+
+        const auto& sets = result.categories[int(OnlineCategory::DataSets)];
+        QVector<OnlineRecord> members;
+        bool denied = false;
+        for (const auto& row : sets.records) {
+            if (row.memberOrdinal > 0)
+                members.append(row);
+            if (row.item == "LLN0$Denied")
+                denied = row.status == OnlineStatus::Denied;
+        }
+        QVERIFY(denied);
+        QCOMPARE(members.size(), 3);
+        QCOMPARE(members[0].memberOrdinal, 1);
+        QCOMPARE(members[1].memberOrdinal, 2);
+        QCOMPARE(members[0].memberItem, members[1].memberItem);
+        QCOMPARE(members[2].arrayIndex, 1);
+        QCOMPARE(members[2].fc, QString("MX"));
+        const auto controlField = [&](OnlineCategory category, const QString& fc, const QString& name) {
+            for (const auto& row : result.categories[int(category)].records)
+                if (row.fc == fc)
+                    for (const auto& field : row.fields)
+                        if (field.name == name && field.status == OnlineStatus::Available)
+                            return field.value;
+            return QString();
+        };
+        QCOMPARE(controlField(OnlineCategory::Reports, "RP", "RptID"), QString("P2_RPT"));
+        QCOMPARE(controlField(OnlineCategory::Reports, "BR", "RptID"), QString("P2_BRP"));
+        QCOMPARE(controlField(OnlineCategory::Goose, "GO", "GoID"), QString("P2_GO"));
+        QCOMPARE(controlField(OnlineCategory::Sv, "MS", "MsvID"), QString("P2_SV"));
+        QCOMPARE(peer.changes.load(), 0);
+        QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(peer.server), 0, 1500);
+        QTemporaryDir temporary;
+        QVERIFY(temporary.isValid());
+        const auto report = temporary.filePath("read.json");
+        QCOMPARE(service.ExportReadingReport(evidence, report), QString());
+        QCOMPARE(service.ExportReadingReport(evidence, report), QString("destination-exists"));
+        QFile file(report);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto json = QJsonDocument::fromJson(file.readAll()).object();
+        QCOMPARE(json["schemaVersion"].toInt(), 1);
+        QCOMPARE(json["source"].toString(), QString("MMS_ONLINE_READ_ONLY"));
+        QCOMPARE(json["categories"].toObject()["dataSets"].toObject()["status"].toString(), QString("partial"));
+    }
+
+    void EmptyAndPaginatedDirectories()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        auto endpoint = LocalPeer(reservation.serverPort());
+        endpoint.timeoutMs = 1200;
+        reservation.close();
+        SyntheticIed peer(false, true);
+        IedServer_start(peer.server, endpoint.port);
+        QVERIFY(IedServer_isRunning(peer.server));
+        ModelReadConnectionService service;
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 12000);
+        QVERIFY(service.Current().model);
+        const auto& result = *service.Current().model;
+        QVERIFY(result.pages > 3);
+        QCOMPARE(result.categories[int(OnlineCategory::DataSets)].status, OnlineStatus::Available);
+        QVERIFY(result.categories[int(OnlineCategory::DataSets)].records.isEmpty());
+        QVERIFY(result.categories[int(OnlineCategory::Model)].records.size() > 3200);
+
+        OnlineReadLimits budget;
+        budget.pages = 2;
+        QVERIFY(service.ReadModel(endpoint, budget));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5000);
+        QVERIFY(service.Current().model);
+        QCOMPARE(service.Current().model->status, OnlineStatus::Limited);
+        QVERIFY(service.Current().model->categories[int(OnlineCategory::Model)].records.size() > 1);
+        QVERIFY(service.Current().model->categories[int(OnlineCategory::DataSets)].status != OnlineStatus::Available);
+    }
+
+    void CancelDuringRead()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        const auto endpoint = LocalPeer(reservation.serverPort());
+        reservation.close();
+        SyntheticIed peer(true, true);
+        IedServer_start(peer.server, endpoint.port);
+        QVERIFY(IedServer_isRunning(peer.server));
+        ModelReadConnectionService service;
+        connect(&service, &ModelReadConnectionService::Changed, &service, [&] {
+            if (service.Current().state == State::ReadingModel)
+                service.Cancel();
+        });
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5000);
+        QCOMPARE(service.Current().state, State::Canceled);
+        QVERIFY(service.LastRead().model);
+        QCOMPARE(service.LastRead().model->status, OnlineStatus::Canceled);
+        QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(peer.server), 0, 1500);
+    }
+
+    void DisconnectDuringRead()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        const auto endpoint = LocalPeer(reservation.serverPort());
+        reservation.close();
+        SyntheticIed peer(true, true);
+        IedServer_start(peer.server, endpoint.port);
+        QVERIFY(IedServer_isRunning(peer.server));
+        ModelReadConnectionService service;
+        connect(&service, &ModelReadConnectionService::Changed, &service, [&] {
+            if (service.Current().state == State::ReadingModel && IedServer_isRunning(peer.server))
+                IedServer_stop(peer.server);
+        });
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5000);
+        QVERIFY(service.Current().model);
+        QCOMPARE(service.Current().model->status, OnlineStatus::Disconnected);
+    }
 };
 
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    if (args.value(1) == "--authorized-lab-check")
+    if (args.value(1) == "--authorized-lab-check" || args.value(1) == "--authorized-lab-read")
         return AuthorizedLabCheck(args);
     ModelReadConnectionTest test;
     return QTest::qExec(&test, argc, argv);

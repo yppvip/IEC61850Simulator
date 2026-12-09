@@ -1,6 +1,7 @@
 #include <QDir>
 #include "AppSettings.hpp"
 #include "ModelReadView.hpp"
+#include "modelread/ModelReadResultView.hpp"
 #include "SclInspector.hpp"
 #include "SclTableInteraction.hpp"
 #include "UiTaskJournal.hpp"
@@ -26,6 +27,7 @@
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QTextBrowser>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -93,6 +95,7 @@ QString ConnectionStatus(ModelReadConnectState state)
     case ModelReadConnectState::MmsTimeout: return T("MMS 握手超时。");
     case ModelReadConnectState::MmsFailed: return T("MMS 关联未建立，可能被拒绝或对端提前关闭。");
     case ModelReadConnectState::Canceled: return T("连接测试已取消。");
+    case ModelReadConnectState::ReadingModel: return T("正在读取在线模型");
     }
     return {};
 }
@@ -206,7 +209,9 @@ ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):Q
     m_navigation=new QListWidget;m_navigation->setObjectName("ModelReadResults");m_navigation->setMinimumSize(0,0);
     connect(m_navigation,&QListWidget::currentRowChanged,this,[this](int row){
         if (row >= 0 && m_navigation->item(row)->data(Qt::UserRole + 1).toBool()) {
+            const int tab = m_navigation->item(row)->data(Qt::UserRole + 1).toInt() - 1;
             m_pages->setCurrentWidget(m_connectionPage);
+            m_onlineTabs->setCurrentIndex(tab);
             return;
         }
         if(row<0)return;m_viewedHistory=m_navigation->item(row)->data(Qt::UserRole).toUuid();m_rendered.reset();m_inspection.clear();
@@ -285,18 +290,25 @@ void ModelReadView::AddConnectionPage()
     layout->addLayout(tools);
     auto* actions = new QHBoxLayout;
     m_testConnection = Button("ModelReadOnlineStart", "测试 MMS 连接");
+    m_readOnline = Button("ModelReadOnlineRead", "读取装置模型");
     m_cancelConnection = Button("ModelReadOnlineCancel", "取消");
     actions->addWidget(m_testConnection);
+    actions->addWidget(m_readOnline);
     actions->addWidget(m_cancelConnection);
     actions->addStretch();
     layout->addLayout(actions);
     m_connectionStatus = Label("未测试");
     m_connectionStatus->setObjectName("ModelReadOnlineStatus");
     layout->addWidget(m_connectionStatus);
-    layout->addWidget(Label("连接测试只验证服务关联。模型目录、GOOSE 和 SV 尚未读取。"));
+    layout->addWidget(Label("连接测试只验证服务关联。使用读取装置模型获取目录和控制块。"));
     layout->addStretch();
 
-    m_connectionPage = Scroll(body);
+    m_onlineTabs = new QTabWidget;
+    m_onlineTabs->setObjectName("ModelReadOnlineTabs");
+    m_onlineTabs->addTab(Scroll(body), T("已知地址"));
+    m_onlineResults = new ModelReadResultView;
+    m_onlineTabs->addTab(m_onlineResults, T("在线读取结果"));
+    m_connectionPage = m_onlineTabs;
     m_pages->addWidget(m_connectionPage);
     RefreshInterfaces();
     connect(reload, &QPushButton::clicked, this, &ModelReadView::RefreshInterfaces);
@@ -312,14 +324,37 @@ void ModelReadView::AddConnectionPage()
     connect(m_targetPort, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
     connect(m_connectionTimeout, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
     connect(m_testConnection, &QPushButton::clicked, this, [this] { m_connection->Start(ConnectionDraft()); });
+    connect(m_readOnline, &QPushButton::clicked, this, [this] {
+        if (m_connection->ReadModel(ConnectionDraft()))
+            m_onlineTabs->setCurrentIndex(1);
+    });
     connect(m_cancelConnection, &QPushButton::clicked, m_connection, &ModelReadConnectionService::Cancel);
+    connect(m_onlineResults, &ModelReadResultView::CancelRequested, m_connection, &ModelReadConnectionService::Cancel);
+    connect(m_onlineTabs, &QTabWidget::currentChanged, this, [this](int) {
+        m_rendered.reset();
+        Refresh();
+        emit ContextChanged();
+    });
+    connect(m_onlineResults, &ModelReadResultView::Detail, this,
+        [this](const QString& identity, const QString& properties, const QString& evidence) {
+            if (!ShowingConnection() || m_onlineTabs->currentIndex() != 1)
+                return;
+            m_identity->setText(identity);
+            m_properties->setPlainText(properties);
+            m_evidence->setPlainText(evidence);
+            m_source->setPlainText(T("在线读取记录使用 MMS 对象引用。"));
+            m_units->setPlainText(T("不适用"));
+        });
     connect(m_connection, &ModelReadConnectionService::Changed, this, [this] {
         const auto state = m_connection->Current().state;
+        const auto& result = m_connection->Current();
         const auto taskState = m_connection->Active()
-            ? (state == ModelReadConnectState::Canceling ? "Cancelling" : "Connecting")
+            ? (state == ModelReadConnectState::Canceling ? "Cancelling"
+                : state == ModelReadConnectState::ReadingModel ? "Reading" : "Connecting")
+            : result.model && result.model->status != OnlineStatus::Available && state != ModelReadConnectState::Canceled ? "Partial"
             : state == ModelReadConnectState::ConnectedAndClosed ? "Completed"
             : state == ModelReadConnectState::Canceled ? "Cancelled" : "Failed";
-        ReportUiTask(m_connection, "MMS connection test", taskState,
+        ReportUiTask(m_connection, result.readModel ? "MMS model read" : "MMS connection test", taskState,
             m_connection->Active() ? std::function<void()>([service = m_connection]{ service->Cancel(); }) : std::function<void()>());
         if (isVisible() && ShowingConnection())
             RefreshConnection();
@@ -372,6 +407,7 @@ void ModelReadView::RefreshConnection()
     const auto draft = ConnectionDraft();
     const bool active = m_connection->Active();
     m_testConnection->setEnabled(!active && m_connection->Valid(draft));
+    m_readOnline->setEnabled(m_testConnection->isEnabled());
     m_cancelConnection->setEnabled(active && m_connection->Current().state != ModelReadConnectState::Canceling);
     for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout})
         widget->setEnabled(!active);
@@ -390,6 +426,15 @@ void ModelReadView::RefreshConnection()
     const bool same = m_connection->HasResult() && result.endpoint == draft;
     m_connectionStatus->setText(same ? summary : T("未测试"));
     m_scope->setText(T("实验网只读 · 已知地址"));
+    const auto& lastRead = m_connection->LastRead();
+    const bool displayRead = lastRead.model && lastRead.endpoint == draft && (!result.readModel || result.id == lastRead.id);
+    m_onlineResults->SetEvidence(displayRead ? lastRead : ModelReadConnectionEvidence{});
+    m_onlineResults->SetActivity(active && result.readModel, active && result.state != ModelReadConnectState::Canceling,
+        same && result.readModel ? summary : QString());
+    if (m_onlineTabs->currentIndex() == 1) {
+        m_onlineResults->InspectSelection();
+        return;
+    }
     m_identity->setText(T("MMS 连接测试"));
     m_properties->setPlainText(m_connection->HasResult() ? QStringLiteral("%1 → %2:%3\n%4")
         .arg(result.endpoint.source).arg(result.endpoint.target).arg(result.endpoint.port)
@@ -405,7 +450,7 @@ ModelReadResult ModelReadView::Viewed() const {
 }
 QString ModelReadView::Context() const {
     if (ShowingConnection())
-        return T("实验网只读 · 已知地址");
+        return m_onlineTabs->currentIndex() == 1 ? T("实验网只读 · 在线读取结果") : T("实验网只读 · 已知地址");
     const auto s=m_service->Current();return "DEMO · "+ModelReadService::StateKey(s->state)
         +(s->id.isNull()? QString() : " · "+s->profile.name+" · "+s->id.toString(QUuid::WithoutBraces));
 }
@@ -437,7 +482,11 @@ void ModelReadView::Refresh() {
     for(auto* widget:QList<QWidget*>{m_profiles,m_name,m_host,m_port,m_timeout,m_scenario,m_comparison})widget->setEnabled(!active);
     m_status->setText("DEMO · "+ModelReadService::StateKey(session->state)+" · "+Reason(session->reason)
         +(session->startedUtc.isValid() ? '\n'+DisplayDateTime(session->startedUtc)+" · "+session->id.toString(QUuid::WithoutBraces) : QString()));
-    if(m_rendered==session)return;m_rendered=session;
+    if(m_rendered==session) {
+        RefreshConnection();
+        return;
+    }
+    m_rendered=session;
     const QSignalBlocker stepsBlock(m_steps);
     int done=0;
     for(int i=0;i<7;++i) {
@@ -461,9 +510,12 @@ void ModelReadView::Refresh() {
     for(int i=0;i<session->differences.size();++i){const auto& d=session->differences[i];Cell(m_differences,i,0,d.key);Cell(m_differences,i,1,d.kind);Cell(m_differences,i,2,d.before);Cell(m_differences,i,3,d.after);}
     m_navigation->clear();auto* profileItem=new QListWidgetItem(T("档案与新建读取"),m_navigation);profileItem->setData(Qt::UserRole,QUuid{});
     QListWidgetItem* online = nullptr;
+    QListWidgetItem* onlineResults = nullptr;
     if (m_connectionPage) {
         online = new QListWidgetItem(T("实验网只读 · 已知地址"), m_navigation);
-        online->setData(Qt::UserRole + 1, true);
+        online->setData(Qt::UserRole + 1, 1);
+        onlineResults = new QListWidgetItem(T("在线读取结果"), m_navigation);
+        onlineResults->setData(Qt::UserRole + 1, 2);
     }
     for(const auto& history:m_service->History()) {
         auto* item=new QListWidgetItem("DEMO · "+history->profile.name+'\n'+ModelReadService::StateKey(history->state),m_navigation);
@@ -471,7 +523,7 @@ void ModelReadView::Refresh() {
         if(history->id==m_viewedHistory)m_navigation->setCurrentItem(item);
     }
     if (online && ShowingConnection())
-        m_navigation->setCurrentItem(online);
+        m_navigation->setCurrentItem(m_onlineTabs->currentIndex() == 0 ? online : onlineResults);
     bool inspected=false;
     for(const auto& step:session->steps)if(m_inspection=="step:"+step.key){Inspect(step.key,step.state+" / "+QString::number(step.elapsedMs)+" ms",Reason(step.reason));inspected=true;}
     for(const auto& node:session->nodes)if(m_inspection=="node:"+node.key){Inspect(node.key,node.kind+'\n'+node.value,T("来自冻结合成目录，未连接输入设备。"));inspected=true;}
@@ -498,8 +550,11 @@ void ModelReadView::Retranslate() {
     m_steps->setHorizontalHeaderLabels({T("步骤"),T("状态"),T("阶段耗时"),T("来源与原因")});
     m_catalogue->setHeaderLabels({T("合成引用"),T("类型"),T("值与来源")});
     m_differences->setHorizontalHeaderLabels({T("合成引用"),T("差异类型"),T("比较前（合成）"),T("比较后（合成）")});
-    if (m_connectionPage)
+    if (m_connectionPage) {
         m_interfaces->setItemText(0, T("选择实验网卡"));
+        m_onlineTabs->setTabText(0, T("已知地址"));
+        m_onlineTabs->setTabText(1, T("在线读取结果"));
+    }
     m_rendered.reset();Refresh();
 }
 void ModelReadView::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::LanguageChange)Retranslate();}

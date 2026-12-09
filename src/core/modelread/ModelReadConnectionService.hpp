@@ -4,9 +4,12 @@
 #include <QFutureWatcher>
 #include <QObject>
 #include <QVector>
+#include <QUuid>
 
 #include <atomic>
 #include <memory>
+
+#include "ModelReadOnlineResult.hpp"
 
 namespace iec61850sim {
 
@@ -27,16 +30,19 @@ struct ModelReadEndpoint {
 
 enum class ModelReadConnectState {
     TestingTcp, TestingMms, Canceling, ConnectedAndClosed, InvalidRoute,
-    TcpRefused, TcpTimeout, TcpFailed, MmsTimeout, MmsFailed, Canceled
+    TcpRefused, TcpTimeout, TcpFailed, MmsTimeout, MmsFailed, Canceled, ReadingModel
 };
 
 struct ModelReadConnectionEvidence {
     ModelReadEndpoint endpoint;
+    QUuid id;
+    bool readModel = false;
     ModelReadConnectState state = ModelReadConnectState::TestingTcp;
     QDateTime startedUtc, finishedUtc;
     qint64 tcpMs = -1;
     qint64 mmsMs = -1;
     int errorCode = 0;
+    std::shared_ptr<const ModelReadOnlineResult> model;
 };
 
 class ModelReadConnectionService final : public QObject {
@@ -48,18 +54,24 @@ public:
     static QVector<ModelReadInterface> Interfaces();
     static bool Valid(const ModelReadEndpoint& endpoint);
     const ModelReadConnectionEvidence& Current() const { return m_current; }
+    const ModelReadConnectionEvidence& LastRead() const { return m_lastRead; }
     bool HasResult() const { return m_current.startedUtc.isValid(); }
     bool Active() const { return bool(m_cancel); }
     bool Start(const ModelReadEndpoint& endpoint);
+    bool ReadModel(const ModelReadEndpoint& endpoint, const OnlineReadLimits& limits = {});
     void Cancel();
+    static QByteArray ReadingReport(const ModelReadConnectionEvidence& evidence);
+    static QString ExportReadingReport(const ModelReadConnectionEvidence& evidence, const QString& path);
 
 signals:
     void Changed();
 
 private:
+    bool Start(const ModelReadEndpoint& endpoint, bool readModel, const OnlineReadLimits& limits);
     QFutureWatcher<ModelReadConnectionEvidence> m_watcher;
     std::shared_ptr<std::atomic_bool> m_cancel;
     ModelReadConnectionEvidence m_current;
+    ModelReadConnectionEvidence m_lastRead;
 };
 
 } // namespace iec61850sim

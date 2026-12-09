@@ -31,6 +31,7 @@ target_link_libraries(MonitoringCore PUBLIC ConnectionProfilesCore Qt${QT_VERSIO
 add_library(ModelReadCore STATIC src/core/ConnectionProfile.hpp
     src/core/ModelReadService.cpp src/core/ModelReadService.hpp
     src/core/modelread/ModelReadConnectionService.cpp src/core/modelread/ModelReadConnectionService.hpp
+    src/core/modelread/ModelReadOnlineResult.cpp src/core/modelread/ModelReadOnlineResult.hpp
     res/ModelRead.qrc)
 set_target_properties(ModelReadCore PROPERTIES AUTORCC ON)
 target_include_directories(ModelReadCore PUBLIC src/core)
@@ -38,7 +39,7 @@ target_link_libraries(ModelReadCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION
 include(cmake/ModelReadMms.cmake)
 if(IEC61850_ENABLE_MODEL_READ_ONLINE)
     AddModelReadMms()
-    target_sources(ModelReadCore PRIVATE src/iec61850/mms/MmsAssociation.cpp)
+    target_sources(ModelReadCore PRIVATE src/iec61850/mms/MmsAssociation.cpp src/iec61850/mms/MmsModelReader.cpp)
     target_compile_definitions(ModelReadCore PRIVATE IEC61850_ENABLE_MODEL_READ_ONLINE=1)
     target_link_libraries(ModelReadCore PRIVATE ModelReadMmsDependency iphlpapi
         Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
@@ -167,6 +168,7 @@ add_executable(${AppTarget}
     src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/UtilityViews.cpp src/gui/CommandPalette.cpp
     src/gui/MainWindow.hpp
     src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
+    src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
     src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
@@ -404,6 +406,7 @@ if(BUILD_TESTING)
             res/Application.qrc
             tests/integration/MainWindowBaselineTest.cpp
             src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
+            src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
@@ -418,6 +421,10 @@ if(BUILD_TESTING)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
             Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+        if(IEC61850_ENABLE_MODEL_READ_ONLINE)
+            target_compile_definitions(MainWindowBaselineTest PRIVATE IEC61850_ENABLE_MODEL_READ_UI_TEST=1)
+            target_link_libraries(MainWindowBaselineTest PRIVATE ModelReadMmsDependency)
+        endif()
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"

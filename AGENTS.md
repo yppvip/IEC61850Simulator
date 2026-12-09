@@ -4,7 +4,7 @@
 
 - 当前实现见 [README](README.md)、[开发说明](docs/DEVELOPMENT.md)、[功能手册](docs/FunctionSummary.md)；已知缺口及验证结论见 [VALIDATION](docs/VALIDATION.md)。以当前能力为起点，历史 Task 编号仅作代码、脚本和证据定位。
 - 后续模型读取按 [Task1 设计](docs/Tasks/Task1.md) 推进。在线连接、目录与文件声明分别保留证据，在线结果使用独立 DTO，真实设备操作限只读。
-- 模型读取 P1 采用异步 MMS 短关联与独立取消。仅显式测试一个 IPv4 端点，校验所选源和专用路由，TCP 与 MMS 均绑定同一源地址。数据访问错误与服务返回码分开，SV 目录使用有界 MMS 分页证据。见 [Task1](docs/Tasks/Task1.md#9-p1-单机连接)。
+- 模型读取使用异步 MMS 短关联与独立取消。仅显式操作一个 IPv4 端点，校验所选源和专用路由，TCP 与 MMS 均绑定同一源地址。在线目录按服务页读取，类型与数据访问错误各自保留证据，数组类型与成员实例保留原始身份。分类、部分覆盖及 JSON 出口见 [Task1](docs/Tasks/Task1.md#10-p2-在线模型与报告)。
 - 项目有 `.codegraph/` 时，理解、定位或修改代码前优先使用 `codegraph_explore` 或 `codegraph explore`；无索引时不自行建索引。文档和配置可直接读取。
 - UI 修改前阅读 [D01–D20 决策](docs/UiDecisions.md)，保持已有布局、编辑与历史契约。
 - 开发时同步维护 README、AGENTS、DEVELOPMENT 及受影响的功能/规则/依赖说明；完成任务后将长期结论并入相应文档，避免追加重复阶段流水账。

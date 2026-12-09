@@ -1,6 +1,6 @@
 # 开发架构与当前实现
 
-更新：2026-12-09。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。模型读取、仿真和监控具有本地 DEMO 后台，实验构建支持单机 TCP/MMS 连接测试，观测台可组合 FILE/SIM/MON。
+更新：2026-12-09。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。模型读取、仿真和监控具有本地 DEMO 后台，实验构建支持单机 TCP/MMS 连接及只读模型审阅，观测台可组合 FILE/SIM/MON。
 
 ## 模块职责
 
@@ -61,6 +61,8 @@ ConnectionProfileStore 共享本次运行的连接配置；读取短会话和监
 [模型读取 Task1](Tasks/Task1.md) 定义后续实验网只读适配器、分级连接证据、在线与 SCL 字段对照以及验收顺序。按单台已知地址联通、分类读取、限定发现分批实施，保留 DEMO 的来源和独立会话。
 
 实验构建启用 `IEC61850_ENABLE_MODEL_READ_ONLINE` 后，ModelReadConnectionService 启动独立的后台短会话，MmsAssociation 分别发起源地址绑定的 TCP 检查和异步 MMS 关联。每次操作复核 Windows 所选接口的专用路由；两阶段都使用有界截止时间。Qt 收到结果前后台即回收句柄，取消后旧进度通过会话标记丢弃。页面切换保留任务中心的取消入口。在线结果与 DEMO、监控和 SclSnapshot 各自独立。 [Task1 P1](Tasks/Task1.md#9-p1-单机连接)
+
+P2 在同一短关联内由 MmsModelReader 逐页读取域、变量和数据集目录，查询模型类型与控制块字段。作用域包含会话、MMS 域、原始 item、FC、成员原始序号、数组索引和组件。分类目录、服务访问结果和协议值分别建模。ModelReadResultView 在后台筛选不可变结果，按页显示，隐藏页取消筛选；JSON 报告在后台序列化并排他发布。 [Task1 P2](Tasks/Task1.md#10-p2-在线模型与报告)
 
 SimulationService 使用 UUID 实例、不可变快照及字段 revision。TypedValueEditor 复用类型校验，150ms 仅验证，明确提交才改内存；强制锁阻止扫描/回放，软阈值/精度/强制替换确认后记录日志。停止保留值/品质并单列过期。SCL 壳复用对象目录，缺少叶类型或运行值时保持未知/未初始化。
 

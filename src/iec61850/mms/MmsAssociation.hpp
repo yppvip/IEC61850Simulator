@@ -7,7 +7,7 @@
 namespace iec61850sim {
 
 ModelReadConnectionEvidence RunMmsAssociation(
-    ModelReadConnectionEvidence evidence, const std::atomic_bool& canceled,
+    ModelReadConnectionEvidence evidence, const std::atomic_bool& canceled, const OnlineReadLimits& limits,
     const std::function<void(const ModelReadConnectionEvidence&)>& progress);
 
 } // namespace iec61850sim
