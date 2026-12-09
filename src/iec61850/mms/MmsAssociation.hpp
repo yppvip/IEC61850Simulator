@@ -1,0 +1,13 @@
+#pragma once
+
+#include "../../core/modelread/ModelReadConnectionService.hpp"
+
+#include <functional>
+
+namespace iec61850sim {
+
+ModelReadConnectionEvidence RunMmsAssociation(
+    ModelReadConnectionEvidence evidence, const std::atomic_bool& canceled,
+    const std::function<void(const ModelReadConnectionEvidence&)>& progress);
+
+} // namespace iec61850sim

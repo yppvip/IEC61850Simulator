@@ -29,10 +29,20 @@ target_include_directories(MonitoringCore PUBLIC src/core)
 target_link_libraries(MonitoringCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION_MAJOR}::Concurrent)
 
 add_library(ModelReadCore STATIC src/core/ConnectionProfile.hpp
-    src/core/ModelReadService.cpp src/core/ModelReadService.hpp res/ModelRead.qrc)
+    src/core/ModelReadService.cpp src/core/ModelReadService.hpp
+    src/core/modelread/ModelReadConnectionService.cpp src/core/modelread/ModelReadConnectionService.hpp
+    res/ModelRead.qrc)
 set_target_properties(ModelReadCore PROPERTIES AUTORCC ON)
 target_include_directories(ModelReadCore PUBLIC src/core)
 target_link_libraries(ModelReadCore PUBLIC ConnectionProfilesCore Qt${QT_VERSION_MAJOR}::Core)
+include(cmake/ModelReadMms.cmake)
+if(IEC61850_ENABLE_MODEL_READ_ONLINE)
+    AddModelReadMms()
+    target_sources(ModelReadCore PRIVATE src/iec61850/mms/MmsAssociation.cpp)
+    target_compile_definitions(ModelReadCore PRIVATE IEC61850_ENABLE_MODEL_READ_ONLINE=1)
+    target_link_libraries(ModelReadCore PRIVATE ModelReadMmsDependency iphlpapi
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+endif()
 
 add_library(SimulationCore STATIC src/core/TypedValue.cpp src/core/TypedValue.hpp src/core/SimulationService.cpp src/core/SimulationService.hpp)
 target_include_directories(SimulationCore PUBLIC src/core)
@@ -351,6 +361,14 @@ if(BUILD_TESTING)
     set_target_properties(ModelReadServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     add_test(NAME ModelReadServiceTest COMMAND ModelReadServiceTest -o -,txt)
     set_tests_properties(ModelReadServiceTest PROPERTIES TIMEOUT 30)
+    if(IEC61850_ENABLE_MODEL_READ_ONLINE)
+        add_executable(ModelReadConnectionTest tests/unit/ModelReadConnectionTest.cpp)
+        target_link_libraries(ModelReadConnectionTest PRIVATE ModelReadCore ModelReadMmsDependency
+            Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
+        set_target_properties(ModelReadConnectionTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+        add_test(NAME ModelReadConnectionTest COMMAND ModelReadConnectionTest -o -,txt)
+        set_tests_properties(ModelReadConnectionTest PROPERTIES TIMEOUT 30)
+    endif()
     target_link_libraries(SclFixtureBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(SclFixtureBaselineTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
     add_test(NAME SclFixtureBaselineTest COMMAND SclFixtureBaselineTest)
@@ -398,7 +416,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclReferenceTraceView.cpp src/gui/SclReferenceTraceView.hpp)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
-        target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+        target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
             Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE

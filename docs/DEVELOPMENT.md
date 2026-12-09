@@ -1,6 +1,6 @@
 # 开发架构与当前实现
 
-更新：2026-12-09。SCL 离线解析与查阅主线已交付，当前为 Qt Widgets + ADS 桌面应用。模型读取、仿真和监控具有本地 DEMO 后台，观测台可组合 FILE/SIM/MON；真实协议服务、多进程协议后台、QML 和 Python 扩展属于后续方向。
+更新：2026-12-09。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。模型读取、仿真和监控具有本地 DEMO 后台，实验构建支持单机 TCP/MMS 连接测试，观测台可组合 FILE/SIM/MON。
 
 ## 模块职责
 
@@ -60,7 +60,7 @@ ConnectionProfileStore 共享本次运行的连接配置；读取短会话和监
 
 [模型读取 Task1](Tasks/Task1.md) 定义后续实验网只读适配器、分级连接证据、在线与 SCL 字段对照以及验收顺序。按单台已知地址联通、分类读取、限定发现分批实施，保留 DEMO 的来源和独立会话。
 
-P0 选用有源码备份的 libIEC61850 固定开发提交供内部实验。UCRT64 回环验证采用异步关联，后续适配器分别管理连接、握手读超时和总截止时间。检查数据访问错误时同时读取 MMS 值类型；SV 目录通过分页证据核实。 [P0 接口约束](Tasks/Task1.md#8-p0-选型结论与-p1-接口约束)
+实验构建启用 `IEC61850_ENABLE_MODEL_READ_ONLINE` 后，ModelReadConnectionService 启动独立的后台短会话，MmsAssociation 分别发起源地址绑定的 TCP 检查和异步 MMS 关联。每次操作复核 Windows 所选接口的专用路由；两阶段都使用有界截止时间。Qt 收到结果前后台即回收句柄，取消后旧进度通过会话标记丢弃。页面切换保留任务中心的取消入口。在线结果与 DEMO、监控和 SclSnapshot 各自独立。 [Task1 P1](Tasks/Task1.md#9-p1-单机连接)
 
 SimulationService 使用 UUID 实例、不可变快照及字段 revision。TypedValueEditor 复用类型校验，150ms 仅验证，明确提交才改内存；强制锁阻止扫描/回放，软阈值/精度/强制替换确认后记录日志。停止保留值/品质并单列过期。SCL 壳复用对象目录，缺少叶类型或运行值时保持未知/未初始化。
 

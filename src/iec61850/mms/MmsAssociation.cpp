@@ -1,0 +1,207 @@
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <iphlpapi.h>
+
+#include "MmsAssociation.hpp"
+#include "iec61850_client.h"
+
+#include <QElapsedTimer>
+#include <QHostAddress>
+#include <QNetworkInterface>
+#include <QThread>
+#include <type_traits>
+
+namespace iec61850sim {
+namespace {
+
+struct RouteCheck {
+    bool valid = false;
+    int error = 0;
+};
+
+struct TcpProbeSocket {
+    SOCKET handle = INVALID_SOCKET;
+    bool initialized = false;
+    ~TcpProbeSocket()
+    {
+        if (handle != INVALID_SOCKET)
+            closesocket(handle);
+        if (initialized)
+            WSACleanup();
+    }
+};
+
+sockaddr_in Ipv4Endpoint(const QString& address, int port)
+{
+    sockaddr_in endpoint{};
+    endpoint.sin_family = AF_INET;
+    endpoint.sin_port = htons(u_short(port));
+    endpoint.sin_addr.s_addr = htonl(QHostAddress(address).toIPv4Address());
+    return endpoint;
+}
+
+RouteCheck CheckRoute(const ModelReadEndpoint& endpoint)
+{
+    const QHostAddress source(endpoint.source), target(endpoint.target);
+    const auto networkInterface = QNetworkInterface::interfaceFromIndex(endpoint.interfaceIndex);
+    if (!networkInterface.flags().testFlag(QNetworkInterface::IsUp))
+        return {};
+    bool foundSource = false;
+    for (const auto& entry : networkInterface.addressEntries()) {
+        if (entry.ip() == source && target != entry.broadcast())
+            foundSource = true;
+    }
+    if (!foundSource)
+        return {};
+
+    SOCKADDR_INET destination{}, preferred{}, bestSource{};
+    preferred.Ipv4 = Ipv4Endpoint(endpoint.source, 0);
+    destination.Ipv4 = Ipv4Endpoint(endpoint.target, 0);
+    MIB_IPFORWARD_ROW2 route{};
+    const auto error = GetBestRoute2(nullptr, NET_IFINDEX(endpoint.interfaceIndex),
+        &preferred, &destination, 0, &route, &bestSource);
+    return {
+        error == NO_ERROR && route.InterfaceIndex == NET_IFINDEX(endpoint.interfaceIndex)
+            && bestSource.Ipv4.sin_addr.s_addr == preferred.Ipv4.sin_addr.s_addr
+            && route.DestinationPrefix.PrefixLength > 0,
+        int(error)
+    };
+}
+
+ModelReadConnectState TestTcp(const ModelReadEndpoint& endpoint, const std::atomic_bool& canceled,
+    qint64& elapsed, int& error)
+{
+    using State = ModelReadConnectState;
+    TcpProbeSocket probe;
+    WSADATA wsa{};
+    error = WSAStartup(MAKEWORD(2, 2), &wsa);
+    if (error != 0)
+        return State::TcpFailed;
+    probe.initialized = true;
+    auto& socket = probe.handle;
+    socket = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    const auto source = Ipv4Endpoint(endpoint.source, 0);
+    u_long nonblocking = 1;
+    if (socket == INVALID_SOCKET
+        || bind(socket, reinterpret_cast<const sockaddr*>(&source), sizeof(source)) == SOCKET_ERROR
+        || ioctlsocket(socket, FIONBIO, &nonblocking) == SOCKET_ERROR) {
+        error = WSAGetLastError();
+        return State::TcpFailed;
+    }
+
+    QElapsedTimer clock;
+    clock.start();
+    if (canceled.load())
+        return State::Canceled;
+    const auto target = Ipv4Endpoint(endpoint.target, endpoint.port);
+    if (::connect(socket, reinterpret_cast<const sockaddr*>(&target), sizeof(target)) == 0) {
+        elapsed = clock.elapsed();
+        return State::TestingMms;
+    }
+    error = WSAGetLastError();
+    if (error == WSAEWOULDBLOCK) {
+        error = 0;
+        for (qint64 remaining = endpoint.timeoutMs; remaining > 0 && !canceled.load();
+             remaining = endpoint.timeoutMs - clock.elapsed()) {
+            fd_set writable, failed;
+            FD_ZERO(&writable);
+            FD_ZERO(&failed);
+            FD_SET(socket, &writable);
+            FD_SET(socket, &failed);
+            timeval wait{0, long(qMin<qint64>(10, remaining) * 1000)};
+            const auto ready = select(0, nullptr, &writable, &failed, &wait);
+            if (ready == SOCKET_ERROR) {
+                error = WSAGetLastError();
+                break;
+            }
+            if (ready > 0) {
+                int size = sizeof(error);
+                if (getsockopt(socket, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &size) == SOCKET_ERROR)
+                    error = WSAGetLastError();
+                if (error == 0) {
+                    elapsed = clock.elapsed();
+                    return State::TestingMms;
+                }
+                break;
+            }
+        }
+    }
+    if (canceled.load())
+        return State::Canceled;
+    if (error == 0 || error == WSAETIMEDOUT)
+        return State::TcpTimeout;
+    return error == WSAECONNREFUSED ? State::TcpRefused : State::TcpFailed;
+}
+
+ModelReadConnectState TestMms(const ModelReadEndpoint& endpoint, const std::atomic_bool& canceled, int& detail)
+{
+    using State = ModelReadConnectState;
+    std::unique_ptr<std::remove_pointer_t<IedConnection>, decltype(&IedConnection_destroy)>
+        client(IedConnection_createEx(nullptr, false), IedConnection_destroy);
+    if (!client)
+        return State::MmsFailed;
+
+    IedConnection_setLocalAddress(client.get(), endpoint.source.toLatin1().constData(), 0);
+    IedConnection_setConnectTimeout(client.get(), endpoint.timeoutMs);
+    IedConnection_setRequestTimeout(client.get(), endpoint.timeoutMs);
+    IedClientError error = IED_ERROR_OK;
+    QElapsedTimer clock;
+    clock.start();
+    IedConnection_connectAsync(client.get(), &error, endpoint.target.toLatin1().constData(), endpoint.port);
+    if (error != IED_ERROR_OK) {
+        detail = error;
+        return State::MmsFailed;
+    }
+    while (!canceled.load() && clock.elapsed() < endpoint.timeoutMs) {
+        IedConnection_tick(client.get());
+        const auto state = IedConnection_getState(client.get());
+        if (state == IED_STATE_CONNECTED)
+            return State::ConnectedAndClosed; // Client is destroyed before the result reaches the UI.
+        if (state == IED_STATE_CLOSED) {
+            detail = state;
+            return State::MmsFailed;
+        }
+        QThread::msleep(2);
+    }
+    return canceled.load() ? State::Canceled : State::MmsTimeout;
+}
+
+} // namespace
+
+ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence evidence,
+    const std::atomic_bool& canceled, const std::function<void(const ModelReadConnectionEvidence&)>& progress)
+{
+    using State = ModelReadConnectState;
+    const auto& endpoint = evidence.endpoint;
+    const auto finish = [&](State state) {
+        evidence.state = state;
+        evidence.finishedUtc = QDateTime::currentDateTimeUtc();
+        return evidence;
+    };
+    if (canceled.load())
+        return finish(State::Canceled);
+    auto route = CheckRoute(endpoint);
+    if (!route.valid) {
+        evidence.errorCode = route.error;
+        return finish(State::InvalidRoute);
+    }
+
+    evidence.state = TestTcp(endpoint, canceled, evidence.tcpMs, evidence.errorCode);
+    if (evidence.state != State::TestingMms)
+        return finish(evidence.state);
+    if (canceled.load())
+        return finish(State::Canceled);
+    progress(evidence);
+    route = CheckRoute(endpoint);
+    if (!route.valid) {
+        evidence.errorCode = route.error;
+        return finish(State::InvalidRoute);
+    }
+    QElapsedTimer clock;
+    clock.start();
+    const auto state = TestMms(endpoint, canceled, evidence.errorCode);
+    evidence.mmsMs = clock.elapsed();
+    return finish(state);
+}
+
+} // namespace iec61850sim

@@ -1,6 +1,6 @@
 # IEC61850Simulator
 
-IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前核心能力是 SCL 文件离线解析、分析与查阅；客户端、服务器及观测交互已具备本地演示流程，真实协议后台为后续开发方向。
+IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前支持 SCL 离线解析、分析与查阅，提供模型读取、仿真、监控及观测演示流程。内部实验构建可验证已知设备的 MMS 连接。
 
 ## 当前能力
 
@@ -13,7 +13,7 @@ IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking Sys
 
 SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证仍待补齐。DEMO 不建立设备连接，不提供真实 MMS 服务、报告订阅或 GOOSE/SV 收发。能力详情见 [功能手册](docs/FunctionSummary.md)。
 
-在线模型读取 P0 已完成内部实验选型与本机回环验证。正式应用的在线连接入口从 P1 实施。 [Task1](docs/Tasks/Task1.md#8-p0-选型结论与-p1-接口约束)
+内部实验构建已支持模型读取中的「实验网只读」单机连接测试。选择实验网卡及源 IPv4，输入目标 IPv4 和端口后显式测试。界面分别显示 TCP 和明文 MMS 关联结果。 [Task1](docs/Tasks/Task1.md#9-p1-单机连接)
 
 ## 文档入口
 
@@ -44,6 +44,13 @@ cd /d/Code/IEC61850Simulator
 ```bash
 cmake --build build/windows-ucrt64-debug --target DeployRuntime
 ctest --test-dir build/windows-ucrt64-debug --output-on-failure -j 1
+```
+
+已建立 UCRT64 构建目录后，可启用内部联调版。选项默认关闭，候选库从已校验的本地源码归档构建。
+
+```bash
+cmake -S . -B build/windows-ucrt64-debug -DIEC61850_ENABLE_MODEL_READ_ONLINE=ON
+cmake --build build/windows-ucrt64-debug --target DeployRuntime --parallel 2
 ```
 
 启动验证须使用只含程序目录和 Windows 系统目录的清洁 PATH，具体流程见 [交接说明](docs/Task12Handoff.md)。运行 `build/windows-ucrt64-debug/bin/IEC61850Simulator.exe`，分发时保留整个目录。最近一次独立包为 `build/task12-t1210/delivery-final/IEC61850Simulator/`；本地构建产物不入库。

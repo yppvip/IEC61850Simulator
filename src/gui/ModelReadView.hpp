@@ -1,6 +1,7 @@
 #pragma once
 #include "ModelReadService.hpp"
 #include "ConnectionProfileStore.hpp"
+#include "modelread/ModelReadConnectionService.hpp"
 #include <QWidget>
 class QListWidget;
 class QComboBox;
@@ -25,6 +26,7 @@ public:
     QWidget* Inspector() const { return m_inspectorPane; }
     ModelReadService* Service() const { return m_service; }
     QString Context() const;
+    bool ShowingConnection() const;
 signals:
     void OpenScl();
     void ContextChanged();
@@ -37,9 +39,14 @@ private:
     void Start();
     void RefreshPreview();
     void Inspect(const QString& identity,const QString& properties,const QString& evidence);
+    void AddConnectionPage();
+    void RefreshInterfaces();
+    void RefreshConnection();
+    ModelReadEndpoint ConnectionDraft() const;
     ModelReadResult Viewed() const;
     ModelReadExportOptions Options() const;
     ModelReadService* m_service;
+    ModelReadConnectionService* m_connection;
     ConnectionProfileStore* m_profileStore;
     QListWidget* m_navigation;
     QWidget* m_inspectorPane;
@@ -61,5 +68,12 @@ private:
     QUuid m_viewedHistory;
     ModelReadResult m_rendered;
     QString m_inspection;
+    QWidget* m_connectionPage = nullptr;
+    QLabel *m_demoBanner = nullptr, *m_connectionStatus = nullptr;
+    QComboBox* m_interfaces = nullptr;
+    QLineEdit* m_target = nullptr;
+    QSpinBox *m_targetPort = nullptr, *m_connectionTimeout = nullptr;
+    QPushButton *m_testConnection = nullptr, *m_cancelConnection = nullptr;
+    QVector<ModelReadInterface> m_interfaceRows;
 };
 }

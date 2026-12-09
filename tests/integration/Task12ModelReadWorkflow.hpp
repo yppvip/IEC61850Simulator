@@ -1,4 +1,5 @@
 // Dedicated production-module integration; no real engineering or protocol data.
+#include <QTcpServer>
 void MainWindowBaselineTest::ModelReadWorkflow_data() {
     QTest::addColumn<QSize>("size");QTest::newRow("normal")<<QSize(1280,800);QTest::newRow("short")<<QSize(1000,640);
 }
@@ -79,5 +80,47 @@ void MainWindowBaselineTest::ModelReadWorkflow() {
         if(scenario==4) {view->findChild<QPushButton*>("ModelReadPage3")->click();QCOMPARE(view->findChild<QTableWidget*>("ModelReadDifferences")->rowCount(),4);}
         capture(scenario==1?"rejected":scenario==2?"timeout":"difference");
         QCOMPARE(scl->snapshot(),sclSnapshot);QCOMPARE(monitor->Endpoints()->count(),monitorCount);
+    }
+    if (auto* online = view->findChild<QPushButton*>("ModelReadOnlinePage")) {
+        QTcpServer peer;
+        QVERIFY(peer.listen(QHostAddress::LocalHost));
+        auto* onlineService = view->findChild<ModelReadConnectionService*>();
+        QVERIFY(onlineService);
+        online->click();
+        const auto* header = window.findChild<QLabel*>("CurrentDocumentTitle");
+        QVERIFY(header);
+        QVERIFY(header->text().startsWith(QStringLiteral("实验网只读")));
+        auto* adapter = view->findChild<QComboBox*>("ModelReadOnlineInterface");
+        auto* target = view->findChild<QLineEdit*>("ModelReadOnlineTarget");
+        auto* test = view->findChild<QPushButton*>("ModelReadOnlineStart");
+        auto* status = view->findChild<QLabel*>("ModelReadOnlineStatus");
+        QVERIFY(adapter && target && test && status);
+        QVERIFY(!test->isEnabled());
+        adapter->setCurrentIndex(adapter->findText("127.0.0.1", Qt::MatchEndsWith));
+        QVERIFY(adapter->currentIndex() > 0);
+        target->setText("127.0.0.1");
+        view->findChild<QSpinBox*>("ModelReadOnlinePort")->setValue(peer.serverPort());
+        view->findChild<QSpinBox*>("ModelReadOnlineTimeout")->setValue(400);
+        QVERIFY(test->isEnabled());
+        QVERIFY(!peer.hasPendingConnections());
+        const auto demo = service->Current();
+        test->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!onlineService->Active(), 2000);
+        QVERIFY(onlineService->Current().state == ModelReadConnectState::MmsTimeout);
+        QVERIFY(status->text().contains(QStringLiteral("TCP 可达")));
+        QVERIFY(status->text().contains(QStringLiteral("MMS 握手超时")));
+        capture("online-timeout");
+        if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
+            theme->ApplyLanguage("en");
+            QTRY_VERIFY(status->text().contains("MMS handshake timed out."));
+            QVERIFY(header->text().startsWith("Lab read-only"));
+            QCOMPARE(target->text(), QString("127.0.0.1"));
+            theme->ApplyLanguage("zh");
+        }
+        target->setText("127.0.0.2");
+        QCOMPARE(status->text(), QStringLiteral("未测试"));
+        QCOMPARE(service->Current(), demo);
+        QCOMPARE(scl->snapshot(), sclSnapshot);
+        QCOMPARE(monitor->Endpoints()->count(), monitorCount);
     }
 }

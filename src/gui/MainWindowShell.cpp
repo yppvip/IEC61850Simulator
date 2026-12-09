@@ -212,7 +212,12 @@ void MainWindow::RetranslateShell()
         : UiShellText(m_module==ModuleId::Settings ? "本地界面设置" : "功能待接入 · 无在线数据"));
     if(m_module==ModuleId::Scl && snapshot) m_documentTitle->setText(m_documentTitle->text()+" · FILE"
         +(m_sclService->sourceChanged() ? " · "+UiShellText("源文件已变化") : QString()));
-    if(m_module==ModuleId::ModelRead)m_documentTitle->setText("DEMO · "+UiShellText("模型读取"));
+    if (m_module == ModuleId::ModelRead) {
+        const auto* module = m_modules[int(m_module)];
+        const auto* reader = module ? module->findChild<ModelReadView*>() : nullptr;
+        const auto mode = reader && reader->ShowingConnection() ? UiShellText("实验网只读") : QStringLiteral("DEMO");
+        m_documentTitle->setText(mode + " · " + UiShellText("模型读取"));
+    }
     if(m_module==ModuleId::Monitoring)m_documentTitle->setText("DEMO · MON · "+UiShellText("数据监控"));
     if(m_module==ModuleId::Observation)m_documentTitle->setText("FILE / DEMO · "+UiShellText("观测台"));
     if(m_module==ModuleId::Simulation)m_documentTitle->setText("DEMO · SIM · "+UiShellText("IED 仿真"));

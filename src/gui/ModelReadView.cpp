@@ -3,6 +3,7 @@
 #include "ModelReadView.hpp"
 #include "SclInspector.hpp"
 #include "SclTableInteraction.hpp"
+#include "UiTaskJournal.hpp"
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -77,11 +78,30 @@ QString Reason(const QString& reason) {
     if(reason=="demo-frozen-sample-not-device-readback")return T("冻结自建 ICD 样例；不是输入地址读回的工程。");
     return reason;
 }
+
+QString ConnectionStatus(ModelReadConnectState state)
+{
+    switch (state) {
+    case ModelReadConnectState::TestingTcp: return T("正在测试 TCP");
+    case ModelReadConnectState::TestingMms: return T("正在建立 MMS 关联");
+    case ModelReadConnectState::Canceling: return T("正在取消连接测试");
+    case ModelReadConnectState::ConnectedAndClosed: return T("MMS 关联成功，会话已关闭。");
+    case ModelReadConnectState::InvalidRoute: return T("所选源地址没有到目标的有效专用路由。");
+    case ModelReadConnectState::TcpRefused: return T("TCP 连接被拒绝。");
+    case ModelReadConnectState::TcpTimeout: return T("TCP 连接超时。");
+    case ModelReadConnectState::TcpFailed: return T("TCP 连接失败。");
+    case ModelReadConnectState::MmsTimeout: return T("MMS 握手超时。");
+    case ModelReadConnectState::MmsFailed: return T("MMS 关联未建立，可能被拒绝或对端提前关闭。");
+    case ModelReadConnectState::Canceled: return T("连接测试已取消。");
+    }
+    return {};
 }
-ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):QWidget(parent),m_service(new ModelReadService(this)),m_profileStore(profiles?profiles:new ConnectionProfileStore(this)) {
+}
+ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):QWidget(parent),m_service(new ModelReadService(this)),m_connection(new ModelReadConnectionService(this)),m_profileStore(profiles?profiles:new ConnectionProfileStore(this)) {
     setObjectName("ModelReadView");setMinimumSize(0,0);
     auto* outer=new QVBoxLayout(this);outer->setContentsMargins(8,6,8,6);
-    outer->addWidget(Label("DEMO · 本地模型读取演示，不连接输入地址。"));
+    m_demoBanner=Label("DEMO · 本地模型读取演示，不连接输入地址。");
+    outer->addWidget(m_demoBanner);
     auto* pageButtons=new QHBoxLayout;outer->addLayout(pageButtons);
     m_pages=new QStackedWidget(this);m_pages->setObjectName("ModelReadPages");
     const char* pageTitles[]={"1 · 连接档案","2 · 演示读取","3 · 差异与导出"};
@@ -174,9 +194,21 @@ ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):Q
     };
     connect(m_export,&QPushButton::clicked,this,[exportFile]{exportFile(true);});connect(m_report,&QPushButton::clicked,this,[exportFile]{exportFile(false);});
     m_pages->addWidget(Scroll(resultPage));
+    if (m_connection->Available()) {
+        AddConnectionPage();
+        auto* online = Button("ModelReadOnlinePage", "实验网只读");
+        pageButtons->addWidget(online);
+        connect(online, &QPushButton::clicked, this, [this] {
+            m_pages->setCurrentWidget(m_connectionPage);
+        });
+    }
 
     m_navigation=new QListWidget;m_navigation->setObjectName("ModelReadResults");m_navigation->setMinimumSize(0,0);
     connect(m_navigation,&QListWidget::currentRowChanged,this,[this](int row){
+        if (row >= 0 && m_navigation->item(row)->data(Qt::UserRole + 1).toBool()) {
+            m_pages->setCurrentWidget(m_connectionPage);
+            return;
+        }
         if(row<0)return;m_viewedHistory=m_navigation->item(row)->data(Qt::UserRole).toUuid();m_rendered.reset();m_inspection.clear();
         m_pages->setCurrentIndex(m_viewedHistory.isNull() ? 0 : 2);Refresh();
     });
@@ -197,7 +229,174 @@ ModelReadView::ModelReadView(QWidget* parent,ConnectionProfileStore* profiles):Q
     connect(m_catalogue,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem* item){if(item){m_inspection="node:"+item->text(0);Inspect(item->text(0),item->text(1)+'\n'+item->text(2),T("来自冻结合成目录，未连接输入设备。"));}});
     connect(m_differences,&QTableWidget::currentCellChanged,this,[this](int row,int,int,int){const auto s=Viewed();if(!s || row<0 || row>=s->differences.size())return;const auto& diff=s->differences[row];m_inspection="diff:"+diff.key;Inspect(diff.key,diff.kind+'\n'+diff.before+" → "+diff.after,T("合成差异；没有执行本地文件匹配。"));});
     connect(m_service,&ModelReadService::Changed,this,[this]{emit ContextChanged();if(isVisible())Refresh();});
+    connect(m_pages, &QStackedWidget::currentChanged, this, [this] {
+        const bool online = ShowingConnection();
+        m_demoBanner->setVisible(!online);
+        m_status->setVisible(!online);
+        m_rendered.reset();
+        Refresh();
+        emit ContextChanged();
+    });
     Retranslate();Refresh();
+}
+
+void ModelReadView::AddConnectionPage()
+{
+    auto* body = new QWidget;
+    auto* layout = new QVBoxLayout(body);
+    layout->addWidget(Label("实验网只读 · 已知地址"));
+    layout->addWidget(Label("确认所选网卡和地址属于获准的实验网。连接测试使用明文 MMS，完成后关闭会话。"));
+    auto* form = new QFormLayout;
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    layout->addLayout(form);
+    m_interfaces = new QComboBox;
+    m_interfaces->setObjectName("ModelReadOnlineInterface");
+    m_target = new QLineEdit;
+    m_target->setObjectName("ModelReadOnlineTarget");
+    m_target->setMaxLength(253);
+    m_targetPort = new QSpinBox;
+    m_targetPort->setObjectName("ModelReadOnlinePort");
+    m_targetPort->setRange(1, 65535);
+    m_targetPort->setValue(102);
+    m_connectionTimeout = new QSpinBox;
+    m_connectionTimeout->setObjectName("ModelReadOnlineTimeout");
+    m_connectionTimeout->setRange(100, 60000);
+    m_connectionTimeout->setValue(UiOption("network.timeoutMs").toInt());
+    m_connectionTimeout->setSuffix(" ms");
+    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout})
+        widget->setMinimumHeight(28);
+    const auto row = [form](const char* title, QWidget* input) {
+        auto* label = FormLabel(title);
+        label->setBuddy(input);
+        form->addRow(label, input);
+    };
+    row("实验网卡及源 IPv4", m_interfaces);
+    row("目标 IPv4", m_target);
+    row("端口", m_targetPort);
+    row("每阶段超时", m_connectionTimeout);
+
+    auto* tools = new QHBoxLayout;
+    auto* reload = Button("ModelReadOnlineRefreshInterfaces", "刷新网卡");
+    auto* useProfile = Button("ModelReadOnlineUseProfile", "带入当前档案");
+    tools->addWidget(reload);
+    tools->addWidget(useProfile);
+    tools->addStretch();
+    layout->addLayout(tools);
+    auto* actions = new QHBoxLayout;
+    m_testConnection = Button("ModelReadOnlineStart", "测试 MMS 连接");
+    m_cancelConnection = Button("ModelReadOnlineCancel", "取消");
+    actions->addWidget(m_testConnection);
+    actions->addWidget(m_cancelConnection);
+    actions->addStretch();
+    layout->addLayout(actions);
+    m_connectionStatus = Label("未测试");
+    m_connectionStatus->setObjectName("ModelReadOnlineStatus");
+    layout->addWidget(m_connectionStatus);
+    layout->addWidget(Label("连接测试只验证服务关联。模型目录、GOOSE 和 SV 尚未读取。"));
+    layout->addStretch();
+
+    m_connectionPage = Scroll(body);
+    m_pages->addWidget(m_connectionPage);
+    RefreshInterfaces();
+    connect(reload, &QPushButton::clicked, this, &ModelReadView::RefreshInterfaces);
+    connect(useProfile, &QPushButton::clicked, this, [this] {
+        if (!m_connection->Active()) {
+            m_target->setText(m_host->text().trimmed());
+            m_targetPort->setValue(m_port->value());
+            m_connectionTimeout->setValue(m_timeout->value());
+        }
+    });
+    connect(m_interfaces, &QComboBox::currentIndexChanged, this, &ModelReadView::RefreshConnection);
+    connect(m_target, &QLineEdit::textChanged, this, &ModelReadView::RefreshConnection);
+    connect(m_targetPort, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
+    connect(m_connectionTimeout, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
+    connect(m_testConnection, &QPushButton::clicked, this, [this] { m_connection->Start(ConnectionDraft()); });
+    connect(m_cancelConnection, &QPushButton::clicked, m_connection, &ModelReadConnectionService::Cancel);
+    connect(m_connection, &ModelReadConnectionService::Changed, this, [this] {
+        const auto state = m_connection->Current().state;
+        const auto taskState = m_connection->Active()
+            ? (state == ModelReadConnectState::Canceling ? "Cancelling" : "Connecting")
+            : state == ModelReadConnectState::ConnectedAndClosed ? "Completed"
+            : state == ModelReadConnectState::Canceled ? "Cancelled" : "Failed";
+        ReportUiTask(m_connection, "MMS connection test", taskState,
+            m_connection->Active() ? std::function<void()>([service = m_connection]{ service->Cancel(); }) : std::function<void()>());
+        if (isVisible() && ShowingConnection())
+            RefreshConnection();
+        emit ContextChanged();
+    });
+}
+
+bool ModelReadView::ShowingConnection() const
+{
+    return m_connectionPage && m_pages->currentWidget() == m_connectionPage;
+}
+
+ModelReadEndpoint ModelReadView::ConnectionDraft() const
+{
+    ModelReadEndpoint endpoint;
+    const int row = m_interfaces->currentIndex() - 1;
+    if (row >= 0 && row < m_interfaceRows.size()) {
+        endpoint.interfaceIndex = m_interfaceRows[row].index;
+        endpoint.source = m_interfaceRows[row].ipv4;
+    }
+    endpoint.target = m_target->text().trimmed();
+    endpoint.port = m_targetPort->value();
+    endpoint.timeoutMs = m_connectionTimeout->value();
+    return endpoint;
+}
+
+void ModelReadView::RefreshInterfaces()
+{
+    if (m_connection->Active())
+        return;
+    const auto previous = ConnectionDraft();
+    {
+        const QSignalBlocker block(m_interfaces);
+        m_interfaces->clear();
+        m_interfaces->addItem(T("选择实验网卡"));
+        m_interfaceRows = m_connection->Interfaces();
+        for (const auto& row : m_interfaceRows) {
+            m_interfaces->addItem(row.name + " · " + row.ipv4);
+            if (previous.interfaceIndex == row.index && previous.source == row.ipv4)
+                m_interfaces->setCurrentIndex(m_interfaces->count() - 1);
+        }
+    }
+    RefreshConnection();
+}
+
+void ModelReadView::RefreshConnection()
+{
+    if (!ShowingConnection())
+        return;
+    const auto draft = ConnectionDraft();
+    const bool active = m_connection->Active();
+    m_testConnection->setEnabled(!active && m_connection->Valid(draft));
+    m_cancelConnection->setEnabled(active && m_connection->Current().state != ModelReadConnectState::Canceling);
+    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout})
+        widget->setEnabled(!active);
+    const auto& result = m_connection->Current();
+    QString summary = T("未测试");
+    if (m_connection->HasResult()) {
+        summary = result.tcpMs >= 0 ? T("TCP 可达（%1 ms）").arg(result.tcpMs) + '\n' : QString();
+        summary += ConnectionStatus(result.state);
+        if (result.mmsMs >= 0)
+            summary += '\n' + T("MMS 阶段用时 %1 ms").arg(result.mmsMs);
+        if (result.finishedUtc.isValid())
+            summary += '\n' + T("最近测试 %1").arg(DisplayDateTime(result.finishedUtc));
+        if (result.errorCode != 0)
+            summary += '\n' + T("诊断码 %1").arg(result.errorCode);
+    }
+    const bool same = m_connection->HasResult() && result.endpoint == draft;
+    m_connectionStatus->setText(same ? summary : T("未测试"));
+    m_scope->setText(T("实验网只读 · 已知地址"));
+    m_identity->setText(T("MMS 连接测试"));
+    m_properties->setPlainText(m_connection->HasResult() ? QStringLiteral("%1 → %2:%3\n%4")
+        .arg(result.endpoint.source).arg(result.endpoint.target).arg(result.endpoint.port)
+        .arg(DisplayDateTime(result.finishedUtc.isValid() ? result.finishedUtc : result.startedUtc)) : QString());
+    m_evidence->setPlainText(!same && m_connection->HasResult() ? T("上一次测试") + '\n' + summary : summary);
+    m_source->setPlainText(T("连接测试未读取装置模型或文件。"));
+    m_units->setPlainText(T("不适用"));
 }
 QWidget* ModelReadView::Navigation() const {return m_navigation;}
 ModelReadResult ModelReadView::Viewed() const {
@@ -205,6 +404,8 @@ ModelReadResult ModelReadView::Viewed() const {
     return m_service->Current();
 }
 QString ModelReadView::Context() const {
+    if (ShowingConnection())
+        return T("实验网只读 · 已知地址");
     const auto s=m_service->Current();return "DEMO · "+ModelReadService::StateKey(s->state)
         +(s->id.isNull()? QString() : " · "+s->profile.name+" · "+s->id.toString(QUuid::WithoutBraces));
 }
@@ -259,16 +460,25 @@ void ModelReadView::Refresh() {
     m_differences->setVisible(!session->differences.isEmpty());m_diffEmpty->setVisible(session->differences.isEmpty());
     for(int i=0;i<session->differences.size();++i){const auto& d=session->differences[i];Cell(m_differences,i,0,d.key);Cell(m_differences,i,1,d.kind);Cell(m_differences,i,2,d.before);Cell(m_differences,i,3,d.after);}
     m_navigation->clear();auto* profileItem=new QListWidgetItem(T("档案与新建读取"),m_navigation);profileItem->setData(Qt::UserRole,QUuid{});
+    QListWidgetItem* online = nullptr;
+    if (m_connectionPage) {
+        online = new QListWidgetItem(T("实验网只读 · 已知地址"), m_navigation);
+        online->setData(Qt::UserRole + 1, true);
+    }
     for(const auto& history:m_service->History()) {
         auto* item=new QListWidgetItem("DEMO · "+history->profile.name+'\n'+ModelReadService::StateKey(history->state),m_navigation);
         item->setData(Qt::UserRole,history->id);item->setToolTip(history->id.toString());
         if(history->id==m_viewedHistory)m_navigation->setCurrentItem(item);
     }
+    if (online && ShowingConnection())
+        m_navigation->setCurrentItem(online);
     bool inspected=false;
     for(const auto& step:session->steps)if(m_inspection=="step:"+step.key){Inspect(step.key,step.state+" / "+QString::number(step.elapsedMs)+" ms",Reason(step.reason));inspected=true;}
     for(const auto& node:session->nodes)if(m_inspection=="node:"+node.key){Inspect(node.key,node.kind+'\n'+node.value,T("来自冻结合成目录，未连接输入设备。"));inspected=true;}
     for(const auto& diff:session->differences)if(m_inspection=="diff:"+diff.key){Inspect(diff.key,diff.kind+'\n'+diff.before+" → "+diff.after,T("合成差异；没有执行本地文件匹配。"));inspected=true;}
     if(!inspected)Inspect(T("DEMO · 会话"),session->profile.name+'\n'+ModelReadService::StateKey(session->state),Reason(session->reason));RefreshPreview();
+    m_scope->setText(T("仅本地演示会话；不适用于真实设备。"));
+    RefreshConnection();
 }
 void ModelReadView::Inspect(const QString& identity,const QString& properties,const QString& evidence) {
     const auto s=Viewed();m_identity->setText("DEMO · "+identity);m_properties->setPlainText(properties);
@@ -288,6 +498,8 @@ void ModelReadView::Retranslate() {
     m_steps->setHorizontalHeaderLabels({T("步骤"),T("状态"),T("阶段耗时"),T("来源与原因")});
     m_catalogue->setHeaderLabels({T("合成引用"),T("类型"),T("值与来源")});
     m_differences->setHorizontalHeaderLabels({T("合成引用"),T("差异类型"),T("比较前（合成）"),T("比较后（合成）")});
+    if (m_connectionPage)
+        m_interfaces->setItemText(0, T("选择实验网卡"));
     m_rendered.reset();Refresh();
 }
 void ModelReadView::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::LanguageChange)Retranslate();}
