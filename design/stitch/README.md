@@ -4,6 +4,8 @@
 - 设计系统：`assets/76368c4c13d645288cd50158ee5d4c63` — Grid Cyan Industrial（DARK / FIDELITY）
 - 设备类型：DESKTOP
 
+模型读取在线版的两张校订状态稿已归档到 [模型读取](model-read/)，画面及落地约束见 [Task1 设计](../../docs/Tasks/Task1.md)。
+
 ## 项目内的屏（5 张 + 1 文档屏）
 
 | # | 屏名 | 用途 |

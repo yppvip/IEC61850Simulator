@@ -22,6 +22,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [功能手册](docs/FunctionSummary.md) | 页面、业务语义、交互和数据关系 |
 | [使用与部署](docs/Task12Handoff.md) | 启动、快捷键、能力矩阵、预算、复跑与打包 |
 | [验证与后续事项](docs/VALIDATION.md) | 最近交付结果、历史未关闭项和后续方向 |
+| [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 

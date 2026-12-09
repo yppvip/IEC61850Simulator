@@ -3,6 +3,7 @@
 ## 阅读与文档维护
 
 - 当前实现见 [README](README.md)、[开发说明](docs/DEVELOPMENT.md)、[功能手册](docs/FunctionSummary.md)；已知缺口及验证结论见 [VALIDATION](docs/VALIDATION.md)。以当前能力为起点，历史 Task 编号仅作代码、脚本和证据定位。
+- 后续模型读取按 [Task1 设计](docs/Tasks/Task1.md) 推进。在线连接、目录与文件声明分别保留证据，在线结果使用独立 DTO，真实设备操作限只读。
 - 项目有 `.codegraph/` 时，理解、定位或修改代码前优先使用 `codegraph_explore` 或 `codegraph explore`；无索引时不自行建索引。文档和配置可直接读取。
 - UI 修改前阅读 [D01–D20 决策](docs/UiDecisions.md)，保持已有布局、编辑与历史契约。
 - 开发时同步维护 README、AGENTS、DEVELOPMENT 及受影响的功能/规则/依赖说明；完成任务后将长期结论并入相应文档，避免追加重复阶段流水账。
