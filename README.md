@@ -15,6 +15,8 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 
 内部实验构建中，在「模型读取 → 实验网只读」选择实验网卡及源 IPv4，再输入目标 IPv4 和端口。可测试连接、读取装置模型，或到「装置发现」预览并探测最多 32 个获准地址。「在线读取结果」按 MMS 模型、数据集、报告、GOOSE 和 SV 分组，可导出 JSON 报告或当前分类 CSV。打开本地 SCL 工程后，可在「SCL 对照」选择 IED/AP/Server，并对照当前目标的读取结果。 [Task1](docs/Tasks/Task1.md#11-p3-scl-对照与限定发现)
 
+模型读取已通过 P4 内部验收。Windows x64 Debug 运行包位于本地 `build/task1-model-read-p4-20261210/runtime/`。 [验收与交付](docs/Tasks/Task1.md#12-p4-内部验收与交付)
+
 ## 文档入口
 
 | 文档 | 用途 |

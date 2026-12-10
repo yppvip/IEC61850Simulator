@@ -3,7 +3,7 @@
 ## 阅读与文档维护
 
 - 当前实现见 [README](README.md)、[开发说明](docs/DEVELOPMENT.md)、[功能手册](docs/FunctionSummary.md)；已知缺口及验证结论见 [VALIDATION](docs/VALIDATION.md)。以当前能力为起点，历史 Task 编号仅作代码、脚本和证据定位。
-- 后续模型读取按 [Task1 设计](docs/Tasks/Task1.md) 推进。在线连接、目录与文件声明分别保留证据，在线结果使用独立 DTO，真实设备操作限只读。
+- 模型读取的内部验收、已支持范围和后续验证边界见 [Task1](docs/Tasks/Task1.md#12-p4-内部验收与交付)。在线连接、目录与文件声明分别保留证据，在线结果使用独立 DTO，真实设备操作限只读。
 - 模型读取使用异步 MMS 短关联与独立取消。已知地址操作显式选择一个 IPv4 端点。发现先预览所选源网段，用户启动后顺序探测最多 32 个候选，无自动重试。每个目标均校验所选源与专用路由，TCP 与 MMS 绑定同一源地址。发现只验证最小目录，选用候选只填写地址。在线目录、分类与 JSON 见 [P2](docs/Tasks/Task1.md#10-p2-在线模型与报告)。
 - SCL 对照使用当前快照、明确的 IED/AP/Server 与对应在线会话。按完整 MMS 引用匹配，保留成员序号、FC、数组与组件，只有另一侧覆盖充足时才给出单边差异。分类 CSV 复用防公式执行和排他发布。见 [P3](docs/Tasks/Task1.md#11-p3-scl-对照与限定发现)。
 - 项目有 `.codegraph/` 时，理解、定位或修改代码前优先使用 `codegraph_explore` 或 `codegraph explore`；无索引时不自行建索引。文档和配置可直接读取。
