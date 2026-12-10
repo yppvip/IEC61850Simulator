@@ -1,4 +1,5 @@
 #include "modelread/ModelReadConnectionService.hpp"
+#include "modelread/ModelReadDiscovery.hpp"
 #include "iec61850_dynamic_model.h"
 #include "iec61850_server.h"
 
@@ -314,6 +315,92 @@ private slots:
         QCOMPARE(json["schemaVersion"].toInt(), 1);
         QCOMPARE(json["source"].toString(), QString("MMS_ONLINE_READ_ONLY"));
         QCOMPARE(json["categories"].toObject()["dataSets"].toObject()["status"].toString(), QString("partial"));
+    }
+
+    void BoundedDiscovery()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        auto endpoint = LocalPeer(reservation.serverPort());
+        endpoint.timeoutMs = 5000;
+        for (const auto& range : {qMakePair("127.0.0.1", "127.0.0.33"), qMakePair("127.0.0.2", "127.0.0.1"),
+                 qMakePair("127.0.0.0", "127.0.0.2"), qMakePair("127.0.0.1", "128.0.0.1"),
+                 qMakePair("127.1", ""), qMakePair("127.255.255.255", "")})
+            QVERIFY(ModelReadDiscovery::Preview(endpoint, range.first, range.second).isEmpty());
+        const auto cap = ModelReadDiscovery::Preview(endpoint, "127.0.0.1", "127.0.0.32");
+        QCOMPARE(cap.size(), 32);
+        QCOMPARE(cap.constLast().endpoint.target, "127.0.0.32");
+        QCOMPARE(cap.constFirst().endpoint.timeoutMs, 2000);
+        QVERIFY(!reservation.hasPendingConnections());
+
+        ModelReadDiscovery discovery;
+        const auto address = endpoint.target;
+        QVERIFY(discovery.Start(endpoint, address, {}));
+        QVERIFY(!discovery.Start(endpoint, address, {}));
+        QTRY_VERIFY_WITH_TIMEOUT(reservation.hasPendingConnections(), 1500);
+        discovery.Cancel();
+        QTRY_VERIFY_WITH_TIMEOUT(!discovery.Active(), 1500);
+        QVERIFY(discovery.Canceled());
+        QVERIFY(!discovery.Results()[0].evidence.model);
+
+        QVERIFY(discovery.Start(endpoint, address, {}));
+        QTRY_VERIFY_WITH_TIMEOUT(!discovery.Active(), 3500);
+        const auto tcpOnly = discovery.Results()[0].evidence;
+        QVERIFY(tcpOnly.tcpMs >= 0);
+        QVERIFY(tcpOnly.state != State::ConnectedAndClosed);
+        QVERIFY(!tcpOnly.directoryConfirmed);
+        reservation.close();
+
+        SyntheticIed peer(true);
+        IedServer_start(peer.server, endpoint.port);
+        QVERIFY(IedServer_isRunning(peer.server));
+        QVERIFY(discovery.Start(endpoint, address, {}));
+        QTRY_VERIFY_WITH_TIMEOUT(!discovery.Active(), 3500);
+        const auto confirmed = discovery.Results()[0].evidence;
+        QCOMPARE(confirmed.state, State::ConnectedAndClosed);
+        QVERIFY(confirmed.directoryConfirmed);
+        QVERIFY(!confirmed.model);
+        QCOMPARE(peer.changes.load(), 0);
+        QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(peer.server), 0, 1500);
+    }
+
+    void CategoryCsvEvidence()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        ModelReadConnectionEvidence evidence;
+        evidence.id = QUuid::createUuid();
+        evidence.endpoint = LocalPeer(102);
+        evidence.finishedUtc = QDateTime::currentDateTimeUtc();
+        auto model = std::make_shared<ModelReadOnlineResult>();
+        model->status = OnlineStatus::Partial;
+        auto& reports = model->categories[int(OnlineCategory::Reports)];
+        reports.status = OnlineStatus::Partial;
+        OnlineRecord record{"LAB", "LLN0$BR$R", "control-block", "BR"};
+        record.fields = {{"RptID", "VISIBLE_STRING", "  =test,\"report\""},
+            {"ConfRev", "UNSIGNED", {}, OnlineStatus::Denied, 3}};
+        reports.records.append(record);
+        reports.issues.append({"LAB", "LLN0$BR$T", "control-type", OnlineStatus::Timeout, 2});
+        evidence.model = model;
+        const auto path = folder.filePath("reports.csv");
+        QCOMPARE(ModelReadConnectionService::ExportCategoryCsv(evidence, OnlineCategory::Reports, path), QString());
+        QCOMPARE(ModelReadConnectionService::ExportCategoryCsv(evidence, OnlineCategory::Reports, path), "destination-exists");
+        QCOMPARE(ModelReadConnectionService::ExportCategoryCsv(evidence, OnlineCategory::Reports, folder.filePath("wrong.json")),
+            "csv-extension-required");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto bytes = file.readAll();
+        QVERIFY(bytes.startsWith(QByteArray::fromHex("efbbbf")));
+        QVERIFY(bytes.contains("\"'  =test,\"\"report\"\"\""));
+        QVERIFY(bytes.contains("\"denied\""));
+        QVERIFY(bytes.contains("\"timeout\""));
+        const auto empty = folder.filePath("sv.csv");
+        QCOMPARE(ModelReadConnectionService::ExportCategoryCsv(evidence, OnlineCategory::Sv, empty), QString());
+        QFile sv(empty);
+        QVERIFY(sv.open(QIODevice::ReadOnly));
+        const auto scopeOnly = sv.readAll();
+        QVERIFY(scopeOnly.contains("\"sv\",\"unread\",\"scope\""));
+        QVERIFY(!scopeOnly.contains("LLN0"));
     }
 
     void EmptyAndPaginatedDirectories()

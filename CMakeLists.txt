@@ -32,6 +32,7 @@ add_library(ModelReadCore STATIC src/core/ConnectionProfile.hpp
     src/core/ModelReadService.cpp src/core/ModelReadService.hpp
     src/core/modelread/ModelReadConnectionService.cpp src/core/modelread/ModelReadConnectionService.hpp
     src/core/modelread/ModelReadOnlineResult.cpp src/core/modelread/ModelReadOnlineResult.hpp
+    src/core/modelread/ModelReadDiscovery.cpp src/core/modelread/ModelReadDiscovery.hpp
     res/ModelRead.qrc)
 set_target_properties(ModelReadCore PROPERTIES AUTORCC ON)
 target_include_directories(ModelReadCore PUBLIC src/core)
@@ -104,6 +105,9 @@ add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAn
 set_target_properties(SclApplication PROPERTIES AUTORCC ON)
 target_include_directories(SclApplication PUBLIC src/core)
 target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
+add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
+    src/core/modelread/ModelReadSclComparison.hpp)
+target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 
 option(IEC61850_ENABLE_SCL_UNIT_EXPORT "Enable reviewed T11.4 unit export contracts (no general permission override)" OFF)
 add_library(SclEditCore STATIC
@@ -169,6 +173,7 @@ add_executable(${AppTarget}
     src/gui/MainWindow.hpp
     src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
     src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
+    src/gui/modelread/ModelReadP3Views.cpp src/gui/modelread/ModelReadP3Views.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
     src/gui/SclWorkspaceInspector.cpp src/gui/SclInspector.cpp src/gui/SclInspector.hpp
@@ -208,7 +213,7 @@ target_link_libraries(${AppTarget}
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Concurrent
         RedisClient
-        ModelReadCore
+        ModelReadScl
         SimulationCore
         MonitoringCore
         ObservationCore
@@ -362,6 +367,10 @@ if(BUILD_TESTING)
     target_link_libraries(ModelReadServiceTest PRIVATE ModelReadCore SclAnalysis Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
     set_target_properties(ModelReadServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     add_test(NAME ModelReadServiceTest COMMAND ModelReadServiceTest -o -,txt)
+    add_executable(ModelReadSclTest tests/unit/ModelReadSclTest.cpp)
+    target_link_libraries(ModelReadSclTest PRIVATE ModelReadScl Qt${QT_VERSION_MAJOR}::Test)
+    set_target_properties(ModelReadSclTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME ModelReadSclTest COMMAND ModelReadSclTest -o -,txt)
     set_tests_properties(ModelReadServiceTest PROPERTIES TIMEOUT 30)
     if(IEC61850_ENABLE_MODEL_READ_ONLINE)
         add_executable(ModelReadConnectionTest tests/unit/ModelReadConnectionTest.cpp)
@@ -407,6 +416,7 @@ if(BUILD_TESTING)
             tests/integration/MainWindowBaselineTest.cpp
             src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
             src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
+            src/gui/modelread/ModelReadP3Views.cpp src/gui/modelread/ModelReadP3Views.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
@@ -420,7 +430,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadCore SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadScl SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         if(IEC61850_ENABLE_MODEL_READ_ONLINE)
             target_compile_definitions(MainWindowBaselineTest PRIVATE IEC61850_ENABLE_MODEL_READ_UI_TEST=1)
             target_link_libraries(MainWindowBaselineTest PRIVATE ModelReadMmsDependency)

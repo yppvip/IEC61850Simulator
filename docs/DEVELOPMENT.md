@@ -64,6 +64,8 @@ ConnectionProfileStore 共享本次运行的连接配置；读取短会话和监
 
 P2 在同一短关联内由 MmsModelReader 逐页读取域、变量和数据集目录，查询模型类型与控制块字段。作用域包含会话、MMS 域、原始 item、FC、成员原始序号、数组索引和组件。分类目录、服务访问结果和协议值分别建模。ModelReadResultView 在后台筛选不可变结果，按页显示，隐藏页取消筛选；JSON 报告在后台序列化并排他发布。 [Task1 P2](Tasks/Task1.md#10-p2-在线模型与报告)
 
+P3 的 ModelReadDiscovery 先按所选接口前缀预览，后台复用单端点路由核验和短关联，目录确认最多取 1 页域名及 2 页变量名。ModelReadSclComparison 消费不可变 SclSnapshot 的 MMS、引用和流索引，使用独立在线 DTO 按完整身份对照。候选提取、对照与分类索引均由后台完成，文件、目标或范围变化时清除旧对照。对照表每页 100 行，检查器保留文件指纹、来源行与在线状态。分类 CSV 复用 SCL CSV 转义和在线报告排他发布。 [Task1 P3](Tasks/Task1.md#11-p3-scl-对照与限定发现)
+
 SimulationService 使用 UUID 实例、不可变快照及字段 revision。TypedValueEditor 复用类型校验，150ms 仅验证，明确提交才改内存；强制锁阻止扫描/回放，软阈值/精度/强制替换确认后记录日志。停止保留值/品质并单列过期。SCL 壳复用对象目录，缺少叶类型或运行值时保持未知/未初始化。
 
 MonitoringService 后台筛选合成目录、50 行分页，源采集与显示冻结分开；四帧显示缓存有明确合并/淘汰计数。断链保留值/品质/接收时刻，STALE 和年龄独立。监控写入服务始终拒绝，前往自有仿真需重新明确选目标。

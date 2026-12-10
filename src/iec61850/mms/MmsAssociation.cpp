@@ -168,7 +168,7 @@ ModelReadConnectState AssociateMms(MmsReadClient& client, const ModelReadEndpoin
 
 ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence evidence,
     const std::atomic_bool& canceled, const OnlineReadLimits& limits,
-    const std::function<void(const ModelReadConnectionEvidence&)>& progress)
+    const std::function<void(const ModelReadConnectionEvidence&)>& progress, bool probeDirectory)
 {
     using State = ModelReadConnectState;
     const auto& endpoint = evidence.endpoint;
@@ -208,8 +208,10 @@ ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence eviden
             ReadMmsModel(std::move(client), canceled, endpoint.timeoutMs, limits));
         return finish(canceled.load() ? State::Canceled : state);
     }
+    if (state == State::ConnectedAndClosed && probeDirectory)
+        evidence.directoryConfirmed = ConfirmIecDirectory(std::move(client), canceled, endpoint.timeoutMs);
     client.reset();
-    return finish(state);
+    return finish(canceled.load() ? State::Canceled : state);
 }
 
 } // namespace iec61850sim

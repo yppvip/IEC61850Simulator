@@ -12,5 +12,6 @@ namespace iec61850sim {
 using MmsReadClient = std::unique_ptr<std::remove_pointer_t<IedConnection>, decltype(&IedConnection_destroy)>;
 ModelReadOnlineResult ReadMmsModel(MmsReadClient client, const std::atomic_bool& canceled,
     int requestTimeoutMs, const OnlineReadLimits& limits);
+bool ConfirmIecDirectory(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeoutMs);
 
 } // namespace iec61850sim

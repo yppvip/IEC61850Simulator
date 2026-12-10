@@ -171,6 +171,21 @@ public:
         return std::move(m_result);
     }
 
+    bool ConfirmDirectory()
+    {
+        // Discovery reads the first domain page and at most two first variable pages.
+        const auto domains = Names(List::Domains, {}, false);
+        for (int i = 0; i < qMin(2, int(domains.names.size())) && Continue(); ++i) {
+            const auto names = Names(List::Variables, QString::fromLatin1(domains.names[i]), false);
+            if (names.status != Status::Available)
+                continue;
+            for (const auto& name : names.names)
+                if (name == "LLN0" || name.startsWith("LLN0$"))
+                    return true;
+        }
+        return false;
+    }
+
 private:
     enum class List { Domains, Variables, DataSets };
     struct NameResult {
@@ -232,7 +247,7 @@ private:
         return m_stop;
     }
 
-    NameResult Names(List list, const QString& domain)
+    NameResult Names(List list, const QString& domain, bool follow = true)
     {
         NameResult result;
         const auto rawDomain = domain.toLatin1();
@@ -274,7 +289,7 @@ private:
                 result.names.append(last);
                 advanced = true;
             }
-            if (!m_call.more)
+            if (!m_call.more || !follow)
                 return result;
             if (!advanced || last.isEmpty() || last == continuation) {
                 result.status = Status::Unknown;
@@ -604,6 +619,14 @@ ModelReadOnlineResult ReadMmsModel(MmsReadClient client, const std::atomic_bool&
     int requestTimeoutMs, const OnlineReadLimits& limits)
 {
     return Reader(std::move(client), canceled, requestTimeoutMs, limits).Read();
+}
+
+bool ConfirmIecDirectory(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeoutMs)
+{
+    OnlineReadLimits limits;
+    limits.pages = limits.requests = 3;
+    limits.totalTimeoutMs = requestTimeoutMs;
+    return Reader(std::move(client), canceled, requestTimeoutMs, limits).ConfirmDirectory();
 }
 
 } // namespace iec61850sim

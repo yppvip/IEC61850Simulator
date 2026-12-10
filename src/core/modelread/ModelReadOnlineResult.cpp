@@ -1,4 +1,5 @@
 #include "ModelReadConnectionService.hpp"
+#include "CsvRecord.hpp"
 
 #include <QDir>
 #include <QFileInfo>
@@ -45,6 +46,8 @@ const char* OnlineStatusKey(OnlineStatus status)
 }
 
 namespace {
+QString WriteOnlineExport(const QString& path, const QByteArray& bytes, const QString& suffix);
+
 QJsonObject RecordJson(const OnlineRecord& record)
 {
     QJsonObject json{
@@ -127,12 +130,52 @@ QByteArray ModelReadConnectionService::ReadingReport(const ModelReadConnectionEv
 
 QString ModelReadConnectionService::ExportReadingReport(const ModelReadConnectionEvidence& evidence, const QString& path)
 {
+    return WriteOnlineExport(path, ReadingReport(evidence), "json");
+}
+
+QString ModelReadConnectionService::ExportCategoryCsv(const ModelReadConnectionEvidence& evidence,
+    OnlineCategory category, const QString& path)
+{
+    if (!evidence.model || !evidence.finishedUtc.isValid() || int(category) < 0 || category >= OnlineCategory::Count)
+        return "no-model-result";
+    const auto& group = evidence.model->categories[int(category)];
+    QByteArray bytes = QByteArray::fromHex("efbbbf")
+        + "source,session,endpoint,category,categoryStatus,kind,domain,item,fc,memberOrdinal,memberDomain,memberItem,"
+          "arrayIndex,component,mmsType,mmsTypeSize,field,value,status,service,mmsError,dataAccessError,observedUtc\r\n";
+    const QStringList context{"MMS_ONLINE_READ_ONLY", evidence.id.toString(QUuid::WithoutBraces),
+        evidence.endpoint.target + ':' + QString::number(evidence.endpoint.port),
+        QString::fromLatin1(OnlineCategoryKey(category)), QString::fromLatin1(OnlineStatusKey(group.status))};
+    const auto number = [](int n) { return n < 0 ? QString() : QString::number(n); };
+    const auto append = [&bytes, &context](QStringList cells) { bytes += CsvRecord(context + cells); };
+    append({"scope", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+        QString::fromLatin1(OnlineStatusKey(evidence.model->status)), {}, {}, {},
+        evidence.finishedUtc.toString(Qt::ISODateWithMs)});
+    for (const auto& row : group.records) {
+        const QStringList identity{row.kind, row.domain, row.item, row.fc, number(row.memberOrdinal ? row.memberOrdinal : -1),
+            row.memberDomain, row.memberItem, number(row.arrayIndex), row.component};
+        append(identity + QStringList{row.type, number(row.typeSize), {}, {},
+            QString::fromLatin1(OnlineStatusKey(row.status)), row.service, number(row.serviceError), {},
+            row.observedUtc.toString(Qt::ISODateWithMs)});
+        for (const auto& field : row.fields)
+            append(identity + QStringList{field.type, {}, field.name,
+                field.status == OnlineStatus::Available ? field.value : QString(),
+                QString::fromLatin1(OnlineStatusKey(field.status)), row.service, number(row.serviceError),
+                number(field.accessError), row.observedUtc.toString(Qt::ISODateWithMs)});
+    }
+    for (const auto& issue : group.issues)
+        append({"issue", issue.domain, issue.item, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            QString::fromLatin1(OnlineStatusKey(issue.status)), issue.service, number(issue.serviceError), {}, {}});
+    return WriteOnlineExport(path, bytes, "csv");
+}
+
+namespace {
+QString WriteOnlineExport(const QString& path, const QByteArray& bytes, const QString& suffix)
+{
     const QFileInfo target(path);
-    if (target.suffix().compare("json", Qt::CaseInsensitive) != 0 || target.fileName().contains(':'))
-        return "json-extension-required";
+    if (target.suffix().compare(suffix, Qt::CaseInsensitive) != 0 || target.fileName().contains(':'))
+        return suffix + "-extension-required";
     if (target.exists() || target.isSymLink())
         return "destination-exists";
-    const auto bytes = ReadingReport(evidence);
     if (bytes.isEmpty())
         return "no-model-result";
 
@@ -156,5 +199,6 @@ QString ModelReadConnectionService::ExportReadingReport(const ModelReadConnectio
     return "online-export-unavailable";
 #endif
 }
+} // namespace
 
 } // namespace iec61850sim

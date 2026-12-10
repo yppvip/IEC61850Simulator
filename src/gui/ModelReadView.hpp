@@ -20,6 +20,9 @@ class QTabWidget;
 namespace iec61850sim {
 class SclInspector;
 class ModelReadResultView;
+class ModelReadDiscoveryView;
+class ModelReadSclView;
+struct SclSnapshot;
 class ModelReadView final : public QWidget {
     Q_OBJECT
 public:
@@ -29,6 +32,7 @@ public:
     ModelReadService* Service() const { return m_service; }
     QString Context() const;
     bool ShowingConnection() const;
+    void SetSclContext(std::shared_ptr<const SclSnapshot> snapshot, bool stale);
 signals:
     void OpenScl();
     void ContextChanged();
@@ -73,6 +77,8 @@ private:
     QWidget* m_connectionPage = nullptr;
     QTabWidget* m_onlineTabs = nullptr;
     ModelReadResultView* m_onlineResults = nullptr;
+    ModelReadDiscoveryView* m_discovery = nullptr;
+    ModelReadSclView* m_onlineScl = nullptr;
     QLabel *m_demoBanner = nullptr, *m_connectionStatus = nullptr;
     QComboBox* m_interfaces = nullptr;
     QLineEdit* m_target = nullptr;

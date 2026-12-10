@@ -7,7 +7,7 @@
 | Qt Advanced Docking System | 5.0.0 | `Qt-Advanced-Docking-System-5.0.0/` | 见该目录 `LICENSE` 与 `gnu-lgpl-v2.1.md` | CMake 子目录，动态库 |
 | hiredis | 1.3.0 | `hiredis-1.3.0/` | BSD-3-Clause，见 `COPYING`；适配器另保留各文件声明 | CMake 子目录，静态库 |
 
-## 模型读取 P0 内部实验候选
+## 模型读取内部实验依赖
 
 | 依赖 | 固定来源 | 许可证 | 当前用途 |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 
 源包存于 `third_party/libiec61850-6e265c5/`，拉取自官方仓库该提交的源码归档。SHA-256 为 `726FA46A8899705F18263658EB6BA534A653844838CB8F50C1F42DA2FC19AB2C`，备份与验证用归档一致。上游源码未作补丁。 [固定提交](https://github.com/mz-automation/libiec61850/tree/6e265c54af66ea686453b6d31c4dcce1cf7ad2bd) · [探针说明](../tests/prototypes/modelread_p0/README.md)
 
-启用后 CMake 核验归档并在构建目录解包。应用使用 MMS 客户端关联、名称分页、变量类型、数据集成员目录和只读控制块查询。二层及可路由 GOOSE/SV 的收发在构建中关闭。Qt 和 Windows 运行时由原有部署目标处理。 [P2 在线模型与报告](../docs/Tasks/Task1.md#10-p2-在线模型与报告)
+启用后 CMake 核验归档并在构建目录解包。应用使用 MMS 客户端关联、名称分页、变量类型、数据集成员目录和只读控制块查询。P3 的发现复用名称目录与短关联，SCL 对照和 CSV 使用 Qt 及现有应用服务。二层及可路由 GOOSE/SV 的收发在构建中关闭。Qt 和 Windows 运行时由原有部署目标处理。 [P3 SCL 对照与限定发现](../docs/Tasks/Task1.md#11-p3-scl-对照与限定发现)
 
 ## Task12 T12.0 依赖核查（2026-12-01）
 

@@ -36,7 +36,7 @@ private:
     void StartFilter();
     void Render();
     void Retranslate();
-    void Export();
+    void Export(bool csv);
 
     ModelReadConnectionEvidence m_evidence;
     QFutureWatcher<QVector<int>> m_filter;
@@ -56,7 +56,7 @@ private:
     QTabBar* m_categories;
     QLineEdit* m_find;
     QTableWidget* m_table;
-    QPushButton *m_findButton, *m_previous, *m_next, *m_save, *m_cancel;
+    QPushButton *m_findButton, *m_previous, *m_next, *m_save, *m_saveCsv, *m_cancel;
 };
 
 } // namespace iec61850sim

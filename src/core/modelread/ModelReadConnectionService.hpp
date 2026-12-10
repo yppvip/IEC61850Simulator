@@ -42,6 +42,7 @@ struct ModelReadConnectionEvidence {
     qint64 tcpMs = -1;
     qint64 mmsMs = -1;
     int errorCode = 0;
+    bool directoryConfirmed = false;
     std::shared_ptr<const ModelReadOnlineResult> model;
 };
 
@@ -62,6 +63,8 @@ public:
     void Cancel();
     static QByteArray ReadingReport(const ModelReadConnectionEvidence& evidence);
     static QString ExportReadingReport(const ModelReadConnectionEvidence& evidence, const QString& path);
+    static QString ExportCategoryCsv(const ModelReadConnectionEvidence& evidence, OnlineCategory category,
+        const QString& path);
 
 signals:
     void Changed();

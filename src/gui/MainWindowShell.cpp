@@ -162,6 +162,13 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
         m_serverList=simulation->Navigation();m_serverDock=module->Docks()->findDockWidget(UiText("服务器"));
     }
     if(reader) {
+        const auto syncReader = [this, reader] {
+            const auto snapshot = m_sclService->snapshot();
+            reader->SetSclContext(snapshot, snapshot && (m_sclService->sourceChanged()
+                || m_sclService->state() == SclAnalysisService::State::Loading));
+        };
+        syncReader();
+        connect(m_sclService, &SclAnalysisService::Changed, reader, syncReader);
         connect(reader,&ModelReadView::OpenScl,this,&MainWindow::OpenSclFile);
         connect(reader,&ModelReadView::ContextChanged,module,[module,reader]{module->SetContextSummary(reader->Context());});
         module->SetContextSummary(reader->Context());

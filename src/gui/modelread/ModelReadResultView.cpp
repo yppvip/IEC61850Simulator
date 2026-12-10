@@ -131,6 +131,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_pageLabel = TextLabel();
     actions->addWidget(m_pageLabel, 1);
     m_save = Action(actions, "OnlineModelExportJson");
+    m_saveCsv = Action(actions, "OnlineModelExportCsv");
     layout->addLayout(actions);
     m_exportNotice = TextLabel();
     m_exportNotice->setObjectName("OnlineModelExportStatus");
@@ -147,7 +148,8 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     connect(m_cancel, &QPushButton::clicked, this, &ModelReadResultView::CancelRequested);
     connect(m_previous, &QPushButton::clicked, this, [this] { --m_page; Render(); });
     connect(m_next, &QPushButton::clicked, this, [this] { ++m_page; Render(); });
-    connect(m_save, &QPushButton::clicked, this, &ModelReadResultView::Export);
+    connect(m_save, &QPushButton::clicked, this, [this] { Export(false); });
+    connect(m_saveCsv, &QPushButton::clicked, this, [this] { Export(true); });
     connect(m_table, &QTableWidget::itemSelectionChanged, this, &ModelReadResultView::InspectSelection);
     connect(&m_filter, &QFutureWatcher<QVector<int>>::finished, this, [this] {
         m_filterActive = false;
@@ -168,6 +170,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
             : reason == "destination-exists" ? UiText("目标文件已存在。") : UiText("读取报告保存失败。"));
         m_exportNotice->show();
         m_save->setEnabled(bool(m_evidence.model) && !m_reading);
+        m_saveCsv->setEnabled(m_save->isEnabled());
     });
     Retranslate();
     Render();
@@ -279,6 +282,7 @@ void ModelReadResultView::Render()
     m_previous->setEnabled(m_page > 0);
     m_next->setEnabled(first + count < m_rows.size());
     m_save->setEnabled(bucket && !m_exportActive && !m_reading);
+    m_saveCsv->setEnabled(m_save->isEnabled());
     m_cancel->setEnabled(m_canCancel);
     m_pageLabel->setText(count ? UiText("第 %1–%2 条 · 共 %3 条").arg(first + 1).arg(first + count).arg(m_rows.size())
         : m_filterActive ? UiText("正在筛选") : UiText("没有匹配记录"));
@@ -344,6 +348,7 @@ void ModelReadResultView::Retranslate()
     m_previous->setText(UiText("上一页"));
     m_next->setText(UiText("下一页"));
     m_save->setText(UiText("导出读取报告"));
+    m_saveCsv->setText(UiText("导出本类 CSV"));
     m_table->setHorizontalHeaderLabels({UiText("MMS 域"), UiText("对象或成员"), "FC", UiText("MMS 类型"), UiText("读取状态")});
 }
 
@@ -375,23 +380,30 @@ void ModelReadResultView::hideEvent(QHideEvent* event)
     QWidget::hideEvent(event);
 }
 
-void ModelReadResultView::Export()
+void ModelReadResultView::Export(bool csv)
 {
     const auto evidence = m_evidence;
     if (!evidence.model || m_exportActive)
         return;
-    auto path = QFileDialog::getSaveFileName(this, UiText("导出读取报告"),
-        QDir(UiOption("storage.exportDirectory").toString()).filePath("Online.ModelRead.json"),
-        "JSON (*.json)", nullptr, QFileDialog::DontConfirmOverwrite);
+    const auto category = OnlineCategory(m_categories->currentIndex());
+    const QString suffix = csv ? ".csv" : ".json";
+    const auto title = csv ? UiText("导出本类 CSV") : UiText("导出读取报告");
+    const auto name = csv ? QStringLiteral("Online.%1.csv").arg(QString::fromLatin1(OnlineCategoryKey(category)))
+        : QStringLiteral("Online.ModelRead.json");
+    auto path = QFileDialog::getSaveFileName(this, title,
+        QDir(UiOption("storage.exportDirectory").toString()).filePath(name),
+        csv ? "CSV (*.csv)" : "JSON (*.json)", nullptr, QFileDialog::DontConfirmOverwrite);
     if (path.isEmpty())
         return;
     if (QFileInfo(path).suffix().isEmpty())
-        path += ".json";
+        path += suffix;
     m_exportActive = true;
     m_save->setEnabled(false);
+    m_saveCsv->setEnabled(false);
     m_exportNotice->hide();
-    m_export.setFuture(QtConcurrent::run([evidence, path] {
-        return ModelReadConnectionService::ExportReadingReport(evidence, path);
+    m_export.setFuture(QtConcurrent::run([evidence, path, csv, category] {
+        return csv ? ModelReadConnectionService::ExportCategoryCsv(evidence, category, path)
+            : ModelReadConnectionService::ExportReadingReport(evidence, path);
     }));
 }
 
