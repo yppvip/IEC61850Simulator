@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
 #include <QVector>
@@ -44,6 +45,7 @@ struct ModelReadConnectionEvidence {
     int errorCode = 0;
     bool directoryConfirmed = false;
     std::shared_ptr<const ModelReadOnlineResult> model;
+    ModelReadProgress progress;
 };
 
 class ModelReadConnectionService final : public QObject {
@@ -58,6 +60,7 @@ public:
     const ModelReadConnectionEvidence& LastRead() const { return m_lastRead; }
     bool HasResult() const { return m_current.startedUtc.isValid(); }
     bool Active() const { return bool(m_cancel); }
+    qint64 ElapsedMs() const { return Active() ? m_elapsed.elapsed() : m_finishedMs; }
     bool Start(const ModelReadEndpoint& endpoint);
     bool ReadModel(const ModelReadEndpoint& endpoint, const OnlineReadLimits& limits = {});
     void Cancel();
@@ -75,6 +78,8 @@ private:
     std::shared_ptr<std::atomic_bool> m_cancel;
     ModelReadConnectionEvidence m_current;
     ModelReadConnectionEvidence m_lastRead;
+    QElapsedTimer m_elapsed;
+    qint64 m_finishedMs = 0;
 };
 
 } // namespace iec61850sim

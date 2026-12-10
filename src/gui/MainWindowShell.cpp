@@ -142,7 +142,7 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
 {
     const int index=int(id);
     if(m_modules[index]) return m_modules[index];
-    auto* reader=id==ModuleId::ModelRead ? new ModelReadView(nullptr,m_profiles) : nullptr;
+    auto* reader=id==ModuleId::ModelRead ? new ModelReadView : nullptr;
     auto* simulation=id==ModuleId::Simulation ? new SimulationView(m_simulationService) : nullptr;
     auto* monitoring=id==ModuleId::Monitoring ? new MonitoringView(m_monitoringService,m_profiles) : nullptr;
     auto* observation=id==ModuleId::Observation ? new ObservationView(m_observationService,m_profiles) : nullptr;
@@ -152,7 +152,6 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     QWidget* navigation=reader?reader->Navigation():simulation?simulation->Navigation():monitoring?monitoring->Navigation():observation?observation->Navigation():nullptr;
     QWidget* inspector=reader?reader->Inspector():simulation?simulation->Inspector():monitoring?monitoring->Inspector():observation?observation->Inspector():nullptr;
     auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,center,navigation,inspector);
-    if(reader){connect(reader->Service(),&ModelReadService::Changed,this,[this,reader]{const auto s=reader->Service()->Current();if(!s)return;const auto key="Task_"+s->id.toString();auto* owner=reader->Service()->findChild<QObject*>(key,Qt::FindDirectChildrenOnly);if(!owner){owner=new QObject(reader->Service());owner->setObjectName(key);}int done=0;for(const auto& step:s->steps)done+=step.state=="done";ReportUiTask(owner,"DEMO model read",ModelReadService::StateKey(s->state),reader->Service()->Active()?std::function<void()>([reader]{reader->Service()->Cancel();}):std::function<void()>(),s->steps.isEmpty()?-1:done*100/s->steps.size());QSet<QString> alive{key};for(const auto& previous:reader->Service()->History())alive.insert("Task_"+previous->id.toString());for(auto* item:reader->Service()->findChildren<QObject*>(Qt::FindDirectChildrenOnly))if(item->objectName().startsWith("Task_")&&!alive.contains(item->objectName()))delete item;});}
     if(settings)connect(settings,&SettingsView::LayoutPreset,this,&MainWindow::ApplyLayoutPreset);
     if(simulation) {
         simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());
@@ -220,9 +219,7 @@ void MainWindow::RetranslateShell()
     if(m_module==ModuleId::Scl && snapshot) m_documentTitle->setText(m_documentTitle->text()+" · FILE"
         +(m_sclService->sourceChanged() ? " · "+UiShellText("源文件已变化") : QString()));
     if (m_module == ModuleId::ModelRead) {
-        const auto* module = m_modules[int(m_module)];
-        const auto* reader = module ? module->findChild<ModelReadView*>() : nullptr;
-        const auto mode = reader && reader->ShowingConnection() ? UiShellText("实验网只读") : QStringLiteral("DEMO");
+        const auto mode = ModelReadConnectionService::Available() ? UiShellText("实验网只读") : UiShellText("在线读取未启用");
         m_documentTitle->setText(mode + " · " + UiShellText("模型读取"));
     }
     if(m_module==ModuleId::Monitoring)m_documentTitle->setText("DEMO · MON · "+UiShellText("数据监控"));

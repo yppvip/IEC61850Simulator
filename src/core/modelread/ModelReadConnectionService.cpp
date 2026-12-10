@@ -19,6 +19,7 @@ ModelReadConnectionService::ModelReadConnectionService(QObject* parent) : QObjec
 {
     connect(&m_watcher, &QFutureWatcher<ModelReadConnectionEvidence>::finished, this, [this] {
         auto result = m_watcher.result();
+        m_finishedMs = m_elapsed.elapsed();
         if (m_cancel->load()) {
             result.state = ModelReadConnectState::Canceled;
             result.errorCode = 0;
@@ -111,10 +112,11 @@ bool ModelReadConnectionService::Start(const ModelReadEndpoint& endpoint, bool r
     m_current.id = QUuid::createUuid();
     m_current.readModel = readModel;
     m_current.startedUtc = QDateTime::currentDateTimeUtc();
+    m_elapsed.start();
     m_watcher.setFuture(QtConcurrent::run([this, token, limits, evidence = m_current] {
         return RunMmsAssociation(evidence, *token, limits, [this, token](const ModelReadConnectionEvidence& progress) {
             QMetaObject::invokeMethod(this, [this, token, progress] {
-                if (m_cancel != token || token->load())
+                if (m_cancel != token || m_current.id != progress.id || token->load())
                     return;
                 m_current = progress;
                 emit Changed();

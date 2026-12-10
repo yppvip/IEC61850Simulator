@@ -203,9 +203,11 @@ ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence eviden
     evidence.mmsMs = clock.elapsed();
     if (state == State::ConnectedAndClosed && evidence.readModel) {
         evidence.state = State::ReadingModel;
-        progress(evidence);
-        evidence.model = std::make_shared<ModelReadOnlineResult>(
-            ReadMmsModel(std::move(client), canceled, endpoint.timeoutMs, limits));
+        evidence.model = std::make_shared<ModelReadOnlineResult>(ReadMmsModel(std::move(client), canceled,
+            endpoint.timeoutMs, limits, [&](const ModelReadProgress& snapshot) {
+                evidence.progress = snapshot;
+                progress(evidence);
+            }));
         return finish(canceled.load() ? State::Canceled : state);
     }
     if (state == State::ConnectedAndClosed && probeDirectory)

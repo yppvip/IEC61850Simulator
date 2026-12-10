@@ -4,7 +4,6 @@
 #include "UiDiagnostics.hpp"
 #include "UiCommandRegistry.hpp"
 #include "AppSettings.hpp"
-#include "ModelReadView.hpp"
 #include "SimulationService.hpp"
 #include "MonitoringService.hpp"
 #include "SclAnalysisService.hpp"

@@ -1,6 +1,6 @@
 # 开发架构与当前实现
 
-更新：2026-12-09。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。模型读取、仿真和监控具有本地 DEMO 后台，实验构建支持单机 TCP/MMS 连接及只读模型审阅，观测台可组合 FILE/SIM/MON。
+更新：2026-12-10。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。实验构建支持单机 TCP/MMS 连接及只读模型读取。仿真与监控提供本地 DEMO，观测台可组合 FILE/SIM/MON。
 
 ## 模块职责
 
@@ -56,15 +56,17 @@ SCL 六组导航和业务/结构镜头共用一份历史。Location 保存快照
 
 ## 本地服务与观测
 
-ConnectionProfileStore 共享本次运行的连接配置；读取短会话和监控长会话分别管理 UUID、状态、取消及结果。模型读取七步本地流程可展示部分 DTO，正式 ICD 演示导出只复制 `res/demo/` 的精确冻结组合，不将结果转为正式 SCL 快照。
+ConnectionProfileStore 保留监控和观测使用的本次运行连接配置。模型读取采用独立的已知地址草稿与短会话，取消和结果由读取服务管理。原演示读取服务及 `res/demo/` 的冻结 ICD 由 `ModelReadDemoFixtures` 链接到回归目标。
 
-[模型读取 Task1](Tasks/Task1.md) 定义后续实验网只读适配器、分级连接证据、在线与 SCL 字段对照以及验收顺序。按单台已知地址联通、分类读取、限定发现分批实施，保留 DEMO 的来源和独立会话。
+[模型读取 Task1](Tasks/Task1.md) 记录实验网只读适配器、分级连接证据、在线与 SCL 对照和首次验收。
 
 实验构建启用 `IEC61850_ENABLE_MODEL_READ_ONLINE` 后，ModelReadConnectionService 启动独立的后台短会话，MmsAssociation 分别发起源地址绑定的 TCP 检查和异步 MMS 关联。每次操作复核 Windows 所选接口的专用路由；两阶段都使用有界截止时间。Qt 收到结果前后台即回收句柄，取消后旧进度通过会话标记丢弃。页面切换保留任务中心的取消入口。在线结果与 DEMO、监控和 SclSnapshot 各自独立。 [Task1 P1](Tasks/Task1.md#9-p1-单机连接)
 
 P2 在同一短关联内由 MmsModelReader 逐页读取域、变量和数据集目录，查询模型类型与控制块字段。作用域包含会话、MMS 域、原始 item、FC、成员原始序号、数组索引和组件。分类目录、服务访问结果和协议值分别建模。ModelReadResultView 在后台筛选不可变结果，按页显示，隐藏页取消筛选；JSON 报告在后台序列化并排他发布。 [Task1 P2](Tasks/Task1.md#10-p2-在线模型与报告)
 
 P3 的 ModelReadDiscovery 先按所选接口前缀预览，后台复用单端点路由核验和短关联，目录确认最多取 1 页域名及 2 页变量名。ModelReadSclComparison 消费不可变 SclSnapshot 的 MMS、引用和流索引，使用独立在线 DTO 按完整身份对照。候选提取、对照与分类索引均由后台完成，文件、目标或范围变化时清除旧对照。对照表每页 100 行，检查器保留文件指纹、来源行与在线状态。分类 CSV 复用 SCL CSV 转义和在线报告排他发布。 [Task1 P3](Tasks/Task1.md#11-p3-scl-对照与限定发现)
+
+Task2.1 按设备与连接、在线结果和工程对照组织导航。MMS 后台按阶段发布目录页、模型记录和请求计数，类型任务有确定计划时再显示阶段内处理量。阶段切换立即发布，同阶段更新节流，GUI 通过会话和取消令牌丢弃迟到快照。阶段进度与结果覆盖分别呈现，取消沿用任务中心和页面的同一服务。单次显式定值值快照是 Task2.2 的接入范围。 [Task2 设计与验证](Tasks/Task2.md)
 
 P4 内部验收对应 Windows x64 Debug 的在线构建。运行包保留 DeployRuntime 的 Qt 插件和递归依赖，Redis 使用便携配置。验收按运行包散列关联清洁 PATH 启动、回归和用户手动结论。 [Task1 P4](Tasks/Task1.md#12-p4-内部验收与交付)
 

@@ -128,9 +128,10 @@ void OnValue(uint32_t, void* context, MmsError error, MmsValue* value)
 
 class Reader {
 public:
-    Reader(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeout, const OnlineReadLimits& limits)
+    Reader(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeout, const OnlineReadLimits& limits,
+        std::function<void(const ModelReadProgress&)> progress = {})
         : m_client(std::move(client)), m_mms(IedConnection_getMmsConnection(m_client.get())),
-          m_canceled(canceled), m_requestTimeout(requestTimeout)
+          m_canceled(canceled), m_requestTimeout(requestTimeout), m_progress(std::move(progress))
     {
         m_result.limits = limits;
         m_result.sampledUtc = QDateTime::currentDateTimeUtc();
@@ -146,6 +147,7 @@ public:
 
     ModelReadOnlineResult Read()
     {
+        SetPhase(ModelReadPhase::Directory);
         const auto domains = Names(List::Domains, {});
         for (int i = 0; i < int(Category::Count); ++i)
             Note(Category(i), {}, {}, "domains", domains.status, domains.error);
@@ -162,12 +164,19 @@ public:
                 ReadDomain(domain);
         }
         m_directoriesDone = m_stop == Status::Available && domains.status == Status::Available;
-        for (const auto& job : m_types) {
-            if (!Continue())
-                break;
-            ReadNodeType(job.first, job.second);
+        if (!m_types.isEmpty() && Continue()) {
+            m_progressState.typesPlanned = int(m_types.size());
+            SetPhase(ModelReadPhase::Types);
+            for (const auto& job : m_types) {
+                if (!Continue())
+                    break;
+                ReadNodeType(job.first, job.second);
+                if (m_stop == Status::Available)
+                    ++m_progressState.typesProcessed;
+            }
         }
         Finalize();
+        SetPhase(ModelReadPhase::Closing);
         return std::move(m_result);
     }
 
@@ -187,6 +196,23 @@ public:
     }
 
 private:
+    void SetPhase(ModelReadPhase phase)
+    {
+        m_progressState.phase = phase;
+        PublishProgress(true);
+    }
+
+    void PublishProgress(bool force = false)
+    {
+        constexpr int UpdateIntervalMs = 125;
+        if (!m_progress || (!force && m_clock.elapsed() - m_progressAt < UpdateIntervalMs))
+            return;
+        m_progressAt = m_clock.elapsed();
+        m_progressState.requests = m_result.requests;
+        m_progressState.modelRecords = int(CategoryResult(Category::Model).records.size());
+        m_progress(m_progressState);
+    }
+
     enum class List { Domains, Variables, DataSets };
     struct NameResult {
         QVector<QByteArray> names;
@@ -231,12 +257,14 @@ private:
         m_call.Reset();
         ++m_result.requests;
         request();
+        PublishProgress();
         if (m_call.error != MMS_ERROR_NONE)
             return ServiceStatus(m_call.error);
         QElapsedTimer elapsed;
         elapsed.start();
         while (!m_call.done && Continue() && elapsed.elapsed() <= m_requestTimeout) {
             IedConnection_tick(m_client.get());
+            PublishProgress();
             if (!m_call.done)
                 QThread::msleep(2);
         }
@@ -275,6 +303,8 @@ private:
                 result.error = m_call.error;
                 return result;
             }
+            ++m_progressState.pagesReceived;
+            PublishProgress();
             QByteArray last;
             bool advanced = false;
             for (auto entry = m_call.names ? LinkedList_getNext(m_call.names) : nullptr; entry; entry = LinkedList_getNext(entry)) {
@@ -603,6 +633,9 @@ private:
     MmsConnection m_mms;
     const std::atomic_bool& m_canceled;
     int m_requestTimeout;
+    std::function<void(const ModelReadProgress&)> m_progress;
+    ModelReadProgress m_progressState;
+    qint64 m_progressAt = 0;
     ModelReadOnlineResult m_result;
     QElapsedTimer m_clock;
     Status m_stop = Status::Available;
@@ -616,9 +649,10 @@ private:
 } // namespace
 
 ModelReadOnlineResult ReadMmsModel(MmsReadClient client, const std::atomic_bool& canceled,
-    int requestTimeoutMs, const OnlineReadLimits& limits)
+    int requestTimeoutMs, const OnlineReadLimits& limits,
+    const std::function<void(const ModelReadProgress&)>& progress)
 {
-    return Reader(std::move(client), canceled, requestTimeoutMs, limits).Read();
+    return Reader(std::move(client), canceled, requestTimeoutMs, limits, progress).Read();
 }
 
 bool ConfirmIecDirectory(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeoutMs)

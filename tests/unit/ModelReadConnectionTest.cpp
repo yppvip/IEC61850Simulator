@@ -257,12 +257,37 @@ private slots:
         IedServer_start(peer.server, endpoint.port);
         QVERIFY(IedServer_isRunning(peer.server));
         ModelReadConnectionService service;
+        QVector<ModelReadPhase> phases;
+        ModelReadProgress previous;
+        QUuid progressSession;
+        connect(&service, &ModelReadConnectionService::Changed, this, [&] {
+            if (!service.Active())
+                return;
+            const auto& state = service.Current();
+            if (progressSession.isNull())
+                progressSession = state.id;
+            QCOMPARE(state.id, progressSession);
+            const auto& progress = state.progress;
+            QVERIFY(progress.pagesReceived >= previous.pagesReceived);
+            QVERIFY(progress.requests >= previous.requests);
+            QVERIFY(progress.modelRecords >= previous.modelRecords);
+            if (phases.isEmpty() || phases.back() != progress.phase)
+                phases.append(progress.phase);
+            previous = progress;
+        });
         QVERIFY(service.ReadModel(endpoint));
         QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 6000);
         const auto& evidence = service.Current();
         QVERIFY(evidence.model);
         const auto& result = *evidence.model;
         const auto& model = result.categories[int(OnlineCategory::Model)];
+        QCOMPARE(phases, (QVector<ModelReadPhase>{ModelReadPhase::Association, ModelReadPhase::Directory,
+            ModelReadPhase::Types, ModelReadPhase::Closing}));
+        QCOMPARE(evidence.progress.requests, result.requests);
+        QCOMPARE(evidence.progress.pagesReceived, result.pages);
+        QCOMPARE(evidence.progress.modelRecords, model.records.size());
+        QVERIFY(evidence.progress.typesPlanned > 0);
+        QCOMPARE(evidence.progress.typesProcessed, evidence.progress.typesPlanned);
         const auto type = [&](const QString& item) {
             for (const auto& row : model.records)
                 if (row.item == item)

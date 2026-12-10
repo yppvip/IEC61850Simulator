@@ -2,7 +2,6 @@
 #include "UiTaskJournal.hpp"
 #include "UiDiagnostics.hpp"
 #include "SimulationService.hpp"
-#include "ModelReadService.hpp"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QSettings>

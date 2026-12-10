@@ -6,6 +6,8 @@
 
 模型读取在线版的两张校订状态稿已归档到 [模型读取](model-read/)，画面及落地约束见 [Task1 设计](../../docs/Tasks/Task1.md)。
 
+在线读取完善的校订稿包括 [在线读取进度](model-read/task2-reading-progress.png) 和 [定值与部分结果](model-read/task2-settings-partial.png)。字段与交互约束见 [Task2](../../docs/Tasks/Task2.md#3-页面结构与交互)。
+
 ## 项目内的屏（5 张 + 1 文档屏）
 
 | # | 屏名 | 用途 |

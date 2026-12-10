@@ -60,6 +60,17 @@ struct OnlineReadLimits {
     int totalTimeoutMs = 60000;
 };
 
+enum class ModelReadPhase { Association, Directory, Types, Closing };
+
+struct ModelReadProgress {
+    ModelReadPhase phase = ModelReadPhase::Association;
+    int pagesReceived = 0;
+    int modelRecords = 0;
+    int requests = 0;
+    int typesProcessed = 0;
+    int typesPlanned = 0;
+};
+
 struct ModelReadOnlineResult {
     std::array<OnlineCategoryResult, int(OnlineCategory::Count)> categories;
     OnlineReadLimits limits;

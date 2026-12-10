@@ -13,7 +13,6 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
-#include <QTabBar>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
@@ -89,12 +88,6 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_summary = TextLabel();
     m_summary->setObjectName("OnlineModelSummary");
     layout->addWidget(m_summary);
-    m_categories = new QTabBar;
-    m_categories->setObjectName("OnlineModelCategories");
-    m_categories->setUsesScrollButtons(true);
-    for (auto title : Titles)
-        m_categories->addTab(UiText(title));
-    layout->addWidget(m_categories);
     auto* query = new QHBoxLayout;
     m_find = new QLineEdit;
     m_find->setObjectName("OnlineModelFilter");
@@ -103,7 +96,6 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_find->setMinimumHeight(28);
     query->addWidget(m_find, 1);
     m_findButton = Action(query, "OnlineModelApplyFilter");
-    m_cancel = Action(query, "OnlineModelCancel");
     layout->addLayout(query);
 
     m_table = new QTableWidget(0, 5);
@@ -138,14 +130,12 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_exportNotice->hide();
     layout->addWidget(m_exportNotice);
 
-    connect(m_categories, &QTabBar::currentChanged, this, &ModelReadResultView::RequestRows);
     connect(m_find, &QLineEdit::returnPressed, this, &ModelReadResultView::RequestRows);
     connect(m_find, &QLineEdit::textChanged, this, [this](const QString& value) {
         if (value.isEmpty())
             RequestRows();
     });
     connect(m_findButton, &QPushButton::clicked, this, &ModelReadResultView::RequestRows);
-    connect(m_cancel, &QPushButton::clicked, this, &ModelReadResultView::CancelRequested);
     connect(m_previous, &QPushButton::clicked, this, [this] { --m_page; Render(); });
     connect(m_next, &QPushButton::clicked, this, [this] { ++m_page; Render(); });
     connect(m_save, &QPushButton::clicked, this, [this] { Export(false); });
@@ -178,7 +168,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
 
 const OnlineCategoryResult* ModelReadResultView::Category() const
 {
-    return m_evidence.model ? &m_evidence.model->categories[m_categories->currentIndex()] : nullptr;
+    return m_evidence.model ? &m_evidence.model->categories[int(m_category)] : nullptr;
 }
 
 void ModelReadResultView::SetEvidence(const ModelReadConnectionEvidence& evidence)
@@ -190,14 +180,20 @@ void ModelReadResultView::SetEvidence(const ModelReadConnectionEvidence& evidenc
     RequestRows();
 }
 
-void ModelReadResultView::SetActivity(bool reading, bool canCancel, const QString& message)
+void ModelReadResultView::SetCategory(OnlineCategory category)
 {
-    if (m_reading == reading && m_canCancel == canCancel && m_activity == message)
+    if (m_category == category)
         return;
+    m_category = category;
+    m_exportNotice->hide();
+    RequestRows();
+}
+
+void ModelReadResultView::SetReading(bool reading)
+{
     m_reading = reading;
-    m_canCancel = canCancel;
-    m_activity = message;
-    Render();
+    m_save->setEnabled(Category() && !m_exportActive && !m_reading);
+    m_saveCsv->setEnabled(m_save->isEnabled());
 }
 
 void ModelReadResultView::RequestRows()
@@ -217,7 +213,7 @@ void ModelReadResultView::StartFilter()
     const auto snapshot = m_evidence.model;
     if (m_filterActive || !m_filterPending || !snapshot || !isVisible())
         return;
-    const auto category = m_categories->currentIndex();
+    const auto category = int(m_category);
     const auto query = m_find->text().trimmed();
     m_filterEpoch = m_epoch;
     m_filterActive = true;
@@ -250,9 +246,9 @@ void ModelReadResultView::Render()
         m_summary->setText(QStringLiteral("%1:%2 · %3 · %4\n%5")
             .arg(endpoint.target).arg(endpoint.port).arg(StatusText(m_evidence.model->status))
             .arg(DisplayDateTime(m_evidence.finishedUtc))
-            .arg(UiText("本分类 %1 · %2 条记录").arg(StatusText(bucket->status)).arg(bucket->records.size())));
+            .arg(UiText("%1 · %2 · %3 条记录").arg(UiText(Titles[int(m_category)]), StatusText(bucket->status)).arg(bucket->records.size())));
     } else {
-        m_summary->setText(m_activity.isEmpty() ? UiText("暂无在线读取结果。") : m_activity);
+        m_summary->setText(UiText("暂无在线读取结果。"));
     }
 
     const QSignalBlocker tableBlock(m_table);
@@ -283,7 +279,6 @@ void ModelReadResultView::Render()
     m_next->setEnabled(first + count < m_rows.size());
     m_save->setEnabled(bucket && !m_exportActive && !m_reading);
     m_saveCsv->setEnabled(m_save->isEnabled());
-    m_cancel->setEnabled(m_canCancel);
     m_pageLabel->setText(count ? UiText("第 %1–%2 条 · 共 %3 条").arg(first + 1).arg(first + count).arg(m_rows.size())
         : m_filterActive ? UiText("正在筛选") : UiText("没有匹配记录"));
     InspectSelection();
@@ -319,7 +314,7 @@ void ModelReadResultView::InspectSelection()
     for (const auto& field : record.fields) {
         auto name = field.name;
         auto value = field.value;
-        if (OnlineCategory(m_categories->currentIndex()) == OnlineCategory::Goose && name == "GoID")
+        if (m_category == OnlineCategory::Goose && name == "GoID")
             name = UiText("GOOSE 标识（appID / goID）") + " [GoID]";
         if (name.endsWith("$APPID", Qt::CaseInsensitive)) {
             bool ok = false;
@@ -340,11 +335,8 @@ void ModelReadResultView::InspectSelection()
 
 void ModelReadResultView::Retranslate()
 {
-    for (int i = 0; i < int(OnlineCategory::Count); ++i)
-        m_categories->setTabText(i, UiText(Titles[i]));
     m_find->setPlaceholderText(UiText("筛选当前分类的引用或类型"));
     m_findButton->setText(UiText("筛选"));
-    m_cancel->setText(UiText("取消读取"));
     m_previous->setText(UiText("上一页"));
     m_next->setText(UiText("下一页"));
     m_save->setText(UiText("导出读取报告"));
@@ -385,7 +377,7 @@ void ModelReadResultView::Export(bool csv)
     const auto evidence = m_evidence;
     if (!evidence.model || m_exportActive)
         return;
-    const auto category = OnlineCategory(m_categories->currentIndex());
+    const auto category = m_category;
     const QString suffix = csv ? ".csv" : ".json";
     const auto title = csv ? UiText("导出本类 CSV") : UiText("导出读取报告");
     const auto name = csv ? QStringLiteral("Online.%1.csv").arg(QString::fromLatin1(OnlineCategoryKey(category)))

@@ -1,6 +1,6 @@
 # IEC61850Simulator
 
-IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前支持 SCL 离线解析、分析与查阅，提供模型读取、仿真、监控及观测演示流程。内部实验构建支持 MMS 装置发现、在线模型浏览、SCL 对照、JSON 报告及分类 CSV。
+IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前支持 SCL 离线解析、分析与查阅，以及本地仿真、监控和观测流程。内部实验构建支持 MMS 装置发现、在线模型读取、SCL 对照、JSON 报告及分类 CSV。
 
 ## 当前能力
 
@@ -8,14 +8,14 @@ IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking Sys
 - 按工程 / IED 查阅信号、报告、数据集成员、GOOSE/SV 收发配置及 MMS 地址；支持业务 / 结构镜头、统一历史、工程搜索和当前表筛选。
 - 查看声明、实例、模板、单位和引用组成证据，执行已支持规则的离线校核，导出问题与单位修订提案。受控 SCL 副本导出默认关闭。
 - 六模块外壳：SCL 分析、模型读取、IED 仿真、数据监控、观测台、设置。支持独立布局、深浅主题、中英文、命令、任务和诊断。
-- 模型读取、仿真、监控使用本地 DEMO 服务；观测台组合只读 FILE 与本地 SIM/MON 源，保存独立场景 JSON。
+- 仿真和监控使用本地 DEMO 服务；观测台组合只读 FILE 与本地 SIM/MON 源，保存独立场景 JSON。
 - Redis 通过 hiredis 在后台执行目标地址 PING；不可用时提示故障，离线功能仍可使用。
 
 SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证仍待补齐。DEMO 不建立设备连接，不提供真实 MMS 服务、报告订阅或 GOOSE/SV 收发。能力详情见 [功能手册](docs/FunctionSummary.md)。
 
-内部实验构建中，在「模型读取 → 实验网只读」选择实验网卡及源 IPv4，再输入目标 IPv4 和端口。可测试连接、读取装置模型，或到「装置发现」预览并探测最多 32 个获准地址。「在线读取结果」按 MMS 模型、数据集、报告、GOOSE 和 SV 分组，可导出 JSON 报告或当前分类 CSV。打开本地 SCL 工程后，可在「SCL 对照」选择 IED/AP/Server，并对照当前目标的读取结果。 [Task1](docs/Tasks/Task1.md#11-p3-scl-对照与限定发现)
+从「模型读取 → 设备与连接 → 已知地址」选择实验网卡及源 IPv4，输入目标 IPv4 和端口，即可测试连接或发起读取。活动任务显示阶段、耗时、目录页、模型记录数和请求数，可从本模块各页或任务中心取消。通过「装置发现」可预览并探测最多 32 个获准地址。「在线结果」按 MMS 模型、数据集、报告、GOOSE 和 SV 查阅，支持 JSON 报告及分类 CSV。打开本地 SCL 工程后，可在「工程对照 → SCL 对照」选择 IED/AP/Server。默认构建会显示在线读取未启用。 [Task2](docs/Tasks/Task2.md)
 
-模型读取已通过 P4 内部验收。Windows x64 Debug 运行包位于本地 `build/task1-model-read-p4-20261210/runtime/`。 [验收与交付](docs/Tasks/Task1.md#12-p4-内部验收与交付)
+原在线协议能力已通过 Task1 P4 内部验收。历次验证与当前交付记录见 [VALIDATION](docs/VALIDATION.md)。
 
 ## 文档入口
 
@@ -27,6 +27,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [使用与部署](docs/Task12Handoff.md) | 启动、快捷键、能力矩阵、预算、复跑与打包 |
 | [验证与后续事项](docs/VALIDATION.md) | 最近交付结果、历史未关闭项和后续方向 |
 | [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
+| [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 

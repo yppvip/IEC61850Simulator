@@ -8,7 +8,6 @@
 class QLabel;
 class QLineEdit;
 class QPushButton;
-class QTabBar;
 class QTableWidget;
 
 namespace iec61850sim {
@@ -18,11 +17,11 @@ class ModelReadResultView final : public QWidget {
 public:
     explicit ModelReadResultView(QWidget* parent = nullptr);
     void SetEvidence(const ModelReadConnectionEvidence& evidence);
-    void SetActivity(bool reading, bool canCancel, const QString& message);
+    void SetCategory(OnlineCategory category);
+    void SetReading(bool reading);
     void InspectSelection();
 
 signals:
-    void CancelRequested();
     void Detail(const QString& identity, const QString& properties, const QString& evidence);
 
 protected:
@@ -48,15 +47,13 @@ private:
     std::shared_ptr<std::atomic_bool> m_filterCancel;
     bool m_exportActive = false;
     bool m_reading = false;
-    bool m_canCancel = false;
+    OnlineCategory m_category = OnlineCategory::Model;
     int m_page = 0;
     QVector<int> m_rows;
-    QString m_activity;
     QLabel *m_summary, *m_pageLabel, *m_exportNotice;
-    QTabBar* m_categories;
     QLineEdit* m_find;
     QTableWidget* m_table;
-    QPushButton *m_findButton, *m_previous, *m_next, *m_save, *m_saveCsv, *m_cancel;
+    QPushButton *m_findButton, *m_previous, *m_next, *m_save, *m_saveCsv;
 };
 
 } // namespace iec61850sim
