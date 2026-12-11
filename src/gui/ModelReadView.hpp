@@ -21,6 +21,7 @@ class ModelReadDiscoveryView;
 class ModelReadProgressBar;
 class ModelReadResultView;
 class ModelReadSclView;
+class ModelReadSettingsView;
 struct SclSnapshot;
 
 class ModelReadView final : public QWidget {
@@ -69,11 +70,12 @@ private:
     QPlainTextEdit* m_source;
 
     QStackedWidget* m_pages;
-    QWidget *m_connectionForm, *m_addressPage, *m_settingsPage;
+    QWidget *m_connectionForm, *m_addressPage;
     ModelReadResultView* m_onlineResults;
     ModelReadDiscoveryView* m_discovery;
     ModelReadSclView* m_onlineScl;
-    QLabel *m_connectionStatus, *m_settingsNotice;
+    ModelReadSettingsView* m_settingsPage;
+    QLabel* m_connectionStatus;
     QComboBox* m_interfaces;
     QLineEdit* m_target;
     QSpinBox *m_targetPort, *m_connectionTimeout;
@@ -83,7 +85,7 @@ private:
     QWidget *m_progressPanel, *m_stepList;
     ModelReadProgressBar* m_progressBar;
     QLabel *m_progressTitle, *m_elapsedLabel, *m_counts;
-    QLabel *m_stepTitles[4], *m_stepStates[4];
+    QLabel *m_stepTitles[5], *m_stepStates[5];
     QPushButton* m_cancelConnection;
     QTimer* m_elapsedTimer;
     QObject* m_taskOwner = nullptr;

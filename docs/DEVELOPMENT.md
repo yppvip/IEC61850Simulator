@@ -1,6 +1,6 @@
 # 开发架构与当前实现
 
-更新：2026-12-10。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。实验构建支持单机 TCP/MMS 连接及只读模型读取。仿真与监控提供本地 DEMO，观测台可组合 FILE/SIM/MON。
+更新：2026-12-11。Qt Widgets + ADS 应用支持 SCL 离线解析与查阅。实验构建支持单机 TCP/MMS 连接及只读模型和定值读取。仿真与监控提供本地 DEMO，观测台可组合 FILE/SIM/MON。
 
 ## 模块职责
 
@@ -66,7 +66,9 @@ P2 在同一短关联内由 MmsModelReader 逐页读取域、变量和数据集�
 
 P3 的 ModelReadDiscovery 先按所选接口前缀预览，后台复用单端点路由核验和短关联，目录确认最多取 1 页域名及 2 页变量名。ModelReadSclComparison 消费不可变 SclSnapshot 的 MMS、引用和流索引，使用独立在线 DTO 按完整身份对照。候选提取、对照与分类索引均由后台完成，文件、目标或范围变化时清除旧对照。对照表每页 100 行，检查器保留文件指纹、来源行与在线状态。分类 CSV 复用 SCL CSV 转义和在线报告排他发布。 [Task1 P3](Tasks/Task1.md#11-p3-scl-对照与限定发现)
 
-Task2.1 按设备与连接、在线结果和工程对照组织导航。MMS 后台按阶段发布目录页、模型记录和请求计数，类型任务有确定计划时再显示阶段内处理量。阶段切换立即发布，同阶段更新节流，GUI 通过会话和取消令牌丢弃迟到快照。阶段进度与结果覆盖分别呈现，取消沿用任务中心和页面的同一服务。单次显式定值值快照是 Task2.2 的接入范围。 [Task2 设计与验证](Tasks/Task2.md)
+模型读取按设备与连接、在线结果和工程对照组织导航。MMS 后台按阶段发布目录页、模型记录和请求计数，定值计划固定后展示阶段内处理量及结果计数。阶段切换立即发布，同阶段更新节流，GUI 通过会话和取消令牌丢弃迟到快照。阶段进度与结果覆盖分别呈现，任务中心和页面共用取消入口。 [Task2 设计与验证](Tasks/Task2.md)
+
+`src/core/modelread/ModelReadSettings` 从已取得的目录和类型生成有界计划，`src/iec61850/mms/MmsModelReader` 用同一关联依次获取定值、同对象元数据及同 LD 的设置组字段。`OnlineSettingsResult` 保存独立行与共享字段样本，普通模型分类先完成覆盖判定。`ModelReadSettingsScl` 在后台投影当前唯一匹配的 SCL 范围，保留实例、模板及来源行。`src/gui/modelread/ModelReadSettingsView` 分页筛选冻结结果并接入四页检查器。传输终止后，重新筛选、切换文件及切换语言仅更新视图。 [定值计划、证据与上限](Tasks/Task2.md#8-task22-定值页与证据)
 
 P4 内部验收对应 Windows x64 Debug 的在线构建。运行包保留 DeployRuntime 的 Qt 插件和递归依赖，Redis 使用便携配置。验收按运行包散列关联清洁 PATH 启动、回归和用户手动结论。 [Task1 P4](Tasks/Task1.md#12-p4-内部验收与交付)
 

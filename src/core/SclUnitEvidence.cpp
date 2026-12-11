@@ -342,9 +342,7 @@ SclUnitEvidence Projector::Run()
     const auto known = [](SclUnitState state) { return state == SclUnitState::Resolved || state == SclUnitState::Compatible || state == SclUnitState::RuleDefault; };
     if (!known(out.siUnit.state)) { out.state = out.siUnit.state; return out; }
     if (!known(out.multiplier.state) || !out.multiplier.exponent) { out.state = out.multiplier.state; return out; }
-    static const QSet<QString> knownUnits{"","m","s","A","V","W","VA","VAr","Hz","ohm","F","H","S","J","Pa",
-        "kg","deg","rad",QString::fromUtf8("°C"),"dB","dBm",QString::fromUtf8("m²"),QString::fromUtf8("m³"),"m/s","V/Hz","Wh","VAh","VArh"};
-    if (!knownUnits.contains(out.siUnit.literal)) {
+    if (!IsSupportedUnitLiteral(out.siUnit.literal)) {
         out.state = SclUnitState::Unsupported; out.limitation = QStringLiteral("文件枚举可解析；物理单位语义未支持。"); return out;
     }
     out.formula = UnitFormula(out.siUnit.literal,*out.multiplier.exponent);

@@ -3,6 +3,7 @@
 #include "modelread/ModelReadDiscovery.hpp"
 #include "modelread/ModelReadSclComparison.hpp"
 #include <QWidget>
+#include <optional>
 
 class QCheckBox;
 class QComboBox;
@@ -49,11 +50,13 @@ public:
     void SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot, bool stale);
     void SetOnline(const ModelReadConnectionEvidence& online, bool busy);
     void InspectSelection();
+    std::optional<ModelReadSclScope> SelectedScope() const;
 
 signals:
     void OpenScl();
     void TargetSelected(const QString& ip);
     void Detail(const QString& identity, const QString& properties, const QString& evidence, const QString& source);
+    void ScopeChanged();
 
 protected:
     void showEvent(QShowEvent* event) override;

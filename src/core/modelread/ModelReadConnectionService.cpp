@@ -23,9 +23,11 @@ ModelReadConnectionService::ModelReadConnectionService(QObject* parent) : QObjec
         if (m_cancel->load()) {
             result.state = ModelReadConnectState::Canceled;
             result.errorCode = 0;
-            if (result.model && result.model->status != OnlineStatus::Canceled) {
+            if (result.model && (result.model->status != OnlineStatus::Canceled
+                    || result.model->settings.status != OnlineStatus::Canceled)) {
                 auto partial = std::make_shared<ModelReadOnlineResult>(*result.model);
                 partial->status = OnlineStatus::Canceled;
+                partial->settings.status = OnlineStatus::Canceled;
                 result.model = std::move(partial);
             }
         }

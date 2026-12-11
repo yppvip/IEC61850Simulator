@@ -1,4 +1,7 @@
 #include "MmsModelReader.hpp"
+#include "../../core/modelread/ModelReadSettings.hpp"
+#include <cmath>
+#include <limits>
 
 #include "mms_client_connection.h"
 #include "mms_type_spec.h"
@@ -176,6 +179,7 @@ public:
             }
         }
         Finalize();
+        ReadSettings();
         SetPhase(ModelReadPhase::Closing);
         return std::move(m_result);
     }
@@ -429,12 +433,21 @@ private:
         if (type == MMS_ARRAY) {
             StoreType(domain, item + "[]", MmsVariableSpecification_getArrayElementSpecification(spec), depth + 1);
         } else if (type == MMS_STRUCTURE) {
+            const auto fc = Fc(item);
+            const bool setting = (fc == "SG" || fc == "SP")
+                && (item.endsWith("$setVal") || item.contains("$setVal$") || item.contains("$setVal[]")
+                    || item.contains("$setMag[]"));
+            QStringList members;
             for (int i = 0; i < MmsVariableSpecification_getSize(spec) && Continue(); ++i) {
                 auto* child = MmsVariableSpecification_getChildSpecificationByIndex(spec, i);
                 const auto name = child ? QString::fromLatin1(MmsVariableSpecification_getName(child)) : QString();
+                if (setting)
+                    members.append(name);
                 if (!name.isEmpty())
                     StoreType(domain, item + '$' + name, child, depth + 1);
             }
+            if (setting)
+                m_settingMembers[domain].insert(item, std::move(members));
         }
     }
 
@@ -517,7 +530,46 @@ private:
             Note(Category::DataSets, domain, item, "data-set-members", Continue() ? Status::Unknown : m_stop);
     }
 
-    void StoreValue(OnlineRecord& row, const QString& path, MmsValue* value, MmsVariableSpecification* spec, int depth)
+    const OnlineRecord* Catalog(const QString& domain, const QString& item) const
+    {
+        const auto scoped = m_modelIndex.constFind(domain);
+        if (scoped == m_modelIndex.cend())
+            return nullptr;
+        const auto hit = scoped->constFind(item);
+        return hit == scoped->cend() ? nullptr : &m_result.categories[int(Category::Model)].records[*hit];
+    }
+
+    void EncodeSettingScalar(OnlineField& field, MmsValue* value, int size)
+    {
+        const auto type = MmsValue_getType(value);
+        if (type == MMS_FLOAT) {
+            const double number = MmsValue_toDouble(value);
+            field.value = number == 0.0 && std::signbit(number) ? QStringLiteral("-0") : QString::number(number, 'g',
+                size == 32 ? std::numeric_limits<float>::max_digits10 : std::numeric_limits<double>::max_digits10);
+            if (!std::isfinite(number))
+                field.status = Status::Unsupported;
+        } else if (type == MMS_INTEGER || type == MMS_UNSIGNED) {
+            const int encoded = MmsValue_encodeMmsData(value, nullptr, 0, false);
+            if (type == MMS_UNSIGNED && size >= 0 && size <= 32 && encoded <= 7) {
+                field.value = QString::number(MmsValue_toUint32(value));
+            } else if (encoded > 2 && encoded <= 10) {
+                const auto number = MmsValue_toInt64(value);
+                if (type == MMS_INTEGER || number >= 0)
+                    field.value = QString::number(number);
+            }
+            if (field.value.isEmpty()) {
+                field.status = Status::Unsupported;
+                if (encoded > 0 && encoded <= 64) {
+                    QByteArray data(encoded, '\0');
+                    MmsValue_encodeMmsData(value, reinterpret_cast<uint8_t*>(data.data()), 0, true);
+                    field.value = QStringLiteral("BER 0x") + QString::fromLatin1(data.toHex().toUpper());
+                }
+            }
+        }
+    }
+
+    void StoreValue(OnlineRecord& row, const QString& path, MmsValue* value, MmsVariableSpecification* spec, int depth,
+        const QString& settingPath = {})
     {
         if (depth > m_result.limits.depth || !Consume()) {
             row.status = Status::Partial;
@@ -529,18 +581,41 @@ private:
             return;
         }
         const auto type = MmsValue_getType(value);
+        const auto* catalog = settingPath.isEmpty() ? nullptr : Catalog(row.domain, settingPath);
+        const bool mismatch = catalog && type != MMS_DATA_ACCESS_ERROR && catalog->type != TypeName(type);
         if (type == MMS_STRUCTURE || type == MMS_ARRAY) {
             const bool sameType = spec && MmsVariableSpecification_getType(spec) == type;
             const auto size = MmsValue_getArraySize(value);
-            if (type == MMS_STRUCTURE && (!sameType || MmsVariableSpecification_getSize(spec) != size))
+            const QStringList* members = nullptr;
+            if (type == MMS_STRUCTURE && !settingPath.isEmpty()) {
+                const auto domain = m_settingMembers.constFind(row.domain);
+                if (domain != m_settingMembers.cend()) {
+                    const auto names = domain->constFind(settingPath);
+                    if (names != domain->cend() && names->size() == size && !mismatch)
+                        members = &*names;
+                }
+            }
+            if (mismatch || (catalog && catalog->typeSize >= 0 && catalog->typeSize != size)
+                || (type == MMS_STRUCTURE && !members && (!sameType || MmsVariableSpecification_getSize(spec) != size)))
                 row.status = Status::Partial;
             for (int i = 0; i < size && Continue(); ++i) {
                 auto* child = !sameType ? nullptr : type == MMS_ARRAY ? MmsVariableSpecification_getArrayElementSpecification(spec)
                     : i < MmsVariableSpecification_getSize(spec) ? MmsVariableSpecification_getChildSpecificationByIndex(spec, i) : nullptr;
-                const auto name = type == MMS_STRUCTURE && child ? QString::fromLatin1(MmsVariableSpecification_getName(child)) : QString();
+                const auto name = members ? members->at(i)
+                    : type == MMS_STRUCTURE && child ? QString::fromLatin1(MmsVariableSpecification_getName(child)) : QString();
                 const auto next = name.isEmpty() ? path + QStringLiteral("[%1]").arg(i)
                     : path.isEmpty() ? name : path + '$' + name;
-                StoreValue(row, next, MmsValue_getElement(value, i), child, depth + 1);
+                QString nextTypePath;
+                if (!settingPath.isEmpty() && !mismatch) {
+                    if (type == MMS_ARRAY)
+                        nextTypePath = settingPath + "[]";
+                    else if (!name.isEmpty())
+                        nextTypePath = settingPath + '$' + name;
+                }
+                // A positional child can still be displayed even without a named type.
+                if (nextTypePath.isEmpty() && !settingPath.isEmpty())
+                    nextTypePath = QStringLiteral("?");
+                StoreValue(row, next, MmsValue_getElement(value, i), child, depth + 1, nextTypePath);
             }
             if (!Continue())
                 row.status = Status::Partial;
@@ -555,6 +630,12 @@ private:
         } else if (type == MMS_VISIBLE_STRING || type == MMS_STRING) {
             const auto* str = MmsValue_toString(value);
             field.value = type == MMS_STRING ? QString::fromUtf8(str) : QString::fromLatin1(str);
+            if (!settingPath.isEmpty() && type == MMS_STRING && field.value.toUtf8() != QByteArray(str)) {
+                field.value = QStringLiteral("0x") + QString::fromLatin1(QByteArray(str).toHex().toUpper());
+                field.status = Status::Unknown;
+            }
+        } else if (!settingPath.isEmpty() && (type == MMS_FLOAT || type == MMS_INTEGER || type == MMS_UNSIGNED)) {
+            EncodeSettingScalar(field, value, catalog && !mismatch ? catalog->typeSize : -1);
         } else if (type == MMS_OCTET_STRING) {
             const auto size = MmsValue_getOctetStringSize(value);
             const auto* bytes = reinterpret_cast<const char*>(MmsValue_getOctetStringBuffer(value));
@@ -568,6 +649,8 @@ private:
                 row.status = Status::Partial;
             }
         }
+        if (mismatch)
+            field.status = Status::Unknown;
         const auto valueBytes = field.value.size() * qsizetype(sizeof(QChar));
         if (valueBytes > m_result.limits.valueBytes - m_valueBytes) {
             field.value.clear();
@@ -577,7 +660,49 @@ private:
         } else {
             m_valueBytes += valueBytes;
         }
+        if (field.status != Status::Available && type != MMS_DATA_ACCESS_ERROR)
+            row.status = depth == 0 ? field.status : Status::Partial;
         row.fields.append(std::move(field));
+    }
+
+    void ReadSettings()
+    {
+        auto& settings = m_result.settings;
+        if (!Continue()) {
+            settings.status = m_stop;
+            return;
+        }
+        settings = PlanModelReadSettings(CategoryResult(Category::Model), m_modelIndex,
+            m_result.limits.records - m_records, m_canceled);
+        m_progressState.settingsPlanned = int(settings.samples.size());
+        if (m_progressState.settingsPlanned > 0)
+            SetPhase(ModelReadPhase::Settings);
+        for (auto& sample : settings.samples) {
+            if (!Continue() || !Consume())
+                break;
+            const auto domain = sample.domain.toLatin1(), item = sample.item.toLatin1();
+            const auto sent = m_result.requests;
+            const auto status = Call([&] {
+                MmsConnection_readVariableAsync(m_mms, nullptr, &m_call.error,
+                    domain.constData(), item.constData(), OnValue, &m_call);
+            });
+            if (m_result.requests == sent)
+                break;
+            sample.status = status;
+            sample.service = "setting-read";
+            sample.serviceError = m_call.error;
+            sample.observedUtc = QDateTime::currentDateTimeUtc();
+            if (sample.status == Status::Available)
+                StoreValue(sample, {}, m_call.value, nullptr, 0, sample.item);
+            ++m_progressState.settingsProcessed;
+            m_progressState.settingsSucceeded += sample.status == Status::Available;
+            m_progressState.settingsDenied += sample.status == Status::Denied;
+            PublishProgress();
+        }
+        settings.status = m_canceled.load() ? Status::Canceled : m_stop != Status::Available ? m_stop
+            : settings.planLimited ? Status::Limited
+            : !settings.directoryComplete || settings.untypedCandidates
+                || m_progressState.settingsSucceeded != m_progressState.settingsPlanned ? Status::Partial : Status::Available;
     }
 
     void ReadControl(Category category, const QString& domain, const QString& item)
@@ -644,7 +769,8 @@ private:
     qsizetype m_valueBytes = 0;
     bool m_directoriesDone = false;
     QVector<QPair<QString, QString>> m_types;
-    QHash<QString, QHash<QString, qsizetype>> m_modelIndex;
+    OnlineModelIndex m_modelIndex;
+    QHash<QString, QHash<QString, QStringList>> m_settingMembers;
 };
 } // namespace
 

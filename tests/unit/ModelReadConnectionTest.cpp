@@ -342,6 +342,156 @@ private slots:
         QCOMPARE(json["categories"].toObject()["dataSets"].toObject()["status"].toString(), QString("partial"));
     }
 
+    void SettingSnapshotOnce()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        auto endpoint = LocalPeer(reservation.serverPort());
+        endpoint.timeoutMs = 1000;
+        reservation.close();
+        auto model = std::unique_ptr<IedModel, decltype(&IedModel_destroy)>(IedModel_create("P2SET"), IedModel_destroy);
+        auto* device = LogicalDevice_create("LD0", model.get());
+        auto* root = LogicalNode_create("LLN0", device);
+        SettingGroupControlBlock_create(root, 1, 2);
+        auto* node = LogicalNode_create("GGIO1", device);
+        const auto asNode = [](auto* pointer) { return reinterpret_cast<ModelNode*>(pointer); };
+        const auto attr = [&](const char* name, ModelNode* parent, DataAttributeType type, FunctionalConstraint fc, int count = 0) {
+            return DataAttribute_create(name, parent, type, fc, 0, count, 0);
+        };
+        auto* pickup = DataObject_create("Pickup", asNode(node), 0);
+        auto* magnitude = attr("setMag", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_SG);
+        auto* setting = attr("f", asNode(magnitude), IEC61850_FLOAT32, IEC61850_FC_SG);
+        auto* bound = attr("maxVal", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
+        auto* upper = attr("f", asNode(bound), IEC61850_FLOAT32, IEC61850_FC_CF);
+        auto* units = attr("units", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
+        auto* unit = attr("SIUnit", asNode(units), IEC61850_ENUMERATED, IEC61850_FC_CF);
+        auto* multiplier = attr("multiplier", asNode(units), IEC61850_ENUMERATED, IEC61850_FC_CF);
+        auto* desc = attr("d", asNode(pickup), IEC61850_VISIBLE_STRING_255, IEC61850_FC_DC);
+        auto* precision = DataObject_create("Precision", asNode(node), 0);
+        auto* base = attr("setVal", asNode(precision), IEC61850_INT64, IEC61850_FC_SG);
+        attr("setVal", asNode(precision), IEC61850_INT64, IEC61850_FC_SE);
+        attr("minVal", asNode(precision), IEC61850_INT64, IEC61850_FC_CF);
+        attr("minVal", asNode(precision), IEC61850_INT64, IEC61850_FC_SP);
+        auto* array = DataObject_create("Points", asNode(node), 0);
+        attr("setVal", asNode(array), IEC61850_INT32, IEC61850_FC_SP, 3);
+        auto* denied = DataObject_create("Denied", asNode(node), 0);
+        attr("setVal", asNode(denied), IEC61850_BOOLEAN, IEC61850_FC_SP);
+        auto* boolean = DataObject_create("Enable", asNode(node), 0);
+        attr("setVal", asNode(boolean), IEC61850_BOOLEAN, IEC61850_FC_SP);
+        struct Counts {
+            std::atomic_int value{0}, description{0}, config{0}, edit{0};
+            std::atomic_bool slowPickup{false};
+        } counts;
+        auto server = std::unique_ptr<sIedServer, decltype(&IedServer_destroy)>(IedServer_create(model.get()), IedServer_destroy);
+        IedServer_setLocalIpAddress(server.get(), "127.0.0.1");
+        IedServer_setReadAccessHandler(server.get(), [](LogicalDevice*, LogicalNode*, DataObject* object,
+            FunctionalConstraint fc, ClientConnection, void* data) {
+            auto& c = *static_cast<Counts*>(data);
+            if (fc == IEC61850_FC_SE)
+                ++c.edit;
+            if (object && QByteArray(object->name) == "Pickup") {
+                c.value += fc == IEC61850_FC_SG;
+                c.description += fc == IEC61850_FC_DC;
+                c.config += fc == IEC61850_FC_CF;
+                if (fc == IEC61850_FC_SG && c.slowPickup.load())
+                    QThread::msleep(300);
+            }
+            return object && QByteArray(object->name) == "Denied" ? DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED
+                : DATA_ACCESS_ERROR_SUCCESS;
+        }, &counts);
+        IedServer_updateFloatAttributeValue(server.get(), setting, 0.125000119f);
+        IedServer_updateFloatAttributeValue(server.get(), upper, 0.0f);
+        IedServer_updateInt32AttributeValue(server.get(), unit, 5);
+        IedServer_updateInt32AttributeValue(server.get(), multiplier, 0);
+        IedServer_updateInt64AttributeValue(server.get(), base, 9007199254740993LL);
+        char caption[] = "Online pickup";
+        IedServer_updateVisibleStringAttributeValue(server.get(), desc, caption);
+        IedServer_start(server.get(), endpoint.port);
+        QVERIFY(IedServer_isRunning(server.get()));
+        ModelReadConnectionService service;
+        bool planned = false;
+        connect(&service, &ModelReadConnectionService::Changed, this, [&] {
+            const auto& progress = service.Current().progress;
+            if (service.Active() && progress.phase == ModelReadPhase::Settings) {
+                QVERIFY(progress.settingsPlanned > 0);
+                planned = true;
+            }
+        });
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 6000);
+        QVERIFY(planned && service.Current().model);
+        const auto result = service.Current().model;
+        const auto& settings = result->settings;
+        QCOMPARE(settings.status, OnlineStatus::Partial);
+        QCOMPARE(settings.rows.size(), 5);
+        QCOMPARE(counts.value.load(), 1);
+        QCOMPARE(counts.description.load(), 1);
+        QCOMPARE(counts.config.load(), 3);
+        QCOMPARE(counts.edit.load(), 0);
+        QSet<QString> references;
+        for (const auto& sample : settings.samples) {
+            QVERIFY(sample.observedUtc.isValid());
+            QVERIFY(!references.contains(sample.domain + '/' + sample.item));
+            references.insert(sample.domain + '/' + sample.item);
+        }
+        QCOMPARE(service.Current().progress.settingsProcessed, settings.samples.size());
+        QCOMPARE(service.Current().progress.settingsDenied, 1);
+        const auto row = [&](const QString& item) {
+            return std::find_if(settings.rows.cbegin(), settings.rows.cend(), [&](const OnlineSetting& candidate) {
+                return settings.samples[candidate.value].item == item;
+            });
+        };
+        const auto measured = row("GGIO1$SG$Pickup$setMag$f");
+        QVERIFY(measured != settings.rows.cend());
+        QCOMPARE(settings.samples[measured->value].fields.front().value, QString("0.125000119"));
+        QCOMPARE(measured->lower, OnlineSetting::Missing);
+        QCOMPARE(settings.samples[measured->upper].fields.front().value, QString("0"));
+        QVERIFY(measured->activeGroup >= 0);
+        const auto integral = row("GGIO1$SG$Precision$setVal");
+        QVERIFY(integral != settings.rows.cend());
+        QCOMPARE(settings.samples[integral->value].fields.front().value, QString("9007199254740993"));
+        QCOMPARE(integral->activeGroup, measured->activeGroup);
+        QCOMPARE(integral->lower, OnlineSetting::Ambiguous);
+        QVERIFY(!references.contains("P2SETLD0/GGIO1$CF$Precision$minVal"));
+        QVERIFY(!references.contains("P2SETLD0/GGIO1$SP$Precision$minVal"));
+        const auto arrayRow = row("GGIO1$SP$Points$setVal");
+        QVERIFY(arrayRow != settings.rows.cend());
+        const auto& points = settings.samples[arrayRow->value];
+        QCOMPARE(points.fields.size(), 3);
+        QCOMPARE(points.fields[1].name, QString("[1]"));
+        const auto switchRow = row("GGIO1$SP$Enable$setVal");
+        QVERIFY(switchRow != settings.rows.cend());
+        QCOMPARE(settings.samples[switchRow->value].fields.front().value, QString("false"));
+        QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(server.get()), 0, 1500);
+
+        auto limits = result->limits;
+        limits.requests = result->requests - 2;
+        QVERIFY(service.ReadModel(endpoint, limits));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 6000);
+        QVERIFY(service.Current().model);
+        const auto& partial = *service.Current().model;
+        QCOMPARE(partial.requests, limits.requests);
+        QCOMPARE(partial.settings.status, OnlineStatus::Limited);
+        QVERIFY(service.Current().progress.settingsProcessed < service.Current().progress.settingsPlanned);
+        QVERIFY(std::any_of(partial.settings.samples.cbegin(), partial.settings.samples.cend(),
+            [](const OnlineRecord& sample) { return sample.status == OnlineStatus::Unread && !sample.observedUtc.isValid(); }));
+
+        counts.slowPickup.store(true);
+        const auto cancel = connect(&service, &ModelReadConnectionService::Changed, this, [&] {
+            if (service.Active() && service.Current().progress.phase == ModelReadPhase::Settings)
+                service.Cancel();
+        });
+        QVERIFY(service.ReadModel(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 6000);
+        disconnect(cancel);
+        QCOMPARE(service.Current().state, State::Canceled);
+        QVERIFY(service.Current().model);
+        QCOMPARE(service.Current().model->settings.status, OnlineStatus::Canceled);
+        QVERIFY(service.Current().progress.settingsProcessed < service.Current().progress.settingsPlanned);
+        QTRY_COMPARE_WITH_TIMEOUT(IedServer_getNumberOfOpenConnections(server.get()), 0, 1500);
+        IedServer_stop(server.get());
+    }
+
     void BoundedDiscovery()
     {
         QTcpServer reservation;

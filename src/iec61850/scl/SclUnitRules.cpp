@@ -48,6 +48,13 @@ QString UnitMultiplierFactor(int exponent)
         : QStringLiteral("0.") + QString(-exponent-1,'0') + '1';
 }
 
+bool IsSupportedUnitLiteral(const QString& literal)
+{
+    static const QSet<QString> units{"","m","s","A","V","W","VA","VAr","Hz","ohm","F","H","S","J","Pa",
+        "kg","deg","rad",QString::fromUtf8("°C"),"dB","dBm",QString::fromUtf8("m²"),QString::fromUtf8("m³"),"m/s","V/Hz","Wh","VAh","VArh"};
+    return units.contains(literal);
+}
+
 QString ComposeUnit(const QString& literal, int exponent)
 {
     if (exponent == 0) return literal.isEmpty() ? QStringLiteral("1（无量纲）") : literal;

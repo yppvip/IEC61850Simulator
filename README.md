@@ -1,6 +1,6 @@
 # IEC61850Simulator
 
-IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前支持 SCL 离线解析、分析与查阅，以及本地仿真、监控和观测流程。内部实验构建支持 MMS 装置发现、在线模型读取、SCL 对照、JSON 报告及分类 CSV。
+IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking System（ADS）构建的 IEC 61850 桌面工具。当前支持 SCL 离线解析、分析与查阅，以及本地仿真、监控和观测流程。内部实验构建支持 MMS 装置发现、在线模型与定值读取、SCL 对照、JSON 报告及分类 CSV。
 
 ## 当前能力
 
@@ -14,6 +14,8 @@ IEC61850Simulator 是使用 C++、CMake、Qt Widgets 与 Qt Advanced Docking Sys
 SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证仍待补齐。DEMO 不建立设备连接，不提供真实 MMS 服务、报告订阅或 GOOSE/SV 收发。能力详情见 [功能手册](docs/FunctionSummary.md)。
 
 从「模型读取 → 设备与连接 → 已知地址」选择实验网卡及源 IPv4，输入目标 IPv4 和端口，即可测试连接或发起读取。活动任务显示阶段、耗时、目录页、模型记录数和请求数，可从本模块各页或任务中心取消。通过「装置发现」可预览并探测最多 32 个获准地址。「在线结果」按 MMS 模型、数据集、报告、GOOSE 和 SV 查阅，支持 JSON 报告及分类 CSV。打开本地 SCL 工程后，可在「工程对照 → SCL 对照」选择 IED/AP/Server。默认构建会显示在线读取未启用。 [Task2](docs/Tasks/Task2.md)
+
+每次手动读取在同一短关联内对计划中的定值及元数据各请求一次。完成后在「在线结果 → 定值」按数据类型、逻辑设备、逻辑节点、FC 或读取状态筛选。表中显示采集值、类型、描述、单位和上下限，选中行可查 MMS 与 SCL 来源及缺失原因。重新采集从「已知地址」显式发起。 [定值页与证据](docs/Tasks/Task2.md#8-task22-定值页与证据)
 
 原在线协议能力已通过 Task1 P4 内部验收。历次验证与当前交付记录见 [VALIDATION](docs/VALIDATION.md)。
 

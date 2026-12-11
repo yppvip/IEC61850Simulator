@@ -93,7 +93,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     };
     capture("connect");
     selectRoute("settings");
-    QVERIFY(ShellVisible(view->findChild<QLabel*>("ModelReadSettingsNotice")));
+    QVERIFY(ShellVisible(view->findChild<QLabel*>("ModelReadSettingsSummary")));
     QVERIFY(!onlineService->Active());
     selectRoute("known-address");
     if (!ModelReadConnectionService::Available()) {
@@ -155,10 +155,43 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* lln0 = LogicalNode_create("LLN0", device);
     auto* node = LogicalNode_create("GGIO1", device);
     CDC_SPS_create("Ind1", reinterpret_cast<ModelNode*>(node), 0);
+    SettingGroupControlBlock_create(lln0, 1, 2);
+    const auto asNode = [](auto* pointer) { return reinterpret_cast<ModelNode*>(pointer); };
+    const auto attr = [](const char* name, ModelNode* parent, DataAttributeType type, FunctionalConstraint fc) {
+        return DataAttribute_create(name, parent, type, fc, 0, 0, 0);
+    };
+    auto* pickup = DataObject_create("Pickup", asNode(node), 0);
+    auto* magnitude = attr("setMag", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_SG);
+    auto* picked = attr("f", asNode(magnitude), IEC61850_FLOAT32, IEC61850_FC_SG);
+    auto* units = attr("units", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
+    auto* si = attr("SIUnit", asNode(units), IEC61850_ENUMERATED, IEC61850_FC_CF);
+    auto* multiplier = attr("multiplier", asNode(units), IEC61850_ENUMERATED, IEC61850_FC_CF);
+    auto* maximum = attr("maxVal", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
+    auto* upper = attr("f", asNode(maximum), IEC61850_FLOAT32, IEC61850_FC_CF);
+    auto* description = attr("d", asNode(pickup), IEC61850_VISIBLE_STRING_255, IEC61850_FC_DC);
+    auto* mode = DataObject_create("Mode", asNode(node), 0);
+    auto* modeValue = attr("setVal", asNode(mode), IEC61850_ENUMERATED, IEC61850_FC_SP);
+    auto* enable = DataObject_create("Enable", asNode(node), 0);
+    attr("setVal", asNode(enable), IEC61850_BOOLEAN, IEC61850_FC_SP);
+    auto* denied = DataObject_create("Denied", asNode(node), 0);
+    attr("setVal", asNode(denied), IEC61850_VISIBLE_STRING_255, IEC61850_FC_SP);
     auto* events = DataSet_create("Events", lln0);
     DataSetEntry_create(events, "GGIO1$ST$Ind1$stVal", -1, nullptr);
     readPeer.server = IedServer_create(readPeer.model);
     IedServer_setLocalIpAddress(readPeer.server, "127.0.0.1");
+    IedServer_updateFloatAttributeValue(readPeer.server, picked, 2.5f);
+    IedServer_updateFloatAttributeValue(readPeer.server, upper, 20.0f);
+    IedServer_updateInt32AttributeValue(readPeer.server, si, 5);
+    IedServer_updateInt32AttributeValue(readPeer.server, multiplier, 0);
+    IedServer_updateInt32AttributeValue(readPeer.server, modeValue, 1);
+    char caption[] = "Online pickup caption";
+    IedServer_updateVisibleStringAttributeValue(readPeer.server, description, caption);
+    IedServer_setReadAccessHandler(readPeer.server, [](LogicalDevice*, LogicalNode*, DataObject* object,
+        FunctionalConstraint fc, ClientConnection, void* deniedObject) {
+        if (object && QByteArray(object->name) == "Pickup" && fc == IEC61850_FC_SG)
+            QThread::msleep(250);
+        return object == deniedObject ? DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED : DATA_ACCESS_ERROR_SUCCESS;
+    }, denied);
     const auto port = peer.serverPort();
     peer.close();
     IedServer_start(readPeer.server, port);
@@ -172,6 +205,10 @@ void MainWindowBaselineTest::ModelReadWorkflow()
             QThread::msleep(850);
         return true;
     }, nullptr);
+    SclAnalysisService settingsSource;
+    settingsSource.Open(QStringLiteral(SCL_FIXTURE_DIR "/Task2Settings.scd"));
+    QTRY_COMPARE(settingsSource.state(), SclAnalysisService::State::Ready);
+    view->SetSclContext(settingsSource.snapshot(), false);
     read->click();
     QVERIFY(onlineService->Active());
     QVERIFY(ShellVisible(cancel) && !progress->isTextVisible());
@@ -190,9 +227,71 @@ void MainWindowBaselineTest::ModelReadWorkflow()
         capture("online-progress-en");
         theme->ApplyLanguage("zh");
     }
+    QTRY_VERIFY(onlineService->Active() && onlineService->Current().progress.phase == ModelReadPhase::Settings);
+    QVERIFY(progress->maximum() > 0);
+    capture("settings-progress");
     QTRY_VERIFY_WITH_TIMEOUT(!onlineService->Active(), 5000);
     QVERIFY(!ShellVisible(progress) && !ShellVisible(cancel));
     QVERIFY(onlineService->LastRead().model);
+    QCOMPARE(routeId(), QString("settings"));
+    auto* settingsTable = view->findChild<QTableWidget*>("ModelReadSettingsRecords");
+    auto* settingTypes = view->findChild<QComboBox*>("ModelReadSettingsType");
+    auto* settingNodes = view->findChild<QComboBox*>("ModelReadSettingsNode");
+    auto* settingConstraints = view->findChild<QComboBox*>("ModelReadSettingsConstraint");
+    QVERIFY(settingsTable && settingTypes && settingNodes && settingConstraints);
+    QTRY_COMPARE(settingsTable->rowCount(), 4);
+    QVERIFY(settingNodes->findData("GGIO1") > 0);
+    QVERIFY(settingConstraints->findData("SG") > 0);
+    settingConstraints->setCurrentIndex(settingConstraints->findData("SG"));
+    QTRY_COMPARE(settingsTable->rowCount(), 1);
+    settingConstraints->setCurrentIndex(0);
+    QTRY_COMPARE(settingsTable->rowCount(), 4);
+    QVERIFY(settingsTable->selectedItems().isEmpty());
+    const auto settingsId = onlineService->LastRead().id;
+    settingTypes->setCurrentIndex(1);
+    QTRY_COMPARE(settingsTable->rowCount(), 1);
+    QVERIFY(settingsTable->item(0, 0)->text().contains("Online pickup caption"));
+    QVERIFY(settingsTable->item(0, 1)->text().contains("2.5"));
+    QVERIFY(settingsTable->item(0, 2)->text().startsWith("A"));
+    QVERIFY(settingsTable->item(0, 4)->text().contains("0.5"));
+    QVERIFY(settingsTable->item(0, 4)->text().contains("20"));
+    settingsTable->selectRow(0);
+    QCOMPARE(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text(), QString("P2VIEWLD0/GGIO1$SG$Pickup$setMag$f"));
+    inspector->SetPage(InspectorPage::Evidence);
+    const auto evidence = inspector->currentWidget()->findChild<QTextBrowser*>()->toPlainText();
+    QVERIFY(evidence.contains("File pickup title"));
+    QVERIFY(evidence.contains("Task2Settings.scd"));
+    QVERIFY(evidence.contains("SHA-256 " + QString::fromLatin1(settingsSource.snapshot()->analysis.sha256)));
+    const bool openInspector = !ShellVisible(inspector);
+    if (openInspector)
+        module->ToggleInspector();
+    QTRY_VERIFY(ShellVisible(inspector));
+    capture("settings-evidence");
+    if (openInspector)
+        module->ToggleInspector();
+    settingTypes->setCurrentIndex(2);
+    QTRY_VERIFY(settingsTable->rowCount() == 1 && settingsTable->item(0, 1)->text().contains("On"));
+    settingTypes->setCurrentIndex(3);
+    QTRY_VERIFY(settingsTable->rowCount() == 1 && settingsTable->item(0, 1)->text().contains("false"));
+    QCOMPARE(onlineService->LastRead().id, settingsId);
+    QVERIFY(!onlineService->Active());
+    settingTypes->setCurrentIndex(0);
+    view->SetSclContext(settingsSource.snapshot(), true);
+    QTRY_COMPARE(settingsTable->rowCount(), 4);
+    settingTypes->setCurrentIndex(2);
+    QTRY_COMPARE(settingsTable->rowCount(), 0);
+    QCOMPARE(onlineService->LastRead().id, settingsId);
+    settingTypes->setCurrentIndex(0);
+    view->SetSclContext(settingsSource.snapshot(), false);
+    QTRY_COMPARE(settingsTable->rowCount(), 4);
+    QVERIFY([&] {
+        for (int i = 0; i < settingsTable->rowCount(); ++i)
+            if (settingsTable->item(i, 0)->text().contains("$Denied$"))
+                return settingsTable->item(i, 5)->text().contains(QStringLiteral("访问拒绝"));
+        return false;
+    }());
+    capture("settings");
+    selectRoute("mms-model");
     auto* records = view->findChild<QTableWidget*>("OnlineModelRecords");
     QVERIFY(records);
     QCOMPARE(routeId(), QString("mms-model"));

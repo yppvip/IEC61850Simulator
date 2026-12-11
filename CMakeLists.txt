@@ -31,6 +31,7 @@ target_link_libraries(MonitoringCore PUBLIC ConnectionProfilesCore Qt${QT_VERSIO
 add_library(ModelReadCore STATIC
     src/core/modelread/ModelReadConnectionService.cpp src/core/modelread/ModelReadConnectionService.hpp
     src/core/modelread/ModelReadOnlineResult.cpp src/core/modelread/ModelReadOnlineResult.hpp
+    src/core/modelread/ModelReadSettings.cpp src/core/modelread/ModelReadSettings.hpp
     src/core/modelread/ModelReadDiscovery.cpp src/core/modelread/ModelReadDiscovery.hpp)
 target_include_directories(ModelReadCore PUBLIC src/core)
 target_link_libraries(ModelReadCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
@@ -103,7 +104,8 @@ set_target_properties(SclApplication PROPERTIES AUTORCC ON)
 target_include_directories(SclApplication PUBLIC src/core)
 target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
 add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
-    src/core/modelread/ModelReadSclComparison.hpp)
+    src/core/modelread/ModelReadSclComparison.hpp
+    src/core/modelread/ModelReadSettingsScl.cpp src/core/modelread/ModelReadSettingsScl.hpp)
 target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 
 option(IEC61850_ENABLE_SCL_UNIT_EXPORT "Enable reviewed T11.4 unit export contracts (no general permission override)" OFF)
@@ -170,6 +172,7 @@ add_executable(${AppTarget}
     src/gui/MainWindow.hpp
     src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
     src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
+    src/gui/modelread/ModelReadSettingsView.cpp src/gui/modelread/ModelReadSettingsView.hpp
     src/gui/modelread/ModelReadP3Views.cpp src/gui/modelread/ModelReadP3Views.hpp
     src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp
     src/gui/SclWorkspace.hpp
@@ -417,6 +420,7 @@ if(BUILD_TESTING)
             tests/integration/MainWindowBaselineTest.cpp
             src/gui/ModelReadView.cpp src/gui/ModelReadView.hpp
             src/gui/modelread/ModelReadResultView.cpp src/gui/modelread/ModelReadResultView.hpp
+            src/gui/modelread/ModelReadSettingsView.cpp src/gui/modelread/ModelReadSettingsView.hpp
             src/gui/modelread/ModelReadP3Views.cpp src/gui/modelread/ModelReadP3Views.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp

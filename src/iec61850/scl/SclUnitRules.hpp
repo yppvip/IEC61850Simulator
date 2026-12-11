@@ -12,6 +12,7 @@ UnitValueKind ClassifyUnitValue(const QString& cdc, const QString& path,
                                const QString& fc, const QString& basicType);
 std::optional<int> UnitMultiplierExponent(const QString& literal, int ordinal);
 QString UnitMultiplierFactor(int exponent);
+bool IsSupportedUnitLiteral(const QString& literal);
 QString ComposeUnit(const QString& literal, int exponent);
 QString UnitFormula(const QString& literal, int exponent);
 }

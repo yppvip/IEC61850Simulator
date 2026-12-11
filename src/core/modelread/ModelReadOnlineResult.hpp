@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QHash>
 #include <QString>
 #include <QVector>
 #include <array>
@@ -60,7 +61,29 @@ struct OnlineReadLimits {
     int totalTimeoutMs = 60000;
 };
 
-enum class ModelReadPhase { Association, Directory, Types, Closing };
+enum class SettingType { Numeric, Enumeration, Boolean, Composite, Other };
+
+struct OnlineSetting {
+    static constexpr int Missing = -1;
+    static constexpr int Unconfirmed = -2;
+    static constexpr int Ambiguous = -3;
+    int value = Missing;
+    int description = Missing, unicodeDescription = Missing;
+    int siUnit = Missing, multiplier = Missing;
+    int lower = Missing, upper = Missing;
+    int activeGroup = Missing, groupCount = Missing;
+};
+
+struct OnlineSettingsResult {
+    QVector<OnlineSetting> rows;
+    QVector<OnlineRecord> samples;
+    OnlineStatus status = OnlineStatus::Unread;
+    bool planLimited = false;
+    bool directoryComplete = false;
+    bool untypedCandidates = false;
+};
+
+enum class ModelReadPhase { Association, Directory, Types, Settings, Closing };
 
 struct ModelReadProgress {
     ModelReadPhase phase = ModelReadPhase::Association;
@@ -69,6 +92,10 @@ struct ModelReadProgress {
     int requests = 0;
     int typesProcessed = 0;
     int typesPlanned = 0;
+    int settingsProcessed = 0;
+    int settingsPlanned = 0;
+    int settingsSucceeded = 0;
+    int settingsDenied = 0;
 };
 
 struct ModelReadOnlineResult {
@@ -78,6 +105,7 @@ struct ModelReadOnlineResult {
     int requests = 0;
     OnlineStatus status = OnlineStatus::Unread;
     QDateTime sampledUtc;
+    OnlineSettingsResult settings;
 };
 
 const char* OnlineCategoryKey(OnlineCategory category);

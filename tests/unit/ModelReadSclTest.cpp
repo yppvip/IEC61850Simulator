@@ -1,4 +1,5 @@
 #include "modelread/ModelReadSclComparison.hpp"
+#include "modelread/ModelReadSettingsScl.hpp"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -157,6 +158,13 @@ private slots:
         QCOMPARE(std::count_if(candidates.scopes.cbegin(), candidates.scopes.cend(), [](const auto& scope) {
             return scope.address == "192.0.2.10" && !scope.unique;
         }), 2);
+        ModelReadConnectionEvidence online;
+        online.model = std::make_shared<ModelReadOnlineResult>();
+        online.endpoint.target = "192.0.2.10";
+        Scl::TaskControl task;
+        const auto projection = ProjectSettingFileEvidence(*fixture.scl.snapshot(), online, std::nullopt, task);
+        QCOMPARE(projection.status, SettingFileStatus::Ambiguous);
+        QVERIFY(projection.rows.isEmpty());
         fixture.canceled.store(true);
         QVERIFY(fixture.Candidates().scopes.isEmpty());
     }

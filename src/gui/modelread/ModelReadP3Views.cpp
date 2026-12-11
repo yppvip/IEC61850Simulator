@@ -312,7 +312,7 @@ ModelReadSclView::ModelReadSclView(QWidget* parent) : QWidget(parent)
         if (candidate && candidate->unique && !m_stale && !m_busy)
             emit TargetSelected(candidate->address);
     });
-    connect(m_scopes, &QComboBox::currentIndexChanged, this, [this] { ClearComparison(); Render(); });
+    connect(m_scopes, &QComboBox::currentIndexChanged, this, [this] { ClearComparison(); Render(); emit ScopeChanged(); });
     connect(m_category, &QComboBox::currentIndexChanged, this, [this] { m_page = 0; Render(); });
     connect(m_onlyDifferences, &QCheckBox::toggled, this, [this] { m_page = 0; Render(); });
     connect(m_previous, &QPushButton::clicked, this, [this] { --m_page; Render(); });
@@ -362,6 +362,12 @@ const ModelReadSclScope* ModelReadSclView::Scope() const
 {
     const int index = m_scopes->currentIndex() - 1;
     return index >= 0 && index < m_candidates.scopes.size() ? &m_candidates.scopes[index] : nullptr;
+}
+
+std::optional<ModelReadSclScope> ModelReadSclView::SelectedScope() const
+{
+    const auto* scope = Scope();
+    return scope && !m_stale ? std::optional{*scope} : std::nullopt;
 }
 
 void ModelReadSclView::SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot, bool stale)

@@ -7,6 +7,7 @@
 #include "UiText.hpp"
 #include "modelread/ModelReadP3Views.hpp"
 #include "modelread/ModelReadResultView.hpp"
+#include "modelread/ModelReadSettingsView.hpp"
 
 #include <QComboBox>
 #include <QFrame>
@@ -34,7 +35,7 @@ namespace {
 constexpr auto GroupTitles = std::array{"设备与连接", "在线结果", "工程对照"};
 constexpr auto RouteTitles = std::array{"已知地址", "装置发现", "MMS 模型", "定值", "数据集", "报告", "GOOSE", "SV", "SCL 对照"};
 constexpr auto RouteIds = std::array{"known-address", "discovery", "mms-model", "settings", "data-sets", "reports", "goose", "sv", "scl-comparison"};
-constexpr auto PhaseTitles = std::array{"建立关联", "模型目录与分类", "类型查询", "关闭关联"};
+constexpr auto PhaseTitles = std::array{"建立关联", "模型目录与分类", "类型查询", "定值与元数据", "关闭关联"};
 
 QLabel* Label(const char* name = "")
 {
@@ -100,9 +101,11 @@ public:
         connect(&m_motion, &QVariantAnimation::valueChanged, this, [this] { update(); });
     }
 
-    void SetActivity(bool active, bool animate)
+    void SetActivity(bool active, bool animate, int processed = 0, int planned = 0)
     {
-        setRange(0, active ? 0 : 1);
+        setRange(0, active ? planned : 1);
+        if (planned > 0)
+            setValue(processed);
         setVisible(active);
         if (animate && m_motion.state() != QAbstractAnimation::Running)
             m_motion.start();
@@ -125,8 +128,9 @@ protected:
         const auto inside = track.adjusted(1, 1, -1, -1);
         const qreal fraction = m_motion.state() == QAbstractAnimation::Running
             ? 1 - qAbs(2 * m_motion.currentValue().toDouble() - 1) : 0.5;
-        const qreal markerWidth = inside.width() / 4;
-        const qreal left = inside.left() + fraction * (inside.width() - markerWidth);
+        const bool determinate = maximum() > 0;
+        const qreal markerWidth = inside.width() * (determinate ? qreal(value()) / maximum() : 0.25);
+        const qreal left = inside.left() + (determinate ? 0 : fraction * (inside.width() - markerWidth));
         painter.setPen(Qt::NoPen);
         painter.setBrush(theme.accent);
         painter.drawRoundedRect(QRectF(left, inside.top(), markerWidth, inside.height()), 2, 2);
@@ -152,11 +156,7 @@ ModelReadView::ModelReadView(QWidget* parent)
     m_onlineResults = new ModelReadResultView;
     m_discovery = new ModelReadDiscoveryView;
     m_onlineScl = new ModelReadSclView;
-    m_settingsPage = new QWidget;
-    auto* settingsLayout = new QVBoxLayout(m_settingsPage);
-    m_settingsNotice = Label("ModelReadSettingsNotice");
-    settingsLayout->addWidget(m_settingsNotice);
-    settingsLayout->addStretch();
+    m_settingsPage = new ModelReadSettingsView;
     for (auto* page : QList<QWidget*>{m_addressPage, m_discovery, m_onlineResults, m_settingsPage, m_onlineScl})
         m_pages->addWidget(page);
     BuildInspector();
@@ -173,6 +173,9 @@ ModelReadView::ModelReadView(QWidget* parent)
     connect(m_discovery, &ModelReadDiscoveryView::ActivityChanged, this, &ModelReadView::RefreshConnection);
     connect(m_onlineScl, &ModelReadSclView::TargetSelected, this, selectTarget);
     connect(m_onlineScl, &ModelReadSclView::OpenScl, this, &ModelReadView::OpenScl);
+    connect(m_onlineScl, &ModelReadSclView::ScopeChanged, this, [this] {
+        m_settingsPage->SetScope(m_onlineScl->SelectedScope());
+    });
     connect(m_onlineScl, &ModelReadSclView::Detail, this,
         [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source) {
             if (m_route == Route::Scl)
@@ -182,6 +185,13 @@ ModelReadView::ModelReadView(QWidget* parent)
         [this](const QString& identity, const QString& properties, const QString& evidence) {
             if (m_pages->currentWidget() == m_onlineResults)
                 Inspect(identity, properties, evidence, UiText("在线读取记录使用 MMS 对象引用。"));
+        });
+    connect(m_settingsPage, &ModelReadSettingsView::Detail, this,
+        [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source, const QString& units) {
+            if (m_route != Route::Settings)
+                return;
+            Inspect(identity, properties, evidence, source);
+            m_units->setPlainText(units);
         });
     connect(m_connection, &ModelReadConnectionService::Changed, this, &ModelReadView::ConnectionChanged);
     Retranslate();
@@ -436,7 +446,8 @@ void ModelReadView::ConnectionChanged()
     const auto state = active ? (result.state == State::Canceling ? "Cancelling"
         : result.state == State::ReadingModel ? "Reading" : "Connecting")
         : result.state == State::Canceled ? "Cancelled"
-        : result.model && result.model->status != OnlineStatus::Available ? "Partial"
+        : result.model && (result.model->status != OnlineStatus::Available
+            || result.model->settings.status != OnlineStatus::Available) ? "Partial"
         : result.state == State::ConnectedAndClosed ? "Completed" : "Failed";
     std::function<void()> cancel;
     if (active && result.state != State::Canceling) {
@@ -450,7 +461,7 @@ void ModelReadView::ConnectionChanged()
     if (!active && m_reviewAfterRead == result.id) {
         m_reviewAfterRead = QUuid{};
         if (result.state == State::ConnectedAndClosed && result.model && m_route == Route::Address) {
-            SelectRoute(Route::Model);
+            SelectRoute(result.model->settings.rows.isEmpty() ? Route::Model : Route::Settings);
             return;
         }
     }
@@ -491,6 +502,7 @@ void ModelReadView::RefreshConnection()
     const auto evidence = displayRead ? lastRead : ModelReadConnectionEvidence{};
     m_onlineResults->SetReading(active && result.readModel);
     m_onlineResults->SetEvidence(evidence);
+    m_settingsPage->SetOnline(evidence);
     m_discovery->SetContext(draft, active || !available);
     m_onlineScl->SetOnline(evidence, busy);
 
@@ -498,6 +510,8 @@ void ModelReadView::RefreshConnection()
         m_onlineResults->InspectSelection();
     else if (m_route == Route::Scl)
         m_onlineScl->InspectSelection();
+    else if (m_route == Route::Settings)
+        m_settingsPage->InspectSelection();
     else if (m_route == Route::Address) {
         Inspect(UiText("已知地址"), m_connection->HasResult() ? QStringLiteral("%1 → %2:%3\n%4")
             .arg(result.endpoint.source, result.endpoint.target).arg(result.endpoint.port)
@@ -524,9 +538,10 @@ void ModelReadView::RenderProgress()
     const auto& progress = evidence.progress;
     const auto phase = int(progress.phase);
     const bool canceling = evidence.state == ModelReadConnectState::Canceling;
+    const bool determinate = active && progress.phase == ModelReadPhase::Settings && progress.settingsPlanned > 0;
     const bool animated = active && !canceling && isVisible()
-        && style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, m_progressBar) > 0;
-    m_progressBar->SetActivity(active, animated);
+        && !determinate && style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, m_progressBar) > 0;
+    m_progressBar->SetActivity(active, animated, progress.settingsProcessed, determinate ? progress.settingsPlanned : 0);
     m_cancelConnection->setVisible(active);
     m_cancelConnection->setEnabled(active && !canceling);
     m_cancelConnection->setText(UiText(currentRead ? "取消读取" : "取消测试"));
@@ -534,10 +549,12 @@ void ModelReadView::RenderProgress()
     m_counts->setVisible(currentRead);
 
     auto title = ConnectionStatus(evidence.state);
+    const auto outcome = !evidence.model ? OnlineStatus::Unread : evidence.model->settings.status != OnlineStatus::Available
+        && evidence.model->status == OnlineStatus::Available ? evidence.model->settings.status : evidence.model->status;
     if (active && !canceling && progress.phase != ModelReadPhase::Association)
         title = UiText("正在读取 · %1").arg(UiText(PhaseTitles[phase]));
     else if (!active && evidence.model)
-        title = ReadingStatus(evidence.model->status) + " · " + UiText("关联已关闭");
+        title = ReadingStatus(outcome) + " · " + UiText("关联已关闭");
     else if (!active && evidence.state == ModelReadConnectState::Canceled)
         title = UiText("读取已取消");
     else if (!active)
@@ -546,7 +563,7 @@ void ModelReadView::RenderProgress()
     m_progressBar->setAccessibleName(title);
     const auto theme = ThemeTokens::Current();
     const QColor color = active ? theme.accent : !evidence.model ? theme.error
-        : evidence.model->status == OnlineStatus::Available ? theme.live : theme.warning;
+        : outcome == OnlineStatus::Available ? theme.live : theme.warning;
     const auto panelStyle = QStringLiteral("#ModelReadProgressPanel { background: %1; border: 1px solid %2; }"
             "#ModelReadProgressPanel QLabel { color: %3; }")
         .arg(theme.raised.name(), color.name(), theme.text.name());
@@ -558,13 +575,21 @@ void ModelReadView::RenderProgress()
         locale.toString(progress.modelRecords), locale.toString(progress.requests));
     if (progress.typesPlanned > 0)
         counts += " · " + UiText("类型 %1 / %2").arg(locale.toString(progress.typesProcessed), locale.toString(progress.typesPlanned));
+    if (progress.settingsPlanned > 0) {
+        const auto failed = progress.settingsProcessed - progress.settingsSucceeded - progress.settingsDenied;
+        counts += '\n' + UiText("定值字段 %1 / %2 · 成功 %3 · 拒绝 %4 · 其他失败 %5 · 未执行 %6")
+            .arg(locale.toString(progress.settingsProcessed), locale.toString(progress.settingsPlanned),
+                locale.toString(progress.settingsSucceeded), locale.toString(progress.settingsDenied), locale.toString(failed),
+                locale.toString(progress.settingsPlanned - progress.settingsProcessed));
+    }
     if (active && phase == int(ModelReadPhase::Directory))
         counts += " · " + UiText("总量待确认");
     m_counts->setText(counts);
     for (int i = 0; i < int(PhaseTitles.size()); ++i) {
-        const bool skippedTypes = i == int(ModelReadPhase::Types) && progress.typesPlanned == 0;
+        const bool skipped = (i == int(ModelReadPhase::Types) && progress.typesPlanned == 0)
+            || (i == int(ModelReadPhase::Settings) && progress.settingsPlanned == 0);
         const bool current = i == phase;
-        const bool passed = i < phase && !skippedTypes;
+        const bool passed = i < phase && !skipped;
         m_stepTitles[i]->setText((current ? QStringLiteral("●  ") : passed ? QStringLiteral("✓  ") : QStringLiteral("○  "))
             + UiText(PhaseTitles[i]));
         m_stepStates[i]->setText(current ? UiText(canceling ? "正在取消" : "进行中")
@@ -610,8 +635,6 @@ void ModelReadView::Retranslate()
     m_testConnection->setText(UiText("测试 MMS 连接"));
     m_readOnline->setText(UiText("读取装置模型"));
     m_openScl->setText(UiText("打开 SCL 文件"));
-    m_settingsNotice->setText(UiText(m_connection->Available() ? "本版本已提供在线目录。定值快照将在后续版本提供。"
-        : "当前构建未启用在线模型读取。"));
     RefreshConnection();
 }
 
@@ -624,7 +647,8 @@ QString ModelReadView::Context() const
 
 void ModelReadView::SetSclContext(std::shared_ptr<const SclSnapshot> snapshot, bool stale)
 {
-    m_onlineScl->SetSnapshot(std::move(snapshot), stale);
+    m_onlineScl->SetSnapshot(snapshot, stale);
+    m_settingsPage->SetFile(std::move(snapshot), stale, m_onlineScl->SelectedScope());
 }
 
 void ModelReadView::changeEvent(QEvent* event)
