@@ -14,6 +14,9 @@
           <LN0 lnClass="LLN0" inst="" lnType="Root"/>
           <LN lnClass="GGIO" inst="1" lnType="Settings">
             <DOI name="Pickup" desc="File pickup title"/>
+            <DOI name="Ind1" desc="File indication object">
+              <DAI name="q" desc="File quality instance"/>
+            </DOI>
           </LN>
         </LDevice>
       </Server>
@@ -24,6 +27,7 @@
     <LNodeType id="Settings" lnClass="GGIO">
       <DO name="Pickup" type="PickupType"/>
       <DO name="Mode" type="ModeType"/>
+      <DO name="Ind1" type="Indication"/>
     </LNodeType>
     <DOType id="PickupType" cdc="ASG">
       <DA name="setMag" fc="SG" bType="Struct" type="Analogue"/>
@@ -33,6 +37,11 @@
     </DOType>
     <DOType id="ModeType" cdc="ENG">
       <DA name="setVal" fc="SP" bType="Enum" type="ModeValues"/>
+    </DOType>
+    <DOType id="Indication" cdc="SPS">
+      <DA name="stVal" fc="ST" bType="BOOLEAN" desc="File indication state"/>
+      <DA name="stVal" fc="CF" bType="BOOLEAN" desc="File indication configuration"/>
+      <DA name="q" fc="ST" bType="Quality" desc="File quality template"/>
     </DOType>
     <DAType id="Analogue"><BDA name="f" bType="FLOAT32"/></DAType>
     <DAType id="Lower"><BDA name="f" bType="FLOAT32"><Val>0.5</Val></BDA></DAType>

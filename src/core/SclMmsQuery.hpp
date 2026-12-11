@@ -131,6 +131,7 @@ struct SclCheckInput {
     SclCheckInputKind kind = SclCheckInputKind::ObjectReference;
     QString original, domain, fc;
     Scl::NodeId logicalDevice = Scl::NoNode; // Explicit candidate choice, snapshot-local.
+    bool includeDataSetCoverage = true;
 };
 struct SclCheckStep {
     QString segment, conclusion;

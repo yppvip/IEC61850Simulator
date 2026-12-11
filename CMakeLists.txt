@@ -105,6 +105,7 @@ target_include_directories(SclApplication PUBLIC src/core)
 target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
 add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
     src/core/modelread/ModelReadSclComparison.hpp
+    src/core/modelread/ModelReadSclEvidence.cpp src/core/modelread/ModelReadSclEvidence.hpp
     src/core/modelread/ModelReadSettingsScl.cpp src/core/modelread/ModelReadSettingsScl.hpp)
 target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 

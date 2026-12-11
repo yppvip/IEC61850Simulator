@@ -43,13 +43,6 @@ QString Status(OnlineStatus status)
     return {};
 }
 
-bool SameScope(const std::optional<ModelReadSclScope>& a, const std::optional<ModelReadSclScope>& b)
-{
-    if (!a || !b)
-        return bool(a) == bool(b);
-    return a->ied == b->ied && a->accessPoint == b->accessPoint && a->server == b->server && a->connectedAp == b->connectedAp;
-}
-
 QString Reference(const OnlineRecord& sample) { return sample.domain + '/' + sample.item; }
 
 void SetChoices(QComboBox* box, const char* all, const QStringList& values = {})
@@ -240,15 +233,15 @@ QString TypeLabel(const Row& row)
     return type;
 }
 
-QString ObservationStatus(SettingFileStatus status)
+QString ObservationStatus(ModelReadFileStatus status)
 {
     switch (status) {
-    case SettingFileStatus::NoFile: return UiText("未选用 SCL 工程");
-    case SettingFileStatus::Stale: return UiText("SCL 文件已变化");
-    case SettingFileStatus::Unmatched: return UiText("SCL 与在线范围未匹配");
-    case SettingFileStatus::Ambiguous: return UiText("SCL 范围存在歧义");
-    case SettingFileStatus::Limited: return UiText("SCL 字段核对受限");
-    case SettingFileStatus::Matched: return UiText("SCL 范围已核对");
+    case ModelReadFileStatus::NoFile: return UiText("未选用 SCL 工程");
+    case ModelReadFileStatus::Stale: return UiText("SCL 文件已变化");
+    case ModelReadFileStatus::Unmatched: return UiText("SCL 与在线范围未匹配");
+    case ModelReadFileStatus::Ambiguous: return UiText("SCL 范围存在歧义");
+    case ModelReadFileStatus::Limited: return UiText("SCL 字段核对受限");
+    case ModelReadFileStatus::Matched: return UiText("SCL 范围已核对");
     }
     return {};
 }
@@ -388,7 +381,7 @@ void ModelReadSettingsView::SetOnline(const ModelReadConnectionEvidence& evidenc
 void ModelReadSettingsView::SetFile(std::shared_ptr<const SclSnapshot> snapshot, bool stale,
     std::optional<ModelReadSclScope> scope)
 {
-    if (m_snapshot == snapshot && m_stale == stale && SameScope(m_scope, scope))
+    if (m_snapshot == snapshot && m_stale == stale && SameModelReadScope(m_scope, scope))
         return;
     m_snapshot = std::move(snapshot);
     m_stale = stale;
@@ -438,7 +431,7 @@ void ModelReadSettingsView::StartQuery()
             result.file = std::make_shared<const SettingFileEvidence>(ProjectSettingFileEvidence(*snapshot, online, scope, *task));
         else {
             auto missing = std::make_shared<SettingFileEvidence>();
-            missing->status = stale ? SettingFileStatus::Stale : SettingFileStatus::NoFile;
+            missing->status = stale ? ModelReadFileStatus::Stale : ModelReadFileStatus::NoFile;
             result.file = missing;
         }
         const auto& settings = online.model->settings;

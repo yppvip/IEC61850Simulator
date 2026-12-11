@@ -1293,6 +1293,8 @@ void Query::OfflineCheck()
     check->model = QStringLiteral("唯一类型链支持此路径；结构/对象不代表标量读取。");
     check->state = SclCheckState::Supported; check->mappingPassed = true;
     out.objectEvidence = std::make_shared<const SclObjectEvidence>(ProjectSclObjectEvidence(s,target,[this] { Tick(); }));
+    if (!r.check.includeDataSetCoverage)
+        return;
     if (target.key.kind == SclMmsRecordKind::Address) {
         // All work, including reverse evidence, shares this Query's Tick budget.
         DataSetRelations(); check->dataSets = out.dataSetCoverage;

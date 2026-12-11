@@ -163,8 +163,11 @@ private slots:
         online.endpoint.target = "192.0.2.10";
         Scl::TaskControl task;
         const auto projection = ProjectSettingFileEvidence(*fixture.scl.snapshot(), online, std::nullopt, task);
-        QCOMPARE(projection.status, SettingFileStatus::Ambiguous);
+        QCOMPARE(projection.status, ModelReadFileStatus::Ambiguous);
         QVERIFY(projection.rows.isEmpty());
+        const auto modelPage = ProjectModelReadDescriptions(online, fixture.scl.snapshot(), false, std::nullopt, {}, task);
+        QCOMPARE(modelPage.fileStatus, ModelReadFileStatus::Ambiguous);
+        QVERIFY(modelPage.scope.isEmpty());
         fixture.canceled.store(true);
         QVERIFY(fixture.Candidates().scopes.isEmpty());
     }

@@ -142,6 +142,8 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     struct ReadPeer {
         IedModel* model = IedModel_create("P2VIEW");
         IedServer server = nullptr;
+        DataObject* denied = nullptr;
+        std::atomic_int valueReads{0};
         ~ReadPeer()
         {
             if (server) {
@@ -154,12 +156,13 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* device = LogicalDevice_create("LD0", readPeer.model);
     auto* lln0 = LogicalNode_create("LLN0", device);
     auto* node = LogicalNode_create("GGIO1", device);
-    CDC_SPS_create("Ind1", reinterpret_cast<ModelNode*>(node), 0);
+    auto* indication = CDC_SPS_create("Ind1", reinterpret_cast<ModelNode*>(node), 0);
     SettingGroupControlBlock_create(lln0, 1, 2);
     const auto asNode = [](auto* pointer) { return reinterpret_cast<ModelNode*>(pointer); };
     const auto attr = [](const char* name, ModelNode* parent, DataAttributeType type, FunctionalConstraint fc) {
         return DataAttribute_create(name, parent, type, fc, 0, 0, 0);
     };
+    attr("stVal", asNode(indication), IEC61850_BOOLEAN, IEC61850_FC_CF);
     auto* pickup = DataObject_create("Pickup", asNode(node), 0);
     auto* magnitude = attr("setMag", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_SG);
     auto* picked = attr("f", asNode(magnitude), IEC61850_FLOAT32, IEC61850_FC_SG);
@@ -173,8 +176,8 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* modeValue = attr("setVal", asNode(mode), IEC61850_ENUMERATED, IEC61850_FC_SP);
     auto* enable = DataObject_create("Enable", asNode(node), 0);
     attr("setVal", asNode(enable), IEC61850_BOOLEAN, IEC61850_FC_SP);
-    auto* denied = DataObject_create("Denied", asNode(node), 0);
-    attr("setVal", asNode(denied), IEC61850_VISIBLE_STRING_255, IEC61850_FC_SP);
+    readPeer.denied = DataObject_create("Denied", asNode(node), 0);
+    attr("setVal", asNode(readPeer.denied), IEC61850_VISIBLE_STRING_255, IEC61850_FC_SP);
     auto* events = DataSet_create("Events", lln0);
     DataSetEntry_create(events, "GGIO1$ST$Ind1$stVal", -1, nullptr);
     readPeer.server = IedServer_create(readPeer.model);
@@ -187,11 +190,13 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     char caption[] = "Online pickup caption";
     IedServer_updateVisibleStringAttributeValue(readPeer.server, description, caption);
     IedServer_setReadAccessHandler(readPeer.server, [](LogicalDevice*, LogicalNode*, DataObject* object,
-        FunctionalConstraint fc, ClientConnection, void* deniedObject) {
+        FunctionalConstraint fc, ClientConnection, void* context) {
+        auto& peer = *static_cast<ReadPeer*>(context);
+        ++peer.valueReads;
         if (object && QByteArray(object->name) == "Pickup" && fc == IEC61850_FC_SG)
             QThread::msleep(250);
-        return object == deniedObject ? DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED : DATA_ACCESS_ERROR_SUCCESS;
-    }, denied);
+        return object == peer.denied ? DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED : DATA_ACCESS_ERROR_SUCCESS;
+    }, &readPeer);
     const auto port = peer.serverPort();
     peer.close();
     IedServer_start(readPeer.server, port);
@@ -296,14 +301,63 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     QVERIFY(records);
     QCOMPARE(routeId(), QString("mms-model"));
     QTRY_VERIFY(records->rowCount() > 3);
+    auto* filter = view->findChild<QLineEdit*>("OnlineModelFilter");
+    QVERIFY(filter);
+    const auto setFilter = [&](const QString& text) {
+        filter->setText(text);
+        QTest::keyClick(filter, Qt::Key_Return);
+    };
+    const auto modelSource = [&](const QString& item) {
+        for (int row = 0; row < records->rowCount(); ++row)
+            if (records->item(row, 1)->text() == item && records->item(row, 5))
+                return records->item(row, 5)->text();
+        return QString();
+    };
+    const auto expectedReads = readPeer.valueReads.load();
+    const auto settingsSnapshot = onlineService->LastRead().model;
+    setFilter("GGIO1$SG$Pickup$setMag$f");
+    QTRY_VERIFY(modelSource("GGIO1$SG$Pickup$setMag$f").contains("Online pickup caption"));
+    records->selectRow(0);
+    inspector->SetPage(InspectorPage::Evidence);
+    const auto modelEvidence = inspector->currentWidget()->findChild<QTextBrowser*>()->toPlainText();
+    QVERIFY(modelEvidence.contains("P2VIEWLD0/GGIO1$DC$Pickup$d"));
+    QVERIFY(modelEvidence.contains("File pickup title"));
+    QVERIFY(modelEvidence.contains("Task2Settings.scd"));
+    const bool openModelInspector = !ShellVisible(inspector);
+    if (openModelInspector)
+        module->ToggleInspector();
+    QTRY_VERIFY(ShellVisible(inspector));
+    capture("online-model-evidence");
+    if (openModelInspector)
+        module->ToggleInspector();
+    inspector->SetPage(InspectorPage::Source);
+    QVERIFY(view->Inspector()->findChild<QPlainTextEdit*>()->toPlainText().contains("desc=\"File pickup title\""));
+
+    setFilter("Ind1");
+    QTRY_VERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains("File indication state"));
+    QVERIFY(modelSource("GGIO1$CF$Ind1$stVal").contains("File indication configuration"));
+    QVERIFY(modelSource("GGIO1$ST$Ind1$q").contains("File quality instance"));
+    const auto objectDescription = modelSource("GGIO1$ST$Ind1");
+    QVERIFY2(objectDescription.contains("File indication object"), qPrintable(objectDescription));
+    view->SetSclContext(settingsSource.snapshot(), true);
+    QTRY_VERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains(QStringLiteral("SCL 文件已变化")));
+    view->SetSclContext(settingsSource.snapshot(), false);
+    QTRY_VERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains("File indication state"));
+    if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
+        theme->ApplyLanguage("en");
+        QTRY_COMPARE(records->horizontalHeaderItem(5)->text(), QString("Description and source"));
+        QVERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains("File indication state"));
+        theme->ApplyLanguage("zh");
+    }
+    QCOMPARE(onlineService->LastRead().model, settingsSnapshot);
+    QCOMPARE(readPeer.valueReads.load(), expectedReads);
     capture("online-model");
+    filter->clear();
     selectRoute("data-sets");
     QTRY_COMPARE(records->rowCount(), 2);
     QVERIFY(records->item(1, 1)->text().contains("GGIO1$ST$Ind1$stVal"));
     records->selectRow(1);
     QVERIFY(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text().contains("LLN0$Events"));
-    auto* filter = view->findChild<QLineEdit*>("OnlineModelFilter");
-    QVERIFY(filter);
     filter->setText("GGIO1");
     QTest::keyClick(filter, Qt::Key_Return);
     QTRY_COMPARE(records->rowCount(), 1);

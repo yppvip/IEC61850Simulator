@@ -70,6 +70,8 @@ P3 的 ModelReadDiscovery 先按所选接口前缀预览，后台复用单端点
 
 `src/core/modelread/ModelReadSettings` 从已取得的目录和类型生成有界计划，`src/iec61850/mms/MmsModelReader` 用同一关联依次获取定值、同对象元数据及同 LD 的设置组字段。`OnlineSettingsResult` 保存独立行与共享字段样本，普通模型分类先完成覆盖判定。`ModelReadSettingsScl` 在后台投影当前唯一匹配的 SCL 范围，保留实例、模板及来源行。`src/gui/modelread/ModelReadSettingsView` 分页筛选冻结结果并接入四页检查器。传输终止后，重新筛选、切换文件及切换语言仅更新视图。 [定值计划、证据与上限](Tasks/Task2.md#8-task22-定值页与证据)
 
+`ModelReadSclEvidence` 为普通 MMS 模型和定值共用范围核验、完整引用与 SCL 描述解析。普通模型视图在现有筛选后台任务中核对当前 100 行，将在线原始描述样本和文件来源投影到表格及检查器。OfflineCheck 路径和类型判断保持一致，描述请求省略无关的数据集反查。文件、目标、会话和显式范围随代次校验。 [普通模型描述](Tasks/Task2.md#9-task23-普通-mms-模型描述)
+
 P4 内部验收对应 Windows x64 Debug 的在线构建。运行包保留 DeployRuntime 的 Qt 插件和递归依赖，Redis 使用便携配置。验收按运行包散列关联清洁 PATH 启动、回归和用户手动结论。 [Task1 P4](Tasks/Task1.md#12-p4-内部验收与交付)
 
 SimulationService 使用 UUID 实例、不可变快照及字段 revision。TypedValueEditor 复用类型校验，150ms 仅验证，明确提交才改内存；强制锁阻止扫描/回放，软阈值/精度/强制替换确认后记录日志。停止保留值/品质并单列过期。SCL 壳复用对象目录，缺少叶类型或运行值时保持未知/未初始化。

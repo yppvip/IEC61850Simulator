@@ -174,7 +174,9 @@ ModelReadView::ModelReadView(QWidget* parent)
     connect(m_onlineScl, &ModelReadSclView::TargetSelected, this, selectTarget);
     connect(m_onlineScl, &ModelReadSclView::OpenScl, this, &ModelReadView::OpenScl);
     connect(m_onlineScl, &ModelReadSclView::ScopeChanged, this, [this] {
-        m_settingsPage->SetScope(m_onlineScl->SelectedScope());
+        const auto scope = m_onlineScl->SelectedScope();
+        m_settingsPage->SetScope(scope);
+        m_onlineResults->SetScope(scope);
     });
     connect(m_onlineScl, &ModelReadSclView::Detail, this,
         [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source) {
@@ -182,9 +184,9 @@ ModelReadView::ModelReadView(QWidget* parent)
                 Inspect(identity, properties, evidence, source);
         });
     connect(m_onlineResults, &ModelReadResultView::Detail, this,
-        [this](const QString& identity, const QString& properties, const QString& evidence) {
+        [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source) {
             if (m_pages->currentWidget() == m_onlineResults)
-                Inspect(identity, properties, evidence, UiText("在线读取记录使用 MMS 对象引用。"));
+                Inspect(identity, properties, evidence, source);
         });
     connect(m_settingsPage, &ModelReadSettingsView::Detail, this,
         [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source, const QString& units) {
@@ -648,7 +650,9 @@ QString ModelReadView::Context() const
 void ModelReadView::SetSclContext(std::shared_ptr<const SclSnapshot> snapshot, bool stale)
 {
     m_onlineScl->SetSnapshot(snapshot, stale);
-    m_settingsPage->SetFile(std::move(snapshot), stale, m_onlineScl->SelectedScope());
+    const auto scope = m_onlineScl->SelectedScope();
+    m_settingsPage->SetFile(snapshot, stale, scope);
+    m_onlineResults->SetFile(std::move(snapshot), stale, scope);
 }
 
 void ModelReadView::changeEvent(QEvent* event)

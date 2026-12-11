@@ -241,6 +241,7 @@ SclObjectEvidence ProjectSclObjectEvidence(const SclSnapshot& s, const SclMmsRow
     };
     auto owner = typeLink(ln, LinkKind::LogicalNodeType);
     if (row.key.kind == SclMmsRecordKind::Signal) {
+        path.clear();
         out.state = LinkState::Resolved;
         const auto parts = row.key.field.split('.');
         for (int i = 0; i < parts.size(); ++i) {

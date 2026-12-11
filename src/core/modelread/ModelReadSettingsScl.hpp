@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ModelReadSclComparison.hpp"
+#include "ModelReadSclEvidence.hpp"
 #include <optional>
 
 namespace iec61850sim {
@@ -21,10 +21,8 @@ struct SettingFileRow {
     bool unitDefault = false;
 };
 
-enum class SettingFileStatus { NoFile, Stale, Unmatched, Ambiguous, Matched, Limited };
-
 struct SettingFileEvidence {
-    SettingFileStatus status = SettingFileStatus::NoFile;
+    ModelReadFileStatus status = ModelReadFileStatus::NoFile;
     QString scope;
     QVector<SettingFileRow> rows;
 };
