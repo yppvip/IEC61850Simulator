@@ -1,4 +1,5 @@
 #include "ModelReadConnectionService.hpp"
+#include "ModelReadExportIO.hpp"
 #include "CsvRecord.hpp"
 
 #include <QDir>
@@ -46,8 +47,6 @@ const char* OnlineStatusKey(OnlineStatus status)
 }
 
 namespace {
-QString WriteOnlineExport(const QString& path, const QByteArray& bytes, const QString& suffix);
-
 QJsonObject RecordJson(const OnlineRecord& record)
 {
     QJsonObject json{
@@ -89,7 +88,7 @@ QJsonObject RecordJson(const OnlineRecord& record)
 }
 }
 
-QByteArray ModelReadConnectionService::ReadingReport(const ModelReadConnectionEvidence& evidence)
+QJsonObject LegacyModelReadReport(const ModelReadConnectionEvidence& evidence)
 {
     if (!evidence.model || !evidence.finishedUtc.isValid())
         return {};
@@ -118,14 +117,20 @@ QByteArray ModelReadConnectionService::ReadingReport(const ModelReadConnectionEv
     const QJsonObject budget{{"recordsAndFields", model.limits.records}, {"requests", model.limits.requests},
         {"pages", model.limits.pages}, {"depth", model.limits.depth}, {"valueBytes", model.limits.valueBytes},
         {"totalTimeoutMs", model.limits.totalTimeoutMs}};
-    return QJsonDocument(QJsonObject{{"schemaVersion", 1}, {"source", "MMS_ONLINE_READ_ONLY"},
+    return {{"schemaVersion", 1}, {"source", "MMS_ONLINE_READ_ONLY"},
         {"session", evidence.id.toString(QUuid::WithoutBraces)}, {"endpoint", endpoint},
         {"startedUtc", evidence.startedUtc.toString(Qt::ISODateWithMs)},
         {"sampledUtc", model.sampledUtc.toString(Qt::ISODateWithMs)},
         {"finishedUtc", evidence.finishedUtc.toString(Qt::ISODateWithMs)},
         {"status", QString::fromLatin1(OnlineStatusKey(model.status))},
         {"associationClosed", true}, {"budget", budget}, {"requests", model.requests},
-        {"directoryPages", model.pages}, {"categories", categories}}).toJson(QJsonDocument::Indented);
+        {"directoryPages", model.pages}, {"categories", categories}};
+}
+
+QByteArray ModelReadConnectionService::ReadingReport(const ModelReadConnectionEvidence& evidence)
+{
+    const auto report = LegacyModelReadReport(evidence);
+    return report.isEmpty() ? QByteArray{} : QJsonDocument(report).toJson(QJsonDocument::Indented);
 }
 
 QString ModelReadConnectionService::ExportReadingReport(const ModelReadConnectionEvidence& evidence, const QString& path)
@@ -168,7 +173,6 @@ QString ModelReadConnectionService::ExportCategoryCsv(const ModelReadConnectionE
     return WriteOnlineExport(path, bytes, "csv");
 }
 
-namespace {
 QString WriteOnlineExport(const QString& path, const QByteArray& bytes, const QString& suffix)
 {
     const QFileInfo target(path);
@@ -191,14 +195,14 @@ QString WriteOnlineExport(const QString& path, const QByteArray& bytes, const QS
     const auto from = QDir::toNativeSeparators(stagePath);
     const auto to = QDir::toNativeSeparators(target.absoluteFilePath());
     if (!MoveFileExW(reinterpret_cast<LPCWSTR>(from.utf16()), reinterpret_cast<LPCWSTR>(to.utf16()), MOVEFILE_WRITE_THROUGH)) {
+        const auto error = GetLastError();
         QFile::remove(stagePath);
-        return QFileInfo::exists(path) ? "destination-exists" : "publish-failed";
+        return error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS || QFileInfo::exists(path)
+            ? "destination-exists" : "publish-failed";
     }
     return {};
 #else
     return "online-export-unavailable";
 #endif
 }
-} // namespace
-
 } // namespace iec61850sim

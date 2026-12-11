@@ -23,7 +23,8 @@ struct SettingFileRow {
 
 struct SettingFileEvidence {
     ModelReadFileStatus status = ModelReadFileStatus::NoFile;
-    QString scope;
+    QString scope, fileName;
+    QByteArray sha256;
     QVector<SettingFileRow> rows;
 };
 

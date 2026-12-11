@@ -1,4 +1,5 @@
 #include "ModelReadResultView.hpp"
+#include "ModelReadExportUi.hpp"
 
 #include "AppSettings.hpp"
 #include "SclTableInteraction.hpp"
@@ -238,8 +239,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     connect(&m_export, &QFutureWatcher<QString>::finished, this, [this] {
         m_exportActive = false;
         const auto reason = m_export.result();
-        m_exportNotice->setText(reason.isEmpty() ? UiText("读取报告已保存。")
-            : reason == "destination-exists" ? UiText("目标文件已存在。") : UiText("读取报告保存失败。"));
+        m_exportNotice->setText(ModelReadExportMessage(reason));
         m_exportNotice->show();
         m_save->setEnabled(bool(m_evidence.model) && !m_reading);
         m_saveCsv->setEnabled(m_save->isEnabled());
@@ -538,28 +538,28 @@ void ModelReadResultView::hideEvent(QHideEvent* event)
 
 void ModelReadResultView::Export(bool csv)
 {
-    const auto evidence = m_evidence;
-    if (!evidence.model || m_exportActive)
+    if (!m_evidence.model || m_exportActive || m_reading)
         return;
     const auto category = m_category;
-    const QString suffix = csv ? ".csv" : ".json";
-    const auto title = csv ? UiText("导出本类 CSV") : UiText("导出读取报告");
-    const auto name = csv ? QStringLiteral("Online.%1.csv").arg(QString::fromLatin1(OnlineCategoryKey(category)))
-        : QStringLiteral("Online.ModelRead.json");
-    auto path = QFileDialog::getSaveFileName(this, title,
-        QDir(UiOption("storage.exportDirectory").toString()).filePath(name),
-        csv ? "CSV (*.csv)" : "JSON (*.json)", nullptr, QFileDialog::DontConfirmOverwrite);
+    const ModelReadExportContext context{m_evidence, m_snapshot, m_scope, {}, m_stale,
+        DisplayLocale(), DisplayTimeZone(), DisplayOffsetMetadata()};
+    auto format = csv ? ModelReadExportFormat::CategoryCsv : ModelReadExportFormat::Report;
+    const auto path = ChooseModelReadExport(this, format, category);
     if (path.isEmpty())
         return;
-    if (QFileInfo(path).suffix().isEmpty())
-        path += suffix;
+    if (m_evidence.id != context.online.id || m_evidence.model != context.online.model || m_reading || category != m_category
+        || (format == ModelReadExportFormat::Report && (m_snapshot != context.snapshot || m_stale != context.stale
+            || !SameModelReadScope(m_scope, context.scope)))) {
+        m_exportNotice->setText(ModelReadExportMessage("snapshot-changed"));
+        m_exportNotice->show();
+        return;
+    }
     m_exportActive = true;
     m_save->setEnabled(false);
     m_saveCsv->setEnabled(false);
     m_exportNotice->hide();
-    m_export.setFuture(QtConcurrent::run([evidence, path, csv, category] {
-        return csv ? ModelReadConnectionService::ExportCategoryCsv(evidence, category, path)
-            : ModelReadConnectionService::ExportReadingReport(evidence, path);
+    m_export.setFuture(QtConcurrent::run([context, path, format, category] {
+        return ExportModelRead(context, format, category, path);
     }));
 }
 

@@ -1,4 +1,5 @@
 #include <QProgressBar>
+#include <QProxyStyle>
 #include <QTcpServer>
 #include <QThread>
 #include <QTreeWidgetItemIterator>
@@ -13,6 +14,7 @@
 void MainWindowBaselineTest::ModelReadWorkflow_data()
 {
     QTest::addColumn<QSize>("size");
+    QTest::newRow("large") << QSize(1600, 1000);
     QTest::newRow("normal") << QSize(1280, 800);
     QTest::newRow("short") << QSize(1000, 640);
 }
@@ -40,6 +42,19 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* view = window.findChild<ModelReadView*>();
     auto* module = window.findChild<WorkbenchModule*>("ModelReadModule");
     QVERIFY(view && module);
+    if (size.width() == 1600) {
+        class StaticProgressStyle final : public QProxyStyle {
+        public:
+            StaticProgressStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+            int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* data) const override
+            {
+                return hint == QStyle::SH_Widget_Animation_Duration ? 0 : QProxyStyle::styleHint(hint, option, widget, data);
+            }
+        };
+        auto* style = new StaticProgressStyle;
+        style->setParent(view);
+        view->setStyle(style);
+    }
     auto* onlineService = view->findChild<ModelReadConnectionService*>();
     auto* navigation = qobject_cast<QTreeWidget*>(view->Navigation());
     QVERIFY(onlineService && navigation);
@@ -94,6 +109,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     capture("connect");
     selectRoute("settings");
     QVERIFY(ShellVisible(view->findChild<QLabel*>("ModelReadSettingsSummary")));
+    QVERIFY(!view->findChild<QPushButton*>("ModelReadSettingsExportJson")->isEnabled());
     QVERIFY(!onlineService->Active());
     selectRoute("known-address");
     if (!ModelReadConnectionService::Available()) {
@@ -296,6 +312,84 @@ void MainWindowBaselineTest::ModelReadWorkflow()
         return false;
     }());
     capture("settings");
+    const auto requestsBeforeExport = readPeer.valueReads.load();
+    auto* saveSettings = view->findChild<QPushButton*>("ModelReadSettingsExportJson");
+    auto* saveSettingsCsv = view->findChild<QPushButton*>("ModelReadSettingsExportCsv");
+    auto* exportNotice = view->findChild<QLabel*>("ModelReadSettingsExportStatus");
+    QVERIFY(saveSettings && saveSettingsCsv && exportNotice);
+    settingTypes->setCurrentIndex(1);
+    QTRY_COMPARE(settingsTable->rowCount(), 1);
+    const auto pickExport = [&](QPushButton* button, const QString& path, bool legacy = false) {
+        bool picked = false;
+        QTimer pick;
+        pick.setSingleShot(true);
+        connect(&pick, &QTimer::timeout, view, [&] {
+            auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            if (legacy)
+                dialog->selectNameFilter(dialog->nameFilters().back());
+            dialog->selectFile(path);
+            QMetaObject::invokeMethod(dialog, "accept");
+            picked = true;
+        });
+        pick.start(0);
+        QTest::keyClick(button, Qt::Key_Space);
+        QVERIFY(picked);
+    };
+    const auto readExport = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    };
+    const auto jsonPath = temporary.filePath("snapshot.json");
+    pickExport(saveSettings, jsonPath);
+    QTRY_VERIFY(QFileInfo::exists(jsonPath));
+    QTRY_VERIFY(saveSettings->isEnabled());
+    const auto report = QJsonDocument::fromJson(readExport(jsonPath)).object();
+    QCOMPARE(report["schemaVersion"].toInt(), 2);
+    const auto exportRows = report["settings"].toObject()["rows"].toArray();
+    QCOMPARE(exportRows.size(), 4);
+    bool exportedPickup = false;
+    for (const auto entry : exportRows) {
+        const auto row = entry.toObject();
+        if (row["item"].toString() != "GGIO1$SG$Pickup$setMag$f")
+            continue;
+        exportedPickup = true;
+        const auto effective = row["effective"].toObject();
+        QCOMPARE(effective["unit"].toObject()["value"].toString(), QString("A"));
+        QCOMPARE(effective["unit"].toObject()["source"].toString(), QString("online-with-scl-enums"));
+        QCOMPARE(effective["lower"].toObject()["value"].toString(), QString("0.5"));
+        QCOMPARE(effective["upper"].toObject()["value"].toString(), QString("20"));
+        QCOMPARE(effective["activeGroup"].toObject()["value"].toString(), QString("1"));
+        QVERIFY(settingsTable->item(0, 2)->text().startsWith(effective["unit"].toObject()["value"].toString()));
+        QVERIFY(settingsTable->item(0, 4)->text().contains(effective["lower"].toObject()["value"].toString()));
+    }
+    QVERIFY(exportedPickup);
+    const auto csvPath = temporary.filePath("snapshot.csv");
+    pickExport(saveSettingsCsv, csvPath);
+    QTRY_VERIFY(QFileInfo::exists(csvPath));
+    QTRY_VERIFY(saveSettingsCsv->isEnabled());
+    const auto csv = readExport(csvPath);
+    QVERIFY(csv.contains("\"online-with-scl-enums\""));
+    QVERIFY(csv.contains("\"scl-template\""));
+    pickExport(saveSettingsCsv, csvPath);
+    QTRY_VERIFY(exportNotice->text().contains(QStringLiteral("目标文件已存在")));
+    QCOMPARE(readExport(csvPath), csv);
+    const auto legacyPath = temporary.filePath("legacy.json");
+    pickExport(saveSettings, legacyPath, true);
+    QTRY_VERIFY(QFileInfo::exists(legacyPath));
+    QTRY_VERIFY(saveSettings->isEnabled());
+    QCOMPARE(readExport(legacyPath), ModelReadConnectionService::ReadingReport(onlineService->LastRead()));
+    QCOMPARE(readPeer.valueReads.load(), requestsBeforeExport);
+    QCOMPARE(onlineService->LastRead().id, settingsId);
+    const auto artifactDirectory = qEnvironmentVariable("IEC61850_T125_OUTPUT");
+    if (!artifactDirectory.isEmpty()) {
+        const auto prefix = artifactDirectory + '/' + QString::number(size.width());
+        QVERIFY(QFile::copy(jsonPath, prefix + "-report-v2.json"));
+        QVERIFY(QFile::copy(legacyPath, prefix + "-report-v1.json"));
+        QVERIFY(QFile::copy(csvPath, prefix + "-settings.csv"));
+    }
+    capture("settings-export");
     selectRoute("mms-model");
     auto* records = view->findChild<QTableWidget*>("OnlineModelRecords");
     QVERIFY(records);

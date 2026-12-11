@@ -1,11 +1,16 @@
 #include "modelread/ModelReadSclComparison.hpp"
+#include "modelread/ModelReadExport.hpp"
 #include "modelread/ModelReadSettingsScl.hpp"
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 #include <algorithm>
+#include <future>
 
 using namespace iec61850sim;
 using Category = OnlineCategory;
@@ -79,6 +84,121 @@ class ModelReadSclTest final : public QObject {
     Q_OBJECT
 
 private slots:
+    void ExportSettingsSnapshot()
+    {
+#ifndef Q_OS_WIN
+        QSKIP("Read-only report publication uses the Windows runtime");
+#else
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        ModelReadExportContext context;
+        auto& online = context.online;
+        online.id = QUuid::createUuid();
+        online.endpoint.target = "127.0.0.1";
+        online.endpoint.port = 102;
+        online.finishedUtc = QDateTime::fromString("2026-12-11T11:00:00.000Z", Qt::ISODateWithMs);
+        online.startedUtc = online.finishedUtc.addSecs(-1);
+        online.progress.settingsPlanned = 6;
+        online.progress.settingsProcessed = 5;
+        online.progress.settingsDenied = 1;
+        online.progress.settingsSucceeded = 4;
+        auto model = std::make_shared<ModelReadOnlineResult>();
+        online.model = model;
+        auto& settings = model->settings;
+        settings.status = OnlineStatus::Limited;
+        settings.directoryComplete = true;
+        const auto sample = [&](const char* item, const char* fc, const char* type, const QString& raw, OnlineStatus status) {
+            OnlineRecord record{"DeviceLD0", QString::fromLatin1(item), "setting-field", QString::fromLatin1(fc),
+                QString::fromLatin1(type), 64, status};
+            if (status != OnlineStatus::Unread)
+                record.observedUtc = online.finishedUtc;
+            if (status == OnlineStatus::Available)
+                record.fields.append({{}, record.type, raw});
+            settings.samples.append(std::move(record));
+            return int(settings.samples.size() - 1);
+        };
+        const auto caption = QStringLiteral("\t\ufeff=SafeTest(\"quoted, string\")\ncontinued");
+        settings.rows = {OnlineSetting{sample("GGIO1$SG$P$setVal", "SG", "INTEGER", "9007199254740993", OnlineStatus::Available)}};
+        auto& entry = settings.rows.front();
+        entry.description = sample("GGIO1$DC$P$d", "DC", "VISIBLE STRING", caption, OnlineStatus::Available);
+        entry.unicodeDescription = sample("GGIO1$DC$P$dU", "DC", "MMS STRING", QStringLiteral(""), OnlineStatus::Available);
+        entry.lower = sample("GGIO1$CF$P$minVal", "CF", "INTEGER", {}, OnlineStatus::Denied);
+        settings.samples[entry.lower].fields.append({{}, "DATA ACCESS ERROR", {}, OnlineStatus::Denied, 3});
+        entry.upper = sample("GGIO1$CF$P$maxVal", "CF", "INTEGER", {}, OnlineStatus::Unread);
+        entry.activeGroup = sample("LLN0$SP$SGCB$ActSG", "SP", "UNSIGNED", "1", OnlineStatus::Available);
+        auto projected = std::make_shared<SettingFileEvidence>();
+        projected->status = ModelReadFileStatus::Matched;
+        projected->scope = "Device / AP / Server";
+        projected->fileName = "@fixture.scd";
+        projected->sha256 = QByteArray(64, 'a');
+        projected->rows.resize(1);
+        projected->rows.front().matched = true;
+        projected->rows.front().lower = SettingFileField{"-1", 13, true};
+        projected->rows.front().objectDescription = SettingFileField{"File caption", 7};
+        context.projected = projected;
+
+        const auto exportFile = [&](ModelReadExportFormat format, const QString& path) {
+            return ExportModelRead(context, format, Category::Model, path);
+        };
+        const auto bytes = [](const QString& path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+        };
+        const auto jsonPath = folder.filePath("report.json");
+        QCOMPARE(exportFile(ModelReadExportFormat::Report, jsonPath), QString());
+        auto json = QJsonDocument::fromJson(bytes(jsonPath)).object();
+        QCOMPARE(json["schemaVersion"].toInt(), 2);
+        const auto exportedSettings = json.take("settings").toObject();
+        QCOMPARE(exportedSettings["coverage"].toObject()["unattempted"].toInt(), 1);
+        const auto row = exportedSettings["rows"].toArray().first().toObject();
+        const auto effective = row["effective"].toObject();
+        QCOMPARE(effective["value"].toObject()["value"].toString(), QString("9007199254740993"));
+        QCOMPARE(effective["lower"].toObject()["source"].toString(), QString("scl"));
+        QCOMPARE(effective["activeGroup"].toObject()["value"].toString(), QString("1"));
+        QCOMPARE(row["observedUtc"].toString(), QString("2026-12-11T11:00:00.000Z"));
+        const auto captured = row["online"].toObject();
+        QCOMPARE(captured["description"].toObject()["value"].toString(), caption);
+        QVERIFY(captured["unicodeDescription"].toObject()["value"].isString());
+        QCOMPARE(captured["unicodeDescription"].toObject()["reason"].toString(), QString("empty-value"));
+        QCOMPARE(captured["upper"].toObject()["reason"].toString(), QString("limited"));
+        QCOMPARE(captured["lower"].toObject()["components"].toArray().first().toObject()["dataAccessError"].toInt(), 3);
+        QCOMPARE(row["file"].toObject()["lower"].toObject()["line"].toInt(), 13);
+        for (const auto* key : {"locale", "displayTimeZone", "displayOffset"})
+            json.remove(key);
+        json.insert("schemaVersion", 1);
+        const auto v1 = folder.filePath("legacy.json");
+        QCOMPARE(exportFile(ModelReadExportFormat::LegacyReport, v1), QString());
+        QCOMPARE(bytes(v1), ModelReadConnectionService::ReadingReport(online));
+        QCOMPARE(json, QJsonDocument::fromJson(bytes(v1)).object());
+
+        const auto csvPath = folder.filePath("settings.csv");
+        auto competing = std::async(std::launch::async, [&] { return exportFile(ModelReadExportFormat::SettingsCsv, csvPath); });
+        const auto first = exportFile(ModelReadExportFormat::SettingsCsv, csvPath);
+        const auto second = competing.get();
+        QVERIFY((first.isEmpty() && second == "destination-exists") || (second.isEmpty() && first == "destination-exists"));
+        const auto csv = bytes(csvPath);
+        QVERIFY(csv.startsWith(QByteArray::fromHex("efbbbf")));
+        QVERIFY(csv.contains("\"9007199254740993\""));
+        QVERIFY(csv.contains("\"'-1\""));
+        QVERIFY(csv.contains("\"'@fixture.scd\""));
+        QVERIFY(csv.contains(QStringLiteral("\"'\t\ufeff=SafeTest(\"\"quoted, string\"\")\ncontinued\"").toUtf8()));
+        QVERIFY(csv.contains("\"unread\",\"limited\""));
+        QCOMPARE(exportFile(ModelReadExportFormat::SettingsCsv, csvPath), QString("destination-exists"));
+        QCOMPARE(bytes(csvPath), csv);
+        QCOMPARE(exportFile(ModelReadExportFormat::Report, v1), QString("destination-exists"));
+        QCOMPARE(bytes(v1), ModelReadConnectionService::ReadingReport(online));
+        context.stale = true;
+        const auto stalePath = folder.filePath("stale.json");
+        QCOMPARE(exportFile(ModelReadExportFormat::Report, stalePath), QString());
+        const auto stale = QJsonDocument::fromJson(bytes(stalePath)).object()["settings"].toObject();
+        QCOMPARE(stale["scl"].toObject()["status"].toString(), QString("stale"));
+        QVERIFY(stale["scl"].toObject()["sha256"].toString().isEmpty());
+        const auto staleLower = stale["rows"].toArray().first().toObject()["effective"].toObject()["lower"].toObject();
+        QCOMPARE(staleLower["status"].toString(), QString("denied"));
+        QVERIFY(!staleLower.contains("value"));
+#endif
+    }
+
     void ExactScopeAndCompleteKeys()
     {
         Fixture fixture;

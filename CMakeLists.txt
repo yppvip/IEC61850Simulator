@@ -106,6 +106,8 @@ target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVAT
 add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
     src/core/modelread/ModelReadSclComparison.hpp
     src/core/modelread/ModelReadSclEvidence.cpp src/core/modelread/ModelReadSclEvidence.hpp
+    src/core/modelread/ModelReadSettingFields.cpp src/core/modelread/ModelReadSettingFields.hpp
+    src/core/modelread/ModelReadExport.cpp src/core/modelread/ModelReadExport.hpp
     src/core/modelread/ModelReadSettingsScl.cpp src/core/modelread/ModelReadSettingsScl.hpp)
 target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 

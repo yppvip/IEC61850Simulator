@@ -44,6 +44,7 @@ private:
     void StartQuery();
     void Render();
     void Retranslate();
+    void Export(bool csv);
 
     ModelReadConnectionEvidence m_online;
     std::shared_ptr<const SclSnapshot> m_snapshot;
@@ -56,12 +57,14 @@ private:
     quint64 m_generation = 0, m_runningGeneration = 0;
     std::shared_ptr<Scl::TaskControl> m_control;
     QFutureWatcher<QueryResult> m_query;
+    QFutureWatcher<QString> m_export;
+    bool m_exportActive = false;
 
-    QLabel *m_summary, *m_group, *m_pageLabel;
+    QLabel *m_summary, *m_group, *m_pageLabel, *m_exportNotice;
     QComboBox *m_type, *m_domain, *m_node, *m_constraint, *m_status;
     QLineEdit* m_find;
     QTableWidget* m_table;
-    QPushButton *m_previous, *m_next;
+    QPushButton *m_previous, *m_next, *m_save, *m_saveCsv;
 };
 
 } // namespace iec61850sim

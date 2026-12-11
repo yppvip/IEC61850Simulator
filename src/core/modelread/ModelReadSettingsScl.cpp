@@ -1,6 +1,7 @@
 #include "ModelReadSettingsScl.hpp"
 
 #include "SclUnitEvidence.hpp"
+#include <QFileInfo>
 
 namespace iec61850sim {
 namespace {
@@ -211,6 +212,8 @@ SettingFileEvidence ProjectSettingFileEvidence(const SclSnapshot& snapshot, cons
         if (!match.scope)
             return result;
         result.scope = match.Label();
+        result.fileName = QFileInfo(snapshot.path).fileName();
+        result.sha256 = snapshot.analysis.sha256;
         Projection projection(snapshot, *match.scope, task);
         const auto& settings = online.model->settings;
         for (const auto& row : settings.rows)

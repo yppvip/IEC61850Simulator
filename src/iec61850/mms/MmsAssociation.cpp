@@ -140,8 +140,12 @@ ModelReadConnectState AssociateMms(MmsReadClient& client, const ModelReadEndpoin
         return State::MmsFailed;
 
     IedConnection_setLocalAddress(client.get(), endpoint.source.toLatin1().constData(), 0);
-    IedConnection_setConnectTimeout(client.get(), endpoint.timeoutMs);
-    IedConnection_setRequestTimeout(client.get(), endpoint.timeoutMs);
+    // libIEC61850 uses the coarse Windows tick count for both handshake timers.
+    // Keep them behind our monotonic deadline so a silent peer is reported as a timeout.
+    constexpr int HandshakeTimerMarginMs = 50;
+    const auto libraryTimeout = endpoint.timeoutMs + HandshakeTimerMarginMs;
+    IedConnection_setConnectTimeout(client.get(), libraryTimeout);
+    IedConnection_setRequestTimeout(client.get(), libraryTimeout);
     IedClientError error = IED_ERROR_OK;
     QElapsedTimer clock;
     clock.start();
@@ -152,9 +156,13 @@ ModelReadConnectState AssociateMms(MmsReadClient& client, const ModelReadEndpoin
     }
     while (!canceled.load() && clock.elapsed() < endpoint.timeoutMs) {
         IedConnection_tick(client.get());
+        if (clock.elapsed() >= endpoint.timeoutMs)
+            break;
         const auto state = IedConnection_getState(client.get());
-        if (state == IED_STATE_CONNECTED)
+        if (state == IED_STATE_CONNECTED) {
+            IedConnection_setRequestTimeout(client.get(), endpoint.timeoutMs);
             return State::ConnectedAndClosed; // The caller closes the session before returning terminal evidence.
+        }
         if (state == IED_STATE_CLOSED) {
             detail = state;
             return State::MmsFailed;

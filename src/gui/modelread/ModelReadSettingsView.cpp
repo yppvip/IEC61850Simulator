@@ -1,10 +1,11 @@
 #include "ModelReadSettingsView.hpp"
+#include "ModelReadExportUi.hpp"
 
 #include "AppSettings.hpp"
 #include "SclTableInteraction.hpp"
 #include "ThemeTokens.hpp"
 #include "UiText.hpp"
-#include "modelread/ModelReadSettings.hpp"
+#include "modelread/ModelReadSettingFields.hpp"
 
 #include <QComboBox>
 #include <QFileInfo>
@@ -19,7 +20,6 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
-#include <cmath>
 
 namespace iec61850sim {
 namespace {
@@ -56,21 +56,7 @@ void SetChoices(QComboBox* box, const char* all, const QStringList& values = {})
     box->setCurrentIndex(qMax(0, box->findData(selected)));
 }
 
-struct Row {
-    const OnlineSettingsResult& result;
-    const OnlineSetting& entry;
-    const SettingFileRow& file;
-
-    const OnlineRecord* Sample(int i) const { return i >= 0 ? &result.samples[i] : nullptr; }
-    const OnlineRecord& Value() const { return *Sample(entry.value); }
-    QString Text(int i) const
-    {
-        const auto* sample = Sample(i);
-        return sample && sample->status == OnlineStatus::Available && sample->fields.size() == 1
-            && sample->fields.front().name.isEmpty() ? sample->fields.front().value : QString();
-    }
-    SettingType Type() const { return file.basicType == "Enum" && Value().type == "INTEGER"
-        ? SettingType::Enumeration : SettingValueType(Value().type); }
+struct Row : SettingRow {
     QString ReadStatus(const OnlineRecord& sample) const
     {
         const auto status = Status(sample.status);
@@ -114,25 +100,7 @@ struct Row {
             text += " · " + UiText("数据访问错误 %1").arg(sample->fields.front().accessError);
         return text;
     }
-    QString Description() const
-    {
-        const auto online = Text(entry.unicodeDescription);
-        if (!online.isEmpty())
-            return online;
-        const auto visible = Text(entry.description);
-        if (!visible.isEmpty())
-            return visible;
-        if (file.description)
-            return file.description->value;
-        return file.objectDescription ? file.objectDescription->value : QString();
-    }
 };
-
-const SettingFileRow& FileRow(const std::shared_ptr<const SettingFileEvidence>& evidence, int i)
-{
-    static const SettingFileRow empty;
-    return evidence && i < evidence->rows.size() ? evidence->rows[i] : empty;
-}
 
 QString WithSource(const QString& value, const char* source)
 {
@@ -155,69 +123,33 @@ QString SettingValue(const Row& row)
 
 QString DisplayUnit(const Row& row)
 {
-    if (!row.file.onlineUnit.isEmpty())
-        return WithSource(row.file.onlineUnit, "在线值与文件枚举");
-    if (row.file.fileUnit)
-        return WithSource(row.file.fileUnit->value, row.file.unitDefault ? "文件与规则默认" : "文件");
-    if (row.Type() == SettingType::Boolean || row.Type() == SettingType::Enumeration)
+    const auto unit = row.Unit();
+    if (unit.source == SettingSource::OnlineAndFile)
+        return WithSource(unit.value, "在线值与文件枚举");
+    if (unit.source == SettingSource::File || unit.source == SettingSource::FileAndDefault)
+        return WithSource(unit.value, unit.source == SettingSource::FileAndDefault ? "文件与规则默认" : "文件");
+    if (QLatin1StringView(unit.status) == "not-applicable")
         return UiText("不适用");
-    if (row.entry.siUnit == OnlineSetting::Missing && row.entry.multiplier == OnlineSetting::Missing && row.result.directoryComplete)
+    if (QLatin1StringView(unit.status) == "missing")
         return UiText("未声明");
     return UiText("单位未确认");
 }
 
-std::optional<int> CompareNumber(const QString& type, const QString& left, const QString& right)
-{
-    bool a = false, b = false;
-    const auto order = [](auto first, auto second) { return first < second ? -1 : first > second ? 1 : 0; };
-    int cmp = 0;
-    if (type == "INTEGER") {
-        const auto l = left.toLongLong(&a), r = right.toLongLong(&b);
-        cmp = order(l, r);
-    } else if (type == "UNSIGNED") {
-        const auto l = left.toULongLong(&a), r = right.toULongLong(&b);
-        cmp = order(l, r);
-    } else if (type == "FLOAT") {
-        const auto l = left.toDouble(&a), r = right.toDouble(&b);
-        a = a && std::isfinite(l);
-        b = b && std::isfinite(r);
-        cmp = order(l, r);
-    }
-    return a && b ? std::optional<int>{cmp} : std::nullopt;
-}
-
 QString Bounds(const Row& row)
 {
-    if (row.Type() == SettingType::Boolean || row.Type() == SettingType::Enumeration)
+    const auto bounds = row.Bounds();
+    if (QLatin1StringView(bounds.status) == "not-applicable")
         return UiText("不适用");
-    const auto type = row.Value().type;
-    const auto get = [&](int index, const std::optional<SettingFileField>& file) {
-        const auto* sample = row.Sample(index);
-        const auto online = row.Text(index);
-        if (!online.isNull()) {
-            const bool compatible = sample->type == type && CompareNumber(type, online, online).has_value();
-            return qMakePair(WithSource(online, "在线"), compatible);
-        }
-        if (file) {
-            const bool compatible = CompareNumber(type, file->value, file->value).has_value();
-            auto text = WithSource(file->value, "文件");
-            if (!compatible)
-                text += " · " + UiText("未确认");
-            return qMakePair(text, compatible);
-        }
-        return qMakePair(row.Field(index), false);
+    const auto side = [&](const SettingChoice& choice, int index) {
+        if (choice.value.isNull())
+            return row.Field(index);
+        auto text = WithSource(choice.value, choice.source == SettingSource::Online ? "在线" : "文件");
+        if (choice.source == SettingSource::File && QLatin1StringView(choice.status) != "available")
+            text += " · " + UiText("未确认");
+        return text;
     };
-    const auto lower = get(row.entry.lower, row.file.lower);
-    const auto upper = get(row.entry.upper, row.file.upper);
-    auto text = lower.first + " / " + upper.first;
-    const auto rawLower = row.Text(row.entry.lower), rawUpper = row.Text(row.entry.upper);
-    const auto cmp = CompareNumber(type, rawLower, rawUpper);
-    const bool onlinePair = !rawLower.isNull() && !rawUpper.isNull();
-    const bool filePair = rawLower.isNull() && rawUpper.isNull() && row.file.lower && row.file.upper;
-    const bool unresolvedPair = onlinePair && (!lower.second || !upper.second || !cmp || *cmp >= 0);
-    const bool conflictingFile = filePair && CompareNumber(type, row.file.lower->value, row.file.upper->value).value_or(1) > 0;
-    if (unresolvedPair || conflictingFile || (lower.second && upper.second && !onlinePair && !filePair)
-        || (!rawLower.isNull() && !lower.second) || (!rawUpper.isNull() && !upper.second))
+    auto text = side(bounds.lower, row.entry.lower) + " / " + side(bounds.upper, row.entry.upper);
+    if (QLatin1StringView(bounds.status) == "unknown" && (!bounds.lower.value.isNull() || !bounds.upper.value.isNull()))
         text += " · " + UiText("范围未确认");
     return text;
 }
@@ -329,7 +261,20 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     pages->addWidget(m_previous);
     pages->addWidget(m_next);
     pages->addWidget(m_pageLabel, 1);
+    m_save = new QPushButton;
+    m_save->setObjectName("ModelReadSettingsExportJson");
+    m_saveCsv = new QPushButton;
+    m_saveCsv->setObjectName("ModelReadSettingsExportCsv");
+    for (auto* button : {m_save, m_saveCsv}) {
+        button->setMinimumHeight(28);
+        pages->addWidget(button);
+    }
     layout->addLayout(pages);
+    m_exportNotice = new QLabel;
+    m_exportNotice->setObjectName("ModelReadSettingsExportStatus");
+    m_exportNotice->setTextFormat(Qt::PlainText);
+    m_exportNotice->hide();
+    layout->addWidget(m_exportNotice);
     for (auto* box : {m_type, m_domain, m_node, m_constraint, m_status})
         connect(box, &QComboBox::currentIndexChanged, this, &ModelReadSettingsView::RequestRows);
     connect(m_find, &QLineEdit::returnPressed, this, &ModelReadSettingsView::RequestRows);
@@ -339,6 +284,15 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     });
     connect(m_previous, &QPushButton::clicked, this, [this] { --m_page; Render(); });
     connect(m_next, &QPushButton::clicked, this, [this] { ++m_page; Render(); });
+    connect(m_save, &QPushButton::clicked, this, [this] { Export(false); });
+    connect(m_saveCsv, &QPushButton::clicked, this, [this] { Export(true); });
+    connect(&m_export, &QFutureWatcher<QString>::finished, this, [this] {
+        m_exportActive = false;
+        m_exportNotice->setText(ModelReadExportMessage(m_export.result()));
+        m_exportNotice->show();
+        m_save->setEnabled(bool(m_file));
+        m_saveCsv->setEnabled(m_save->isEnabled());
+    });
     connect(m_table, &QTableWidget::itemSelectionChanged, this, [this] {
         const auto selected = m_table->selectionModel()->selectedRows();
         m_selected = selected.isEmpty() ? -1 : m_rows[m_page * PageSize + selected.front().row()];
@@ -392,6 +346,7 @@ void ModelReadSettingsView::SetFile(std::shared_ptr<const SclSnapshot> snapshot,
 void ModelReadSettingsView::Invalidate()
 {
     m_file.reset();
+    m_exportNotice->hide();
     RequestRows();
 }
 
@@ -437,7 +392,7 @@ void ModelReadSettingsView::StartQuery()
         const auto& settings = online.model->settings;
         QSet<QString> domains, nodes, constraints;
         for (int i = 0; i < settings.rows.size() && !task->cancelled.load(); ++i) {
-            const Row row{settings, settings.rows[i], FileRow(result.file, i)};
+            const Row row{{settings, settings.rows[i], SettingFileAt(result.file.get(), i)}};
             const auto& value = row.Value();
             const auto ln = value.item.section('$', 0, 0);
             domains.insert(value.domain);
@@ -450,7 +405,7 @@ void ModelReadSettingsView::StartQuery()
             if ((status == 1 && !received) || (status == 2 && received))
                 continue;
             if (text.isEmpty() || Reference(value).contains(text, Qt::CaseInsensitive)
-                || row.Description().contains(text, Qt::CaseInsensitive))
+                || row.Description().value.contains(text, Qt::CaseInsensitive))
                 result.rows.append(i);
         }
         result.domains = domains.values();
@@ -490,18 +445,16 @@ void ModelReadSettingsView::Render()
         for (int i = 0; i < count; ++i) {
             const auto index = m_rows[start + i];
             const auto& settings = m_online.model->settings;
-            const Row row{settings, settings.rows[index], FileRow(m_file, index)};
+            const Row row{{settings, settings.rows[index], SettingFileAt(m_file.get(), index)}};
             const auto& sample = row.Value();
-            auto description = row.Description();
-            if (!description.isEmpty()) {
-                const bool online = !row.Text(row.entry.description).isEmpty() || !row.Text(row.entry.unicodeDescription).isEmpty();
-                description = WithSource(description, online ? "在线" : row.file.description ? "文件" : "文件对象描述");
+            const auto selectedDescription = row.Description();
+            QString description;
+            if (!selectedDescription.value.isEmpty()) {
+                description = WithSource(selectedDescription.value, selectedDescription.source == SettingSource::Online ? "在线"
+                    : selectedDescription.source == SettingSource::File ? "文件" : "文件对象描述");
             } else {
-                const auto* preferred = row.Sample(row.entry.unicodeDescription >= 0 ? row.entry.unicodeDescription : row.entry.description);
-                description = preferred ? row.ReadStatus(*preferred)
-                    : row.Field(row.entry.unicodeDescription != OnlineSetting::Missing ? row.entry.unicodeDescription : row.entry.description);
-                if (preferred && preferred->status == OnlineStatus::Available)
-                    description = UiText("已读取空值");
+                description = row.Field(row.entry.unicodeDescription >= 0 || (row.entry.description < 0 && row.entry.unicodeDescription != OnlineSetting::Missing)
+                    ? row.entry.unicodeDescription : row.entry.description);
             }
             const QStringList columns{Reference(sample) + '\n' + description, SettingValue(row), DisplayUnit(row),
                 TypeLabel(row), Bounds(row), (sample.status != OnlineStatus::Available ? QStringLiteral("⚠ ") : QString()) + row.ReadStatus(sample)};
@@ -522,6 +475,8 @@ void ModelReadSettingsView::Render()
     }
     m_previous->setEnabled(start > 0);
     m_next->setEnabled(start + count < m_rows.size());
+    m_save->setEnabled(m_online.model && m_file && !m_exportActive);
+    m_saveCsv->setEnabled(m_save->isEnabled());
     m_pageLabel->setText(count ? UiText("第 %1–%2 条 · 共 %3 条").arg(start + 1).arg(start + count).arg(m_rows.size())
         : m_pending || m_control ? UiText("正在筛选")
         : m_online.model && m_online.model->settings.rows.isEmpty() ? UiText("本次没有已确认的定值项") : UiText("没有匹配记录"));
@@ -536,7 +491,7 @@ void ModelReadSettingsView::InspectSelection()
         return;
     }
     const auto& settings = m_online.model->settings;
-    const Row row{settings, settings.rows[m_selected], FileRow(m_file, m_selected)};
+    const Row row{{settings, settings.rows[m_selected], SettingFileAt(m_file.get(), m_selected)}};
     const auto& value = row.Value();
     const auto identity = Reference(value);
     QStringList properties{UiText("值") + " · " + SettingValue(row), UiText("数据类型") + " · " + TypeLabel(row),
@@ -562,11 +517,10 @@ void ModelReadSettingsView::InspectSelection()
         row.SourceField("Unicode 描述", row.entry.unicodeDescription), row.SourceField("下限", row.entry.lower),
         row.SourceField("上限", row.entry.upper)};
     if (value.fc == "SG") {
-        bool validGroup = false, validCount = false;
-        const auto group = row.Text(row.entry.activeGroup).toUInt(&validGroup);
-        const auto count = row.Text(row.entry.groupCount).toUInt(&validCount);
-        m_group->setText(value.domain + " · " + (validGroup && group > 0 && (!validCount || group <= count)
-            ? UiText("读取时活动组 %1").arg(group) + (validCount ? QStringLiteral(" / %1").arg(count) : QString()) : UiText("组未确认")));
+        const auto group = row.Group();
+        m_group->setText(value.domain + " · " + (group.active
+            ? UiText("读取时活动组 %1").arg(*group.active) + (group.count ? QStringLiteral(" / %1").arg(*group.count) : QString())
+            : UiText("组未确认")));
         m_group->show();
         evidence += row.SourceField("活动组", row.entry.activeGroup);
         evidence += row.SourceField("组总数", row.entry.groupCount);
@@ -632,6 +586,32 @@ void ModelReadSettingsView::Retranslate()
         UiText("下限 / 上限"), UiText("读取状态")});
     m_previous->setText(UiText("上一页"));
     m_next->setText(UiText("下一页"));
+    m_save->setText(UiText("导出读取报告"));
+    m_saveCsv->setText(UiText("导出定值 CSV"));
+}
+
+void ModelReadSettingsView::Export(bool csv)
+{
+    if (!m_online.model || !m_file || m_exportActive)
+        return;
+    const ModelReadExportContext context{m_online, m_snapshot, m_scope, m_file, m_stale,
+        DisplayLocale(), DisplayTimeZone(), DisplayOffsetMetadata()};
+    auto format = csv ? ModelReadExportFormat::SettingsCsv : ModelReadExportFormat::Report;
+    const auto path = ChooseModelReadExport(this, format, OnlineCategory::Model);
+    if (path.isEmpty())
+        return;
+    if (m_online.id != context.online.id || m_online.model != context.online.model || m_file != context.projected) {
+        m_exportNotice->setText(ModelReadExportMessage("snapshot-changed"));
+        m_exportNotice->show();
+        return;
+    }
+    m_exportActive = true;
+    m_save->setEnabled(false);
+    m_saveCsv->setEnabled(false);
+    m_exportNotice->hide();
+    m_export.setFuture(QtConcurrent::run([context, path, format] {
+        return ExportModelRead(context, format, OnlineCategory::Model, path);
+    }));
 }
 
 void ModelReadSettingsView::changeEvent(QEvent* event)
