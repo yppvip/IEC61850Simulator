@@ -58,6 +58,8 @@ SCL 六组导航和业务/结构镜头共用一份历史。Location 保存快照
 
 ConnectionProfileStore 保留监控和观测使用的本次运行连接配置。模型读取采用独立的已知地址草稿与短会话，取消和结果由读取服务管理。原演示读取服务及 `res/demo/` 的冻结 ICD 由 `ModelReadDemoFixtures` 链接到回归目标。
 
+[模型读取 Task3](Tasks/Task3.md) 记录待评审的分批续读、标准术语库、定值表和验收方案。
+
 [模型读取 Task1](Tasks/Task1.md) 记录实验网只读适配器、分级连接证据、在线与 SCL 对照和首次验收。
 
 实验构建启用 `IEC61850_ENABLE_MODEL_READ_ONLINE` 后，ModelReadConnectionService 启动独立的后台短会话，MmsAssociation 分别发起源地址绑定的 TCP 检查和异步 MMS 关联。每次操作复核 Windows 所选接口的专用路由；两阶段都使用有界截止时间。Qt 收到结果前后台即回收句柄，取消后旧进度通过会话标记丢弃。页面切换保留任务中心的取消入口。在线结果与 DEMO、监控和 SclSnapshot 各自独立。 [Task1 P1](Tasks/Task1.md#9-p1-单机连接)
