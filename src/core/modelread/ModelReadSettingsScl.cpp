@@ -155,6 +155,18 @@ SettingFileRow Projection::Row(const OnlineSetting& row, const QVector<OnlineRec
     result.cdc = object->cdc;
     result.basicType = object->basicType;
     result.value = Literal(*object);
+    const auto instanceDescription = [&](NodeId node) -> std::optional<SettingFileField> {
+        if (node == NoNode)
+            return {};
+        const auto desc = m_document.attribute(node, QStringLiteral("desc"));
+        if (desc.trimmed().isEmpty())
+            return {};
+        return SettingFileField{desc, m_document.nodes[node].source.line};
+    };
+    result.deviceDescription = instanceDescription(object->logicalDevice);
+    result.nodeDescription = instanceDescription(object->logicalNode);
+    if (object->logicalNode != NoNode)
+        result.logicalNodeClass = m_document.attribute(object->logicalNode, QStringLiteral("lnClass"));
     if (terms)
         result.standardName = terms->BusinessName(value.item, object.get());
 

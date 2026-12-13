@@ -58,7 +58,7 @@ private:
     void RenderProgress();
     void RefreshElapsed();
     void Inspect(const QString& identity, const QString& properties = {}, const QString& evidence = {},
-        const QString& source = {});
+        const QString& source = {}, bool evidenceTable = false);
     void Retranslate();
 
     ModelReadConnectionService* m_connection;

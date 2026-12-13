@@ -10,9 +10,13 @@
   <IED name="P2VIEW">
     <AccessPoint name="AP">
       <Server>
-        <LDevice inst="LD0">
-          <LN0 lnClass="LLN0" inst="" lnType="Root"/>
-          <LN lnClass="GGIO" inst="1" lnType="Settings">
+        <LDevice inst="LD0" desc="试验逻辑设备">
+          <LN0 lnClass="LLN0" inst="" lnType="Root">
+            <DataSet name="Events" desc="试验事件·跳闸 &amp; 告警">
+              <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" fc="ST"/>
+            </DataSet>
+          </LN0>
+          <LN lnClass="GGIO" inst="1" lnType="Settings" desc="试验逻辑节点">
             <DOI name="Pickup" desc="File pickup title"/>
             <DOI name="Ind1" desc="File indication object">
               <DAI name="q" desc="File quality instance"/>

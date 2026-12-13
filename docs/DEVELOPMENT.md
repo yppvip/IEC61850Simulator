@@ -84,6 +84,10 @@ P3 的 ModelReadDiscovery 先按所选接口前缀预览，后台复用单端点
 
 Task3 P3 的业务名称按同层工程证据、在线描述和精确标准上下文投影。有效限值由 `SettingRow::Bounds` 判定，表格与检查器同时采用该结果，原候选留在证据层。JSON v2/v3 与定值 CSV 共用有效字段，v3 追加批次及 MMS 名称证据。MMS 业务名称检索走有界后台文件投影，菜单按持久索引和视图代次检查命中，查看或导出无需联系设备。 [P3 Qt 与导出](Tasks/Task3.md#10-p3-qt-与导出)
 
+定值 LD/LN 筛选项的显示标签取自匹配实例的中文 `desc` 或已核实的 LN 类名，`currentData()` 保留 MMS 域和 LN 标识。跨域同名节点的说明冲突时隐藏标签。数据集名称投影与 SCL 对照共用编码及服务器范围规则，项目描述要求域和完整 item 唯一匹配。成员行关联其所属数据集，成员原始引用保留序号及组件。检查器使用转义后的字段表展示 MMS、FILE 与标准证据。
+
+Task3 的原生本机验收可在已获准的 IEDScout 回环窗口运行 `MainWindowBaselineTest Task3IedScoutReadOnly`，设置 `QT_QPA_PLATFORM=windows`、`IEC61850_TASK3_P4_NATIVE=1`、本机 `IEC61850_TASK3_P3_SCL` 和新建的 `IEC61850_TASK3_P3_OUTPUT`。三档窗口复用一次读取后的快照。在线关闭验证可单独构建 `ModelReadCore`，核对连接和采集入口的能力门控。 [P4 验收](Tasks/Task3.md#11-p4-回归与联调)
+
 P4 内部验收对应 Windows x64 Debug 的在线构建。运行包保留 DeployRuntime 的 Qt 插件和递归依赖，Redis 使用便携配置。验收按运行包散列关联清洁 PATH 启动、回归和用户手动结论。 [Task1 P4](Tasks/Task1.md#12-p4-内部验收与交付)
 
 SimulationService 使用 UUID 实例、不可变快照及字段 revision。TypedValueEditor 复用类型校验，150ms 仅验证，明确提交才改内存；强制锁阻止扫描/回放，软阈值/精度/强制替换确认后记录日志。停止保留值/品质并单列过期。SCL 壳复用对象目录，缺少叶类型或运行值时保持未知/未初始化。

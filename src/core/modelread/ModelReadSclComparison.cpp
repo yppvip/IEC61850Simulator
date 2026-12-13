@@ -33,6 +33,25 @@ QString LogicalNodeName(const Scl::Document& doc, NodeId node)
     return Attribute(doc, node, "prefix") + Attribute(doc, node, "lnClass") + Attribute(doc, node, "inst");
 }
 
+QString DataSetItem(const Scl::Document& doc, NodeId dataSet)
+{
+    const auto name = Attribute(doc, dataSet, "name");
+    const auto ln = LogicalNodeName(doc, doc.nodes[dataSet].parent);
+    return name.isEmpty() || ln.isEmpty() ? QString() : ln + '$' + name;
+}
+
+auto ScopedServer(const SclSnapshot& snapshot, const ModelReadSclScope& scope)
+{
+    return std::find_if(snapshot.mms.servers.cbegin(), snapshot.mms.servers.cend(), [&](const auto& entry) {
+        return entry.ied == scope.ied && entry.accessPoint == scope.accessPoint && entry.model.target() == scope.server;
+    });
+}
+
+bool HasDomainName(const Scl::MmsDomain& domain)
+{
+    return !domain.name.isEmpty() && (domain.state == Scl::MmsValueState::Explicit || domain.state == Scl::MmsValueState::Derived);
+}
+
 QString Ipv4(const QString& text)
 {
     const QHostAddress address(text);
@@ -225,6 +244,46 @@ ModelReadSclCandidates ListModelReadSclScopes(const SclSnapshot& snapshot, const
     return result;
 }
 
+QHash<ModelReadDataSetKey, Scl::NodeId> FindModelReadDataSetDeclarations(const SclSnapshot& snapshot,
+    const ModelReadSclScope& scope, const QSet<ModelReadDataSetKey>& wanted, const std::atomic_bool& canceled)
+{
+    QHash<ModelReadDataSetKey, NodeId> matches;
+    if (!snapshot.analysis.document || wanted.isEmpty() || scope.server == NoNode)
+        return matches;
+    const auto server = ScopedServer(snapshot, scope);
+    if (server == snapshot.mms.servers.cend())
+        return matches;
+
+    QHash<NodeId, QString> domains;
+    QHash<QString, int> domainCounts;
+    for (const auto& domain : server->domains) {
+        if (canceled.load())
+            return {};
+        if (!HasDomainName(domain))
+            continue;
+        domains.insert(domain.device, domain.name);
+        ++domainCounts[domain.name];
+    }
+    const auto& doc = *snapshot.analysis.document;
+    const auto& dataSets = snapshot.browse.categories[int(SclCategory::DataSets)];
+    if (dataSets.size() > 300000)
+        return {};
+    for (const auto node : dataSets) {
+        if (canceled.load())
+            return {};
+        const auto ln = doc.nodes[node].parent;
+        if (ln == NoNode)
+            continue;
+        const auto domain = domains.value(doc.nodes[ln].parent);
+        if (domainCounts.value(domain) != 1)
+            continue;
+        const ModelReadDataSetKey key{domain, DataSetItem(doc, node)};
+        if (wanted.contains(key))
+            matches.insert(key, matches.contains(key) ? NoNode : node);
+    }
+    return matches;
+}
+
 ModelReadComparison CompareModelRead(const SclSnapshot& snapshot, const ModelReadConnectionEvidence& online,
     const ModelReadSclScope& scope, const std::atomic_bool& canceled, int rowLimit)
 {
@@ -232,9 +291,7 @@ ModelReadComparison CompareModelRead(const SclSnapshot& snapshot, const ModelRea
     if (!snapshot.analysis.document || !online.model)
         return result;
     const auto& doc = *snapshot.analysis.document;
-    const auto server = std::find_if(snapshot.mms.servers.cbegin(), snapshot.mms.servers.cend(), [&](const auto& entry) {
-        return entry.ied == scope.ied && entry.accessPoint == scope.accessPoint && entry.model.target() == scope.server;
-    });
+    const auto server = ScopedServer(snapshot, scope);
     std::array<Projection, int(Category::Count)> file;
     QHash<NodeId, QString> domains;
     QHash<QString, int> domainCounts;
@@ -249,8 +306,7 @@ ModelReadComparison CompareModelRead(const SclSnapshot& snapshot, const ModelRea
         for (const auto& domain : server->domains) {
             if (canceled.load())
                 return {};
-            if (!domain.name.isEmpty() && (domain.state == Scl::MmsValueState::Explicit
-                    || domain.state == Scl::MmsValueState::Derived)) {
+            if (HasDomainName(domain)) {
                 domains.insert(domain.device, domain.name);
                 ++domainCounts[domain.name];
             }
@@ -296,13 +352,11 @@ ModelReadComparison CompareModelRead(const SclSnapshot& snapshot, const ModelRea
         const auto domain = domainFor(ln);
         if (domain.isEmpty())
             continue;
-        const auto name = Attribute(doc, node, "name");
-        const auto lnName = LogicalNodeName(doc, ln);
-        if (name.isEmpty() || lnName.isEmpty()) {
+        const auto item = DataSetItem(doc, node);
+        if (item.isEmpty()) {
             sets.complete = false;
             continue;
         }
-        const auto item = lnName + '$' + name;
         Declaration set{node};
         set.membershipComplete = true;
         const auto members = snapshot.browse.dataSetMembers.value(node);

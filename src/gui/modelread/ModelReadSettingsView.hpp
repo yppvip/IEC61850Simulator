@@ -40,6 +40,8 @@ private:
         std::shared_ptr<const SettingFileEvidence> file;
         QVector<int> rows;
         QStringList domains, nodes, constraints;
+        QHash<QString, QString> domainNames, nodeNames;
+        QHash<int, ModelReadTerm> nodeTerms;
     };
     void Invalidate();
     void RequestRows();
@@ -53,6 +55,7 @@ private:
     std::optional<ModelReadSclScope> m_scope;
     bool m_stale = false;
     std::shared_ptr<const SettingFileEvidence> m_file;
+    QHash<int, ModelReadTerm> m_nodeTerms;
     QVector<int> m_rows;
     int m_page = 0, m_selected = -1;
     bool m_pending = false;

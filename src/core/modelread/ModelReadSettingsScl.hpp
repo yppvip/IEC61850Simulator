@@ -17,6 +17,8 @@ struct SettingFileRow {
     QString cdc, basicType;
     std::optional<SettingFileField> description, objectDescription, value, lower, upper;
     std::optional<SettingFileField> enumValue, unitLiteral, multiplierLiteral, fileUnit;
+    std::optional<SettingFileField> deviceDescription, nodeDescription;
+    QString logicalNodeClass;
     QString onlineUnit;
     int unitLine = 0, multiplierLine = 0;
     bool unitDefault = false;

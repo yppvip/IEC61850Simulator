@@ -34,7 +34,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [验证与后续事项](docs/VALIDATION.md) | 最近交付结果、历史未关闭项和后续方向 |
 | [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
 | [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
-| [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | P3 定值表、MMS 模型表与检查器已交付，合成与 IEDScout 导出核对通过 |
+| [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | 分批读取、定值和数据集可读性改进已交付。P4 本机回归记录在线覆盖、原生 Qt 和独立包启动，保留短窗视觉与实体复验缺口 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 

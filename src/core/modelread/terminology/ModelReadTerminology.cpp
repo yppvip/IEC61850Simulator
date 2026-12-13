@@ -108,6 +108,27 @@ ModelReadTerm ModelReadTerminology::Lookup(const ModelReadTermKey& key)
     return result;
 }
 
+ModelReadTerm ModelReadTerminology::LogicalNodeName(const QString& instance, const QString& declaredClass)
+{
+    const auto instanceOf = [&](const QString& code) {
+        if (!declaredClass.isEmpty())
+            return declaredClass == code;
+        if (!instance.startsWith(code) || instance.size() <= code.size())
+            return false;
+        for (qsizetype i = code.size(); i < instance.size(); ++i)
+            if (instance[i] < u'0' || instance[i] > u'9')
+                return false;
+        return true;
+    };
+    if (declaredClass == "LLN0" || (declaredClass.isEmpty() && instance == "LLN0"))
+        return Lookup({"ln", "LLN0"});
+    if (instanceOf(QStringLiteral("TCTR")))
+        return {QStringLiteral("电流互感器"), QStringLiteral("IEC 61850-7-4:2010 §5.15.4 (TCTR)")};
+    if (instanceOf(QStringLiteral("TVTR")))
+        return {QStringLiteral("电压互感器"), QStringLiteral("IEC 61850-7-4:2010 §5.15.20 (TVTR)")};
+    return {};
+}
+
 ModelReadTerm ModelReadTerminology::BusinessName(const QString& item, const SclObjectEvidence* object)
 {
     // LLN0 is a complete standard identifier. Other LN classes and CDCs require exact SCL evidence.

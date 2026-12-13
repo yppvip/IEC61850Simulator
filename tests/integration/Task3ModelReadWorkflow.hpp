@@ -1,6 +1,7 @@
 #include "modelread/ModelReadExport.hpp"
 #include "modelread/ModelReadResultView.hpp"
 #include "modelread/ModelReadSettingsView.hpp"
+#include <QProxyStyle>
 
 void MainWindowBaselineTest::Task3ModelReadPresentation()
 {
@@ -34,7 +35,8 @@ void MainWindowBaselineTest::Task3ModelReadPresentation()
     auto& single = add("Single", "INTEGER", "-3");
     single.upper = sample("GGIO1$CF$Single$maxVal", "INTEGER", "7", OnlineStatus::Available);
     add("Switch", "BOOLEAN", "false");
-    add("Empty", "VISIBLE STRING", QStringLiteral(""));
+    const auto empty = add("Empty", "VISIBLE STRING", QStringLiteral("")).value;
+    settings.samples[empty].item.replace(0, 5, QStringLiteral("TCTR1"));
     add("Pending", "INTEGER", {}, OnlineStatus::Unread);
     add("Failed", "INTEGER", {}, OnlineStatus::Denied);
     auto& names = snapshot->categories[int(OnlineCategory::Model)].records;
@@ -47,6 +49,12 @@ void MainWindowBaselineTest::Task3ModelReadPresentation()
     auto* table = view.findChild<QTableWidget*>("ModelReadSettingsRecords");
     QVERIFY(table);
     QTRY_COMPARE(table->rowCount(), 6);
+    QVERIFY(!table->isColumnHidden(5));
+    QCOMPARE(table->item(0, 0)->text(), QStringLiteral("—"));
+    QCOMPARE(table->item(0, 5)->text(), QStringLiteral("SYNTHETIC/GGIO1$SP$Zero$setVal"));
+    const auto* nodes = view.findChild<QComboBox*>("ModelReadSettingsNode");
+    QCOMPARE(nodes->itemText(nodes->findData("TCTR1")), QStringLiteral("TCTR1  〔电流互感器〕"));
+    QCOMPARE(nodes->itemText(nodes->findData("GGIO1")), QStringLiteral("GGIO1"));
     QCOMPARE(table->item(0, 1)->text(), QStringLiteral("0"));
     QCOMPARE(table->item(0, 3)->text(), QStringLiteral("—"));
     QCOMPARE(table->item(0, 4)->text(), QStringLiteral("—"));
@@ -84,6 +92,7 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
         QSKIP("Explicit local Task3 IEDScout verification only");
     using namespace iec61850sim;
     QVERIFY(ModelReadConnectionService::Available());
+    const bool nativeReview = qEnvironmentVariableIntValue("IEC61850_TASK3_P4_NATIVE") == 1;
     const auto output = qEnvironmentVariable("IEC61850_TASK3_P3_OUTPUT");
     QVERIFY(!output.isEmpty() && QDir(output).exists());
     QTemporaryDir preferences;
@@ -91,7 +100,25 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
     IsolateSettings(preferences.path());
     MainWindow window;
     window.resize(1280, 800);
+    if (nativeReview) {
+        QCOMPARE(QGuiApplication::platformName(), QStringLiteral("windows"));
+        class NoAnimationStyle final : public QProxyStyle {
+        public:
+            NoAnimationStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+            int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
+                QStyleHintReturn* data) const override
+            {
+                return hint == SH_Widget_Animation_Duration ? 0 : QProxyStyle::styleHint(hint, option, widget, data);
+            }
+        };
+        auto* style = new NoAnimationStyle;
+        qApp->setStyle(style);
+        QApplication::setEffectEnabled(Qt::UI_General, false);
+        QCOMPARE(style->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, nullptr, nullptr), 0);
+    }
     window.show();
+    if (nativeReview)
+        QVERIFY(window.winId() && window.windowHandle());
     std::shared_ptr<const SclSnapshot> engineering;
     const auto sclPath = qEnvironmentVariable("IEC61850_TASK3_P3_SCL");
     if (!sclPath.isEmpty()) {
@@ -101,6 +128,23 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
         QTRY_COMPARE_WITH_TIMEOUT(analysis->state(), SclAnalysisService::State::Ready, 18000);
         engineering = analysis->snapshot();
         QVERIFY(engineering);
+    }
+    if (nativeReview) {
+        QVERIFY(engineering);
+        Scl::TaskControl task;
+        const auto fileScope = ResolveModelReadFileScope(*engineering, QStringLiteral("172.200.1.185"), {}, task.cancelled);
+        const auto loopbackScope = ResolveModelReadFileScope(*engineering, QStringLiteral("127.0.0.1"), {}, task.cancelled);
+        QVERIFY(fileScope.scope && fileScope.scope->iedName == "PL2201B" && fileScope.scope->apName == "S1");
+        QVERIFY(!loopbackScope.scope);
+        ModelReadSclEvidence file(*engineering, *fileScope.scope, task);
+        const auto ct = file.Find("PL2201BPROT", "TCTR1$SP$ARtg$setMag$f", "SP");
+        QVERIFY(ct.object);
+        const auto description = file.Describe(*ct.object);
+        const auto* title = description.ObjectTitle();
+        QVERIFY(title);
+        QCOMPARE(title->value, QStringLiteral("CT一次额定值"));
+        qInfo().noquote() << "SCL scope" << fileScope.Label() << fileScope.scope->address
+            << "CT line" << engineering->analysis.document->nodes[title->node].source.line;
     }
     window.findChild<QAction*>("ShowModuleModelRead")->trigger();
     auto* view = window.findChild<ModelReadView*>();
@@ -127,12 +171,26 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
     QVERIFY(online.model && online.endpoint.target == "127.0.0.1" && online.endpoint.port == 102);
     QCOMPARE(online.progress.settingsSucceeded, online.progress.settingsPlanned);
     QVERIFY(online.progress.settingsPlanned > 0);
+    if (nativeReview) {
+        QCOMPARE(online.state, ModelReadConnectState::ConnectedAndClosed);
+        QVERIFY(!online.model->resumable && online.model->stop == ReadStop::None);
+        qInfo() << "Read elapsed ms" << service->ElapsedMs() << "requests" << online.model->requests
+            << "pages" << online.model->pages << "stop" << ReadStopKey(online.model->stop)
+            << "peak working set bytes after read" << Memory().peakWorkingSet;
+    }
     auto* filter = view->findChild<QLineEdit*>("ModelReadSettingsSearch");
     auto* table = view->findChild<QTableWidget*>("ModelReadSettingsRecords");
     QVERIFY(filter && table);
     filter->setText("PL2201BPROT/TCTR1$SP$ARtg$setMag$f");
     QTest::keyClick(filter, Qt::Key_Return);
     QTRY_COMPARE(table->rowCount(), 1);
+    QCOMPARE(table->item(0, 5)->text(), filter->text());
+    QVERIFY(!table->isColumnHidden(5) && !table->item(0, 0)->text().isEmpty());
+    auto* nodes = view->findChild<QComboBox*>("ModelReadSettingsNode");
+    QVERIFY(nodes && nodes->findData("TCTR1") > 0);
+    nodes->setCurrentIndex(nodes->findData("TCTR1"));
+    QTRY_COMPARE(table->rowCount(), 1);
+    QCOMPARE(nodes->currentText(), QStringLiteral("TCTR1  〔电流互感器〕"));
     if (engineering)
         QVERIFY(view->findChild<QLabel*>("ModelReadSettingsSummary")->text().contains(QStringLiteral("SCL 与在线范围未匹配")));
     const QStringList cells{table->item(0, 1)->text(), table->item(0, 2)->text(),
@@ -146,41 +204,71 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
     const auto properties = inspector->currentWidget()->findChild<QTextBrowser*>()->toPlainText();
     for (const auto& expected : {QStringLiteral("值 · ") + cells[0], QStringLiteral("下限 · ") + cells[2], QStringLiteral("上限 · ") + cells[3]})
         QVERIFY2(properties.contains(expected), qPrintable(properties));
+    inspector->SetPage(InspectorPage::Evidence);
+    const auto* evidence = inspector->currentWidget()->findChild<QTextBrowser*>();
+    QVERIFY(evidence->toHtml().contains("<table"));
+    QVERIFY(evidence->toPlainText().contains(QStringLiteral("IEC 61850-7-4:2010 §5.15.4 (TCTR)")));
     QVERIFY(window.grab().save(QDir(output).filePath("iedscout-settings.png")));
 
-    ModelReadExportContext context;
-    context.online = online;
-    context.snapshot = engineering;
-    for (const auto [format, name] : std::array{
-             std::pair{ModelReadExportFormat::LegacyReport, "iedscout-v1.json"},
-             std::pair{ModelReadExportFormat::ReportV2, "iedscout-v2.json"},
-             std::pair{ModelReadExportFormat::Report, "iedscout-v3.json"},
-             std::pair{ModelReadExportFormat::SettingsCsv, "iedscout-settings.csv"},
-             std::pair{ModelReadExportFormat::CategoryCsv, "iedscout-model.csv"}})
-        QCOMPARE(ExportModelRead(context, format, OnlineCategory::Model, QDir(output).filePath(name)), QString());
-    QFile source(QDir(output).filePath("iedscout-v3.json"));
-    QVERIFY(source.open(QIODevice::ReadOnly));
-    const auto rows = QJsonDocument::fromJson(source.readAll()).object()["settings"].toObject()["rows"].toArray();
-    bool matched = false;
-    for (const auto entry : rows) {
-        const auto row = entry.toObject();
-        if (row["domain"] != "PL2201BPROT" || row["item"] != "TCTR1$SP$ARtg$setMag$f")
-            continue;
-        const auto effective = row["effective"].toObject();
-        const std::array<const char*, 4> fields{"value", "unit", "lower", "upper"};
-        for (int i = 0; i < int(fields.size()); ++i) {
-            const auto part = effective[fields[i]].toObject();
-            QCOMPARE(cells[i], part.contains("value") ? part["value"].toString() : QStringLiteral("—"));
+    if (nativeReview) {
+        auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager");
+        QVERIFY(theme);
+        const std::array sizes{QSize(1600, 1000), QSize(1000, 640), QSize(1280, 800)};
+        for (const auto size : sizes) {
+            const bool english = size.width() == 1000;
+            window.resize(size);
+            theme->ApplyTheme(english ? QStringLiteral("light") : QStringLiteral("dark"));
+            theme->ApplyLanguage(english ? QStringLiteral("en") : QStringLiteral("zh"));
+            QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),
+                english ? QStringLiteral("Business name") : QStringLiteral("业务名称"));
+            QCOMPARE(window.size(), size);
+            QCOMPARE(table->item(0, 5)->text(), filter->text());
+            QCOMPARE(table->item(0, 0)->text(), QStringLiteral("CT一次额定值"));
+            QCOMPARE(nodes->currentData().toString(), QStringLiteral("TCTR1"));
+            QVERIFY(evidence->toHtml().contains("<table"));
+            QVERIFY(window.grab().save(QDir(output).filePath(QStringLiteral("native-%1.png").arg(size.width()))));
+            qInfo() << "Native Qt" << size << qApp->property("UiTheme") << qApp->property("UiLanguage")
+                << "DPR" << window.devicePixelRatioF();
         }
-        matched = true;
+    } else {
+        ModelReadExportContext context;
+        context.online = online;
+        context.snapshot = engineering;
+        for (const auto [format, name] : std::array{
+                 std::pair{ModelReadExportFormat::LegacyReport, "iedscout-v1.json"},
+                 std::pair{ModelReadExportFormat::ReportV2, "iedscout-v2.json"},
+                 std::pair{ModelReadExportFormat::Report, "iedscout-v3.json"},
+                 std::pair{ModelReadExportFormat::SettingsCsv, "iedscout-settings.csv"},
+                 std::pair{ModelReadExportFormat::CategoryCsv, "iedscout-model.csv"}})
+            QCOMPARE(ExportModelRead(context, format, OnlineCategory::Model, QDir(output).filePath(name)), QString());
+        QFile source(QDir(output).filePath("iedscout-v3.json"));
+        QVERIFY(source.open(QIODevice::ReadOnly));
+        const auto rows = QJsonDocument::fromJson(source.readAll()).object()["settings"].toObject()["rows"].toArray();
+        bool matched = false;
+        for (const auto entry : rows) {
+            const auto row = entry.toObject();
+            if (row["domain"] != "PL2201BPROT" || row["item"] != "TCTR1$SP$ARtg$setMag$f")
+                continue;
+            const auto effective = row["effective"].toObject();
+            const std::array<const char*, 4> fields{"value", "unit", "lower", "upper"};
+            for (int i = 0; i < int(fields.size()); ++i) {
+                const auto part = effective[fields[i]].toObject();
+                QCOMPARE(cells[i], part.contains("value") ? part["value"].toString() : QStringLiteral("—"));
+            }
+            matched = true;
+        }
+        QVERIFY(matched);
     }
-    QVERIFY(matched);
     auto* navigation = qobject_cast<QTreeWidget*>(view->Navigation());
     QTreeWidgetItem* modelRoute = nullptr;
-    for (QTreeWidgetItemIterator item(navigation); *item; ++item)
+    QTreeWidgetItem* dataSetRoute = nullptr;
+    for (QTreeWidgetItemIterator item(navigation); *item; ++item) {
         if ((*item)->data(0, Qt::UserRole + 1).toString() == "mms-model")
             modelRoute = *item;
-    QVERIFY(modelRoute);
+        if ((*item)->data(0, Qt::UserRole + 1).toString() == "data-sets")
+            dataSetRoute = *item;
+    }
+    QVERIFY(modelRoute && dataSetRoute);
     navigation->setCurrentItem(modelRoute);
     auto* modelFilter = view->findChild<QLineEdit*>("OnlineModelFilter");
     auto* modelTable = view->findChild<QTableWidget*>("OnlineModelRecords");
@@ -193,6 +281,16 @@ void MainWindowBaselineTest::Task3IedScoutReadOnly()
     QCOMPARE(modelTable->item(0, 3)->text(), QStringLiteral("FLOAT"));
     QCOMPARE(modelTable->item(0, 4)->text(), QStringLiteral("类型已读取"));
     QVERIFY(window.grab().save(QDir(output).filePath("iedscout-mms.png")));
+    navigation->setCurrentItem(dataSetRoute);
+    modelFilter->setText("PL2201BLD0/LLN0$dsRelayDin");
+    QTest::keyClick(modelFilter, Qt::Key_Return);
+    QTRY_VERIFY(modelTable->rowCount() > 1);
+    QCOMPARE(modelTable->item(0, 1)->text(), QStringLiteral("LLN0$dsRelayDin"));
+    for (int i = 0; i < modelTable->rowCount(); ++i)
+        QCOMPARE(modelTable->item(i, 5)->text(), QStringLiteral("dsRelayDin"));
+    modelTable->selectRow(1);
+    QVERIFY(evidence->toPlainText().contains(QStringLiteral("PL2201BLD0/LLN0$dsRelayDin")));
+    QVERIFY(window.grab().save(QDir(output).filePath("iedscout-data-sets.png")));
     QCOMPARE(service->LastRead().model, online.model);
     qInfo("IEDScout batches=%d requests=%d, fields=%d/%d", online.progress.batches,
         online.model->requests, online.progress.settingsSucceeded, online.progress.settingsPlanned);

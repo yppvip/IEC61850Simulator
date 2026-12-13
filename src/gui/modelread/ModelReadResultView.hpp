@@ -38,6 +38,7 @@ private:
     struct QueryResult {
         QVector<int> rows;
         ModelReadDescriptionPage descriptions;
+        QHash<ModelReadDataSetKey, Scl::NodeId> dataSets;
     };
     const OnlineCategoryResult* Category() const;
     void RequestRows();
@@ -52,6 +53,7 @@ private:
     std::optional<ModelReadSclScope> m_scope;
     bool m_stale = false;
     ModelReadDescriptionPage m_descriptions;
+    QHash<ModelReadDataSetKey, Scl::NodeId> m_dataSets;
     QFutureWatcher<QueryResult> m_filter;
     QFutureWatcher<QString> m_export;
     quint64 m_epoch = 0;

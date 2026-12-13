@@ -264,7 +264,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* settingConstraints = view->findChild<QComboBox*>("ModelReadSettingsConstraint");
     QVERIFY(settingsTable && settingTypes && settingNodes && settingConstraints);
     QTRY_COMPARE(settingsTable->rowCount(), 4);
-    QVERIFY(settingsTable->isColumnHidden(5) && settingsTable->isColumnHidden(6) && settingsTable->isColumnHidden(7));
+    QVERIFY(!settingsTable->isColumnHidden(5) && settingsTable->isColumnHidden(6) && settingsTable->isColumnHidden(7));
     QCOMPARE(settingsTable->horizontalHeaderItem(0)->text(), QStringLiteral("业务名称"));
     bool columnMenu = false;
     QTimer::singleShot(0, settingsTable, [&] {
@@ -282,6 +282,9 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     emit settingsTable->horizontalHeader()->customContextMenuRequested(QPoint(12, 8));
     QVERIFY(columnMenu && !settingsTable->isColumnHidden(7));
     QVERIFY(settingNodes->findData("GGIO1") > 0);
+    QCOMPARE(settingNodes->itemText(settingNodes->findData("GGIO1")), QStringLiteral("GGIO1  〔试验逻辑节点〕"));
+    const auto* settingDomains = view->findChild<QComboBox*>("ModelReadSettingsDomain");
+    QCOMPARE(settingDomains->itemText(settingDomains->findData("P2VIEWLD0")), QStringLiteral("P2VIEWLD0  〔试验逻辑设备〕"));
     QVERIFY(settingConstraints->findData("SG") > 0);
     settingConstraints->setCurrentIndex(settingConstraints->findData("SG"));
     QTRY_COMPARE(settingsTable->rowCount(), 1);
@@ -292,6 +295,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     settingTypes->setCurrentIndex(1);
     QTRY_COMPARE(settingsTable->rowCount(), 1);
     QVERIFY(settingsTable->item(0, 0)->text().contains("Online pickup caption"));
+    QCOMPARE(settingsTable->item(0, 5)->text(), QStringLiteral("P2VIEWLD0/GGIO1$SG$Pickup$setMag$f"));
     QCOMPARE(settingsTable->item(0, 1)->text(), QString("2.5"));
     QCOMPARE(settingsTable->item(0, 2)->text(), QString("A"));
     QCOMPARE(settingsTable->item(0, 3)->text(), QString("0.5"));
@@ -299,7 +303,9 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     settingsTable->selectRow(0);
     QCOMPARE(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text(), QString("P2VIEWLD0/GGIO1$SG$Pickup$setMag$f"));
     inspector->SetPage(InspectorPage::Evidence);
-    const auto evidence = inspector->currentWidget()->findChild<QTextBrowser*>()->toPlainText();
+    const auto* evidenceBrowser = inspector->currentWidget()->findChild<QTextBrowser*>();
+    QVERIFY(evidenceBrowser->toHtml().contains("<table"));
+    const auto evidence = evidenceBrowser->toPlainText();
     QVERIFY(evidence.contains("File pickup title"));
     QVERIFY(evidence.contains("Task2Settings.scd"));
     QVERIFY(evidence.contains("SHA-256 " + QString::fromLatin1(settingsSource.snapshot()->analysis.sha256)));
@@ -319,6 +325,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     settingTypes->setCurrentIndex(0);
     view->SetSclContext(settingsSource.snapshot(), true);
     QTRY_COMPARE(settingsTable->rowCount(), 4);
+    QCOMPARE(settingNodes->itemText(settingNodes->findData("GGIO1")), QStringLiteral("GGIO1"));
     settingTypes->setCurrentIndex(2);
     QTRY_COMPARE(settingsTable->rowCount(), 0);
     QCOMPARE(onlineService->LastRead().id, settingsId);
@@ -500,9 +507,21 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     filter->clear();
     selectRoute("data-sets");
     QTRY_COMPARE(records->rowCount(), 2);
+    QVERIFY(!records->isColumnHidden(5));
+    QCOMPARE(records->item(0, 5)->text(), QStringLiteral("试验事件·跳闸 & 告警"));
+    QCOMPARE(records->item(1, 5)->text(), records->item(0, 5)->text());
     QVERIFY(records->item(1, 1)->text().contains("GGIO1$ST$Ind1$stVal"));
     records->selectRow(1);
     QVERIFY(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text().contains("LLN0$Events"));
+    inspector->SetPage(InspectorPage::Evidence);
+    QVERIFY(evidenceBrowser->toPlainText().contains(QStringLiteral("试验事件·跳闸 & 告警")));
+    capture("data-set-names");
+    view->SetSclContext(settingsSource.snapshot(), true);
+    QTRY_VERIFY(records->rowCount() == 2 && records->item(0, 5)->text() == QStringLiteral("Events"));
+    view->SetSclContext(settingsSource.snapshot(), false);
+    filter->setText(QStringLiteral("试验事件"));
+    QTest::keyClick(filter, Qt::Key_Return);
+    QTRY_VERIFY(records->rowCount() == 2 && records->item(1, 5)->text() == QStringLiteral("试验事件·跳闸 & 告警"));
     filter->setText("GGIO1");
     QTest::keyClick(filter, Qt::Key_Return);
     QTRY_COMPARE(records->rowCount(), 1);

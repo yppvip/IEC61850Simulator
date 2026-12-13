@@ -2,6 +2,8 @@
 
 #include "SclAnalysisService.hpp"
 #include "modelread/ModelReadConnectionService.hpp"
+#include <QHash>
+#include <QSet>
 
 namespace iec61850sim {
 
@@ -38,6 +40,9 @@ struct ModelReadComparison {
 };
 
 ModelReadSclCandidates ListModelReadSclScopes(const SclSnapshot& snapshot, const std::atomic_bool& canceled);
+using ModelReadDataSetKey = QPair<QString, QString>;
+QHash<ModelReadDataSetKey, Scl::NodeId> FindModelReadDataSetDeclarations(const SclSnapshot& snapshot,
+    const ModelReadSclScope& scope, const QSet<ModelReadDataSetKey>& wanted, const std::atomic_bool& canceled);
 ModelReadComparison CompareModelRead(const SclSnapshot& snapshot, const ModelReadConnectionEvidence& online,
     const ModelReadSclScope& scope, const std::atomic_bool& canceled, int rowLimit = 100000);
 

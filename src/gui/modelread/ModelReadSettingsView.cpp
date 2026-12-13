@@ -1,4 +1,5 @@
 #include "ModelReadSettingsView.hpp"
+#include "ModelReadEvidenceUi.hpp"
 #include "ModelReadExportUi.hpp"
 #include "ModelReadTableUi.hpp"
 
@@ -15,18 +16,55 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPainter>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
+#include <tuple>
 
 namespace iec61850sim {
 namespace {
 constexpr int PageSize = 100;
 enum Column { Business, Value, Unit, Lower, Upper, RawReference, Type, Collection, ColumnCount };
 const auto Dash = QStringLiteral("—");
+constexpr auto MeaningRole = Qt::UserRole + 1;
+
+class MeaningTagDelegate final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        const auto meaning = index.data(MeaningRole).toString();
+        const auto raw = index.data(Qt::UserRole).toString();
+        auto item = option;
+        initStyleOption(&item, index);
+        const auto style = item.widget ? item.widget->style() : QApplication::style();
+        const auto textArea = style->subElementRect(QStyle::SE_ItemViewItemText, &item, item.widget);
+        const auto width = item.fontMetrics.horizontalAdvance(meaning) + 12;
+        const auto offset = item.fontMetrics.horizontalAdvance(raw) + 10;
+        if (meaning.isEmpty() || item.direction == Qt::RightToLeft || offset + width > textArea.width()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        item.text = raw;
+        style->drawControl(QStyle::CE_ItemViewItem, &item, painter, item.widget);
+        const auto height = qMin(textArea.height() - 2, item.fontMetrics.height() + 2);
+        const QRect badge(textArea.left() + offset, textArea.center().y() - height / 2, width, height);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setFont(item.font);
+        painter->setPen(item.palette.color(item.state & QStyle::State_Selected ? QPalette::HighlightedText : QPalette::Text));
+        painter->drawRoundedRect(badge, 5, 5);
+        painter->drawText(badge, Qt::AlignCenter, meaning);
+        painter->restore();
+    }
+};
 
 QString Status(OnlineStatus status)
 {
@@ -48,15 +86,38 @@ QString Status(OnlineStatus status)
 
 QString Reference(const OnlineRecord& sample) { return sample.domain + '/' + sample.item; }
 
-void SetChoices(QComboBox* box, const char* all, const QStringList& values = {})
+void SetChoices(QComboBox* box, const char* all, const QStringList& values = {}, const QHash<QString, QString>& names = {})
 {
     const QSignalBlocker block(box);
     const auto selected = box->currentData();
     box->clear();
     box->addItem(UiText(all));
-    for (const auto& value : values)
-        box->addItem(value, value);
+    for (const auto& value : values) {
+        const auto name = names.value(value);
+        const auto label = name.isEmpty() ? value : QStringLiteral("%1  〔%2〕").arg(value, name);
+        box->addItem(label, value);
+        box->setItemData(box->count() - 1, name, MeaningRole);
+        box->setItemData(box->count() - 1, ModelReadToolTip(label), Qt::ToolTipRole);
+    }
     box->setCurrentIndex(qMax(0, box->findData(selected)));
+    box->setToolTip(box->currentData(Qt::ToolTipRole).toString());
+}
+
+QString ChineseDescription(const std::optional<SettingFileField>& field)
+{
+    static const QRegularExpression han(QStringLiteral("\\p{Han}"));
+    return field && han.match(field->value).hasMatch() ? field->value.simplified() : QString();
+}
+
+void AddChoiceName(QHash<QString, QString>& names, const QString& id, const QString& name)
+{
+    if (name.isEmpty())
+        return;
+    auto entry = names.find(id);
+    if (entry == names.end())
+        names.insert(id, name);
+    else if (*entry != name)
+        entry->clear();
 }
 
 struct Row : SettingRow {
@@ -99,22 +160,26 @@ struct Row : SettingRow {
         }
         return text;
     }
-    QString SourceField(const char* label, int i) const
+    ModelReadEvidenceRow SourceField(const char* label, int i) const
     {
         const auto* sample = Sample(i);
-        auto text = UiText(label) + " · " + Field(i);
+        ModelReadEvidenceRow detail{UiText(label), Field(i)};
         if (!sample)
-            return text;
-        text += " · MMS · " + Reference(*sample);
-        if (!sample->service.isEmpty())
-            text += " · " + sample->service;
+            return detail;
+        detail.value = ReadStatus(*sample);
+        if (sample->fields.size() == 1 && sample->fields.front().name.isEmpty())
+            detail.Add(UiText("原值"), sample->fields.front().value.isEmpty() ? Field(i) : sample->fields.front().value);
+        detail.Add(UiText("MMS 引用"), Reference(*sample));
+        detail.Add(UiText("服务"), sample->service);
         if (sample->observedUtc.isValid())
-            text += " · " + DisplayDateTime(sample->observedUtc);
+            detail.Add(UiText("采集时间"), DisplayDateTime(sample->observedUtc));
+        if (!sample->association.isNull())
+            detail.Add(UiText("关联"), sample->association.toString(QUuid::WithoutBraces));
         if (sample->serviceError > 0)
-            text += " · " + UiText("诊断码 %1").arg(sample->serviceError);
+            detail.Add(UiText("诊断码"), QString::number(sample->serviceError));
         if (!sample->fields.isEmpty() && sample->fields.front().accessError >= 0)
-            text += " · " + UiText("数据访问错误 %1").arg(sample->fields.front().accessError);
-        return text;
+            detail.Add(UiText("数据访问错误"), QString::number(sample->fields.front().accessError));
+        return detail;
     }
 };
 
@@ -235,13 +300,22 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(9);
     }
+    for (auto* box : {m_domain, m_node}) {
+        box->setItemDelegate(new MeaningTagDelegate(box));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+        box->setLabelDrawingMode(QComboBox::LabelDrawingMode::UseDelegate);
+#endif
+        connect(box, &QComboBox::currentIndexChanged, box, [box] {
+            box->setToolTip(box->currentData(Qt::ToolTipRole).toString());
+        });
+    }
     filters->addWidget(m_type, 0, 0);
     filters->addWidget(m_domain, 0, 1);
     filters->addWidget(m_node, 0, 2);
-    filters->addWidget(m_constraint, 0, 3);
-    filters->addWidget(m_status, 0, 4);
-    filters->addWidget(m_find, 0, 5);
-    filters->setColumnStretch(5, 1);
+    filters->addWidget(m_constraint, 1, 0);
+    filters->addWidget(m_status, 1, 1);
+    filters->addWidget(m_find, 1, 2);
+    filters->setColumnStretch(2, 1);
     layout->addLayout(filters);
 
     m_table = new QTableWidget(0, ColumnCount);
@@ -254,10 +328,11 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     m_table->verticalHeader()->setMinimumSectionSize(26);
     auto* header = m_table->horizontalHeader();
     header->setSectionResizeMode(Business, QHeaderView::Stretch);
-    const std::array<int, ColumnCount> widths{0, 100, 72, 88, 88, 240, 125, 126};
+    const std::array<int, ColumnCount> widths{0, 90, 62, 74, 74, 210, 125, 126};
     for (int column = Value; column < ColumnCount; ++column)
         m_table->setColumnWidth(column, widths[column]);
-    for (const auto column : {RawReference, Type, Collection})
+    header->moveSection(header->visualIndex(RawReference), 0);
+    for (const auto column : {Type, Collection})
         m_table->setColumnHidden(column, true);
     header->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(header, &QHeaderView::customContextMenuRequested, this, [this, header](const QPoint& point) {
@@ -347,8 +422,9 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
             auto result = m_query.result();
             m_file = std::move(result.file);
             m_rows = std::move(result.rows);
-            SetChoices(m_domain, "全部逻辑设备", result.domains);
-            SetChoices(m_node, "全部逻辑节点", result.nodes);
+            m_nodeTerms = std::move(result.nodeTerms);
+            SetChoices(m_domain, "全部逻辑设备", result.domains, result.domainNames);
+            SetChoices(m_node, "全部逻辑节点", result.nodes, result.nodeNames);
             SetChoices(m_constraint, "全部 FC", result.constraints);
             Render();
         }
@@ -392,6 +468,16 @@ void ModelReadSettingsView::SetFile(std::shared_ptr<const SclSnapshot> snapshot,
 void ModelReadSettingsView::Invalidate()
 {
     m_file.reset();
+    m_nodeTerms.clear();
+    for (auto* box : {m_domain, m_node}) {
+        for (int i = 1; i < box->count(); ++i) {
+            const auto id = box->itemData(i).toString();
+            box->setItemText(i, id);
+            box->setItemData(i, {}, MeaningRole);
+            box->setItemData(i, ModelReadToolTip(id), Qt::ToolTipRole);
+        }
+        box->setToolTip(box->currentData(Qt::ToolTipRole).toString());
+    }
     m_exportNotice->hide();
     RequestRows();
 }
@@ -437,6 +523,8 @@ void ModelReadSettingsView::StartQuery()
         }
         const auto& settings = online.model->settings;
         QSet<QString> domains, nodes, constraints;
+        QHash<QPair<QString, QString>, ModelReadTerm> nodeTerms;
+        ModelReadTerminology terminology;
         for (int i = 0; i < settings.rows.size() && !task->cancelled.load(); ++i) {
             const Row row{{settings, settings.rows[i], SettingFileAt(result.file.get(), i)}};
             const auto& value = row.Value();
@@ -444,6 +532,20 @@ void ModelReadSettingsView::StartQuery()
             domains.insert(value.domain);
             nodes.insert(ln);
             constraints.insert(value.fc);
+            const auto deviceName = ChineseDescription(row.file.deviceDescription);
+            AddChoiceName(result.domainNames, value.domain, deviceName);
+            auto nodeName = ChineseDescription(row.file.nodeDescription);
+            if (nodeName.isEmpty()) {
+                const QPair<QString, QString> key{ln, row.file.logicalNodeClass};
+                auto term = nodeTerms.constFind(key);
+                if (term == nodeTerms.cend())
+                    term = nodeTerms.insert(key, terminology.LogicalNodeName(ln, row.file.logicalNodeClass));
+                nodeName = term->name;
+                if (!nodeName.isEmpty())
+                    result.nodeTerms.insert(i, *term);
+            }
+            if (domain.isEmpty() || value.domain == domain)
+                AddChoiceName(result.nodeNames, ln, nodeName);
             if ((type >= 0 && int(row.Type()) != type) || (!domain.isEmpty() && value.domain != domain)
                 || (!node.isEmpty() && ln != node) || (!constraint.isEmpty() && value.fc != constraint))
                 continue;
@@ -452,6 +554,7 @@ void ModelReadSettingsView::StartQuery()
                 || (status == 3 && !row.HasStatus(false)) || (status == 4 && !HasConflict(row, row.Bounds())))
                 continue;
             if (text.isEmpty() || Reference(value).contains(text, Qt::CaseInsensitive)
+                || deviceName.contains(text, Qt::CaseInsensitive) || nodeName.contains(text, Qt::CaseInsensitive)
                 || row.Description().value.contains(text, Qt::CaseInsensitive))
                 result.rows.append(i);
         }
@@ -501,7 +604,7 @@ void ModelReadSettingsView::Render()
             const auto status = HasConflict(row, bounds) ? UiText("有证据冲突") : sample.status != OnlineStatus::Available
                 ? row.ReadStatus(sample) : row.HasStatus(false) ? UiText("部分完成")
                 : row.HasStatus(true) ? UiText("待处理") : Status(sample.status);
-            const QStringList columns{description.value.isEmpty() ? sample.item : description.value,
+            const QStringList columns{description.value.isEmpty() ? Dash : description.value,
                 SettingValue(row), DisplayChoice(unit), DisplayChoice(bounds.lower), DisplayChoice(bounds.upper),
                 reference, TypeLabel(row), (status == Status(OnlineStatus::Available) ? QString() : QStringLiteral("⚠ ")) + status};
             const QStringList tips{(description.value.isEmpty() ? Reason(description) : description.value) + '\n' + reference,
@@ -548,7 +651,7 @@ void ModelReadSettingsView::InspectSelection()
     const auto bounds = row.Bounds();
     const auto unit = row.Unit();
     const auto name = row.Description();
-    QStringList properties{UiText("业务名称") + " · " + (name.value.isEmpty() ? value.item : name.value),
+    QStringList properties{UiText("业务名称") + " · " + DisplayChoice(name),
         UiText("值") + " · " + SettingValue(row), UiText("数据类型") + " · " + TypeLabel(row), "FC=" + value.fc,
         UiText("下限") + " · " + DisplayChoice(bounds.lower), UiText("上限") + " · " + DisplayChoice(bounds.upper)};
     if (value.observedUtc.isValid())
@@ -567,16 +670,19 @@ void ModelReadSettingsView::InspectSelection()
             properties += field.name + " · " + field.type + " · " + field.value + " · " + Status(field.status);
         }
 
-    QStringList evidence{UiText("会话") + " · " + m_online.id.toString(QUuid::WithoutBraces),
+    QList<ModelReadEvidenceRow> evidence{{UiText("会话"), m_online.id.toString(QUuid::WithoutBraces)},
         row.SourceField("值", row.entry.value), row.SourceField("描述", row.entry.description),
-        row.SourceField("Unicode 描述", row.entry.unicodeDescription), row.SourceField("下限", row.entry.lower),
-        row.SourceField("上限", row.entry.upper)};
-    if (!value.association.isNull())
-        evidence += UiText("关联") + " · " + value.association.toString(QUuid::WithoutBraces);
+        row.SourceField("Unicode 描述", row.entry.unicodeDescription)};
+    for (const auto& [label, index, choice] : {
+             std::tuple{"下限", row.entry.lower, bounds.lower}, std::tuple{"上限", row.entry.upper, bounds.upper}}) {
+        auto field = row.SourceField(label, index);
+        field.Add(UiText("判定"), Reason(choice));
+        evidence.append(std::move(field));
+    }
     if (!row.file.standardName.evidence.isEmpty())
-        evidence += row.file.standardName.evidence;
-    evidence += UiText("下限") + " · " + Reason(bounds.lower);
-    evidence += UiText("上限") + " · " + Reason(bounds.upper);
+        evidence.append({UiText("术语出处"), row.file.standardName.evidence});
+    if (const auto term = m_nodeTerms.constFind(m_selected); term != m_nodeTerms.cend())
+        evidence.append({UiText("逻辑节点"), term->name, {{UiText("术语出处"), term->evidence}}});
     if (value.fc == "SG") {
         const auto group = row.Group();
         m_group->setText(value.domain + " · " + (group.active
@@ -587,11 +693,11 @@ void ModelReadSettingsView::InspectSelection()
         evidence += row.SourceField("组总数", row.entry.groupCount);
     }
     QStringList excerpts;
-    auto fileField = [&](QStringList& target, const char* label, const std::optional<SettingFileField>& field) {
+    auto fileField = [&](QList<ModelReadEvidenceRow>& target, const char* label, const std::optional<SettingFileField>& field) {
         if (!field)
             return;
-        target += UiText(label) + " · " + field->value + " · FILE · "
-            + UiText(field->fromTemplate ? "模板" : "实例") + " · " + UiText("第 %1 行").arg(field->line);
+        target.append({UiText(label), field->value, {{QStringLiteral("FILE"),
+            UiText(field->fromTemplate ? "模板" : "实例") + " " + UiText("第 %1 行").arg(field->line)}}});
         if (m_snapshot && m_snapshot->analysis.source && field->line > 0) {
             const auto line = m_snapshot->analysis.source->line(field->line);
             const auto excerpt = QString::number(field->line) + "  " + line.text;
@@ -599,23 +705,32 @@ void ModelReadSettingsView::InspectSelection()
                 excerpts += excerpt;
         }
     };
-    if (row.file.matched && m_snapshot && m_file)
-        evidence += "FILE · " + m_snapshot->path + " · " + m_file->scope
-            + " · SHA-256 " + QString::fromLatin1(m_snapshot->analysis.sha256);
+    if (m_file)
+        evidence.append({QStringLiteral("FILE"), ObservationStatus(m_file->status)});
+    if (m_file && m_file->status == ModelReadFileStatus::Matched && !row.file.matched)
+        evidence.back().Add(UiText("对象引用"), UiText("SCL 完整引用未确认"));
+    if (row.file.matched && m_snapshot && m_file) {
+        evidence.back().Add(UiText("文件"), m_snapshot->path);
+        evidence.back().Add(UiText("范围"), m_file->scope);
+        evidence.back().Add(QStringLiteral("SHA-256"), QString::fromLatin1(m_snapshot->analysis.sha256));
+    }
+    fileField(evidence, "逻辑设备", row.file.deviceDescription);
+    fileField(evidence, "逻辑节点", row.file.nodeDescription);
     fileField(evidence, "属性描述", row.file.description);
     fileField(evidence, "对象描述", row.file.objectDescription);
     fileField(evidence, "文件值", row.file.value);
     fileField(evidence, "下限", row.file.lower);
     fileField(evidence, "上限", row.file.upper);
     fileField(evidence, "工程枚举", row.file.enumValue);
-    QStringList units{DisplayChoice(unit) + " · " + Reason(unit), row.SourceField("单位原码", row.entry.siUnit),
+    QList<ModelReadEvidenceRow> units{{UiText("单位"), DisplayChoice(unit), {{UiText("判定"), Reason(unit)}}},
+        row.SourceField("单位原码", row.entry.siUnit),
         row.SourceField("倍率原码", row.entry.multiplier)};
     fileField(units, "单位枚举", row.file.unitLiteral);
     fileField(units, "倍率枚举", row.file.multiplierLiteral);
     fileField(units, "文件单位", row.file.fileUnit);
     if (row.file.multiplierLine > 0)
-        units += UiText("文件倍率 · 第 %1 行").arg(row.file.multiplierLine);
-    emit Detail(identity, properties.join('\n'), evidence.join('\n'), excerpts.join('\n'), units.join('\n'));
+        units.append({UiText("文件倍率"), UiText("第 %1 行").arg(row.file.multiplierLine)});
+    emit Detail(identity, properties.join('\n'), ModelReadEvidenceTable(evidence), excerpts.join('\n'), ModelReadEvidenceTable(units));
 }
 
 void ModelReadSettingsView::Retranslate()

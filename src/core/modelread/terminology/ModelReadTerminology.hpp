@@ -35,6 +35,7 @@ public:
     ModelReadTerminology& operator=(const ModelReadTerminology&) = delete;
 
     ModelReadTerm Lookup(const ModelReadTermKey& key);
+    ModelReadTerm LogicalNodeName(const QString& instance, const QString& declaredClass);
     ModelReadTerm BusinessName(const QString& item, const SclObjectEvidence* object);
 
 private:

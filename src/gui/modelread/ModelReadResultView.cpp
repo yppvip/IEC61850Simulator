@@ -1,4 +1,5 @@
 #include "ModelReadResultView.hpp"
+#include "ModelReadEvidenceUi.hpp"
 #include "ModelReadExportUi.hpp"
 #include "ModelReadTableUi.hpp"
 
@@ -23,6 +24,7 @@
 namespace iec61850sim {
 namespace {
 constexpr int PageSize = 100;
+constexpr int DataSetNameColumn = 5;
 const char* Titles[] = {"MMS 模型", "数据集", "报告", "GOOSE", "SV"};
 
 QString StatusText(OnlineStatus status)
@@ -154,6 +156,22 @@ QString Reference(const OnlineRecord& record)
     return record.domain + (record.item.isEmpty() ? QString() : '/' + record.item);
 }
 
+QString DataSetIdentifier(const OnlineRecord& record)
+{
+    const auto& item = record.item;
+    if (item.contains('/') || item.count('$') > 1 || item.startsWith('$'))
+        return {};
+    return item.section('$', -1);
+}
+
+QString DataSetDescription(const SclSnapshot* file, Scl::NodeId node)
+{
+    if (!file || node == Scl::NoNode)
+        return {};
+    const auto value = file->analysis.document->attribute(node, QStringLiteral("desc"));
+    return value.trimmed().isEmpty() ? QString() : value;
+}
+
 QLabel* TextLabel()
 {
     auto* label = new QLabel;
@@ -190,7 +208,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_findButton = Action(query, "OnlineModelApplyFilter");
     layout->addLayout(query);
 
-    m_table = new QTableWidget(0, 5);
+    m_table = new QTableWidget(0, DataSetNameColumn + 1);
     m_table->setObjectName("OnlineModelRecords");
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -200,6 +218,8 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     m_table->setMinimumSize(0, 100);
     m_table->verticalHeader()->setMinimumSectionSize(26);
     m_table->horizontalHeader()->setStretchLastSection(true);
+    m_table->horizontalHeader()->moveSection(DataSetNameColumn, 1);
+    m_table->setColumnWidth(DataSetNameColumn, 155);
     m_table->setColumnWidth(0, 135);
     m_table->setColumnWidth(1, 260);
     m_table->setColumnWidth(2, 55);
@@ -213,14 +233,17 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
     connect(interaction, &SclTableInteraction::PopulateContextMenu, this, [this](QMenu& menu, const QModelIndex& index) {
         const auto* bucket = Category();
         const auto row = m_rows.value(m_page * PageSize + index.row(), -1);
-        if (m_category != OnlineCategory::Model || !bucket || row < 0)
+        if ((m_category != OnlineCategory::Model && m_category != OnlineCategory::DataSets) || !bucket || row < 0)
             return;
+        const auto& record = bucket->records[row];
+        const auto dataSet = m_dataSets.value({record.domain, record.item}, Scl::NoNode);
         const auto desc = m_descriptions.records.constFind(row);
         const bool hasSource = m_snapshot && !m_stale && m_snapshot->analysis.source
-            && desc != m_descriptions.records.cend() && desc->state == ModelDescriptionState::Matched
-            && std::any_of(desc->declared.fields.cbegin(), desc->declared.fields.cend(), [](const auto& field) {
+            && (!DataSetDescription(m_snapshot.get(), dataSet).isEmpty()
+                || (desc != m_descriptions.records.cend() && desc->state == ModelDescriptionState::Matched
+                && std::any_of(desc->declared.fields.cbegin(), desc->declared.fields.cend(), [](const auto& field) {
                 return field.state == SclDescriptionState::Present && field.node != Scl::NoNode;
-            });
+            })));
         const auto epoch = m_epoch;
         AddModelReadRowActions(menu, m_table, index, Reference(bucket->records[row]), hasSource,
             [this, epoch] { return isVisible() && m_epoch == epoch; }, [this](InspectorPage page) {
@@ -266,6 +289,7 @@ ModelReadResultView::ModelReadResultView(QWidget* parent) : QWidget(parent)
             auto result = m_filter.result();
             m_rows = std::move(result.rows);
             m_descriptions = std::move(result.descriptions);
+            m_dataSets = std::move(result.dataSets);
             if (isVisible())
                 Render();
         } else {
@@ -311,7 +335,9 @@ void ModelReadResultView::SetFile(std::shared_ptr<const SclSnapshot> snapshot, b
     m_snapshot = std::move(snapshot);
     m_scope = std::move(scope);
     m_stale = stale;
-    if (m_category == OnlineCategory::Model && m_evidence.model)
+    if (m_category == OnlineCategory::DataSets && m_evidence.model)
+        RequestRows();
+    else if (m_category == OnlineCategory::Model && m_evidence.model)
         RequestPage();
 }
 
@@ -344,6 +370,7 @@ void ModelReadResultView::RequestPage()
     ++m_epoch;
     m_rows.clear();
     m_descriptions = {};
+    m_dataSets.clear();
     m_filterPending = bool(m_evidence.model);
     if (m_filterTask)
         m_filterTask->cancelled.store(true);
@@ -368,6 +395,19 @@ void ModelReadResultView::StartFilter()
         rows.reserve(bucket.records.size() + bucket.issues.size());
         ModelReadDescriptionPage searchable;
         const bool searchNames = category == int(OnlineCategory::Model) && !query.isEmpty();
+        const bool dataSets = category == int(OnlineCategory::DataSets);
+        if (dataSets && file && !stale && file->analysis.document) {
+            const auto matched = ResolveModelReadFileScope(*file, online.endpoint.target, scope, task->cancelled);
+            if (matched.scope) {
+                QSet<ModelReadDataSetKey> wanted;
+                for (const auto& record : bucket.records) {
+                    if (task->cancelled.load())
+                        return QueryResult{};
+                    wanted.insert({record.domain, record.item});
+                }
+                result.dataSets = FindModelReadDataSetDeclarations(*file, *matched.scope, wanted, task->cancelled);
+            }
+        }
         if (searchNames) {
             QVector<int> indexes;
             indexes.reserve(bucket.records.size());
@@ -381,6 +421,7 @@ void ModelReadResultView::StartFilter()
             const auto name = searchable.records.constFind(i);
             if (query.isEmpty() || match(row.domain + '/' + row.item) || match(row.fc) || match(row.type)
                 || (name != searchable.records.cend() && match(name->name.text))
+                || (dataSets && match(DataSetDescription(file.get(), result.dataSets.value({row.domain, row.item}, Scl::NoNode))))
                 || (row.memberOrdinal > 0 && match(MemberReference(row))))
                 rows.append(i);
         }
@@ -429,6 +470,7 @@ void ModelReadResultView::Render()
         const int index = m_rows[first + row];
         QStringList columns;
         QString titleTip;
+        QString datasetTip;
         if (index >= 0) {
             const auto& record = bucket->records[index];
             const auto key = record.memberOrdinal > 0 ? MemberReference(record) : record.item;
@@ -441,6 +483,15 @@ void ModelReadResultView::Render()
                     titleTip = DescriptionText(*description, m_evidence.model->settings, m_descriptions.fileStatus);
             } else {
                 columns = {record.domain, key, record.fc, record.type, StatusText(record.status)};
+                if (m_category == OnlineCategory::DataSets) {
+                    const auto decl = m_dataSets.value({record.domain, record.item}, Scl::NoNode);
+                    const auto description = DataSetDescription(m_snapshot.get(), decl);
+                    const auto identifier = DataSetIdentifier(record);
+                    const auto name = description.isEmpty() ? identifier : description;
+                    columns += name.isEmpty() ? QStringLiteral("—") : name;
+                    if (!description.isEmpty())
+                        datasetTip = UiText("工程声明") + '\n' + identifier;
+                }
             }
         } else {
             const auto& issue = bucket->issues[-1 - index];
@@ -452,7 +503,8 @@ void ModelReadResultView::Render()
         for (int column = 0; column < columns.size(); ++column) {
             auto* item = new QTableWidgetItem(columns[column]);
             item->setData(SclTableInteraction::FullValueRole, columns[column]);
-            item->setToolTip(ModelReadToolTip(column == 1 && !titleTip.isEmpty() ? titleTip : columns[column]));
+            const auto tip = column == 1 ? titleTip : column == DataSetNameColumn ? datasetTip : QString();
+            item->setToolTip(ModelReadToolTip(tip.isEmpty() ? columns[column] : tip));
             m_table->setItem(row, column, item);
         }
     }
@@ -475,17 +527,21 @@ void ModelReadResultView::InspectSelection()
     const auto defaultSource = UiText("在线读取记录使用 MMS 对象引用。");
     const auto selection = m_table->selectionModel()->selectedRows();
     if (!bucket || selection.isEmpty()) {
-        const auto details = m_evidence.model
-            ? UiText("已关闭关联 · %1 次查询 · %2 个目录页").arg(m_evidence.model->requests).arg(m_evidence.model->pages)
-            : QString();
+        const auto details = m_evidence.model ? ModelReadEvidenceTable({
+            {UiText("关联"), UiText("关联已关闭")},
+            {UiText("MMS 请求"), QString::number(m_evidence.model->requests)},
+            {UiText("目录页"), QString::number(m_evidence.model->pages)}}) : QString();
         emit Detail(UiText("在线读取结果"), m_summary->text(), details, defaultSource);
         return;
     }
     const int index = m_rows.value(m_page * PageSize + selection.constFirst().row());
     if (index < 0) {
         const auto& issue = bucket->issues[-1 - index];
-        const auto error = issue.serviceError >= 0 ? QStringLiteral("\nMmsError = %1").arg(issue.serviceError) : QString();
-        emit Detail(ServiceText(issue.service), issue.domain + '/' + issue.item, StatusText(issue.status) + error, defaultSource);
+        ModelReadEvidenceRow request{UiText("服务"), ServiceText(issue.service)};
+        if (issue.serviceError >= 0)
+            request.Add(QStringLiteral("MmsError"), QString::number(issue.serviceError));
+        const auto evidence = ModelReadEvidenceTable({{UiText("读取状态"), StatusText(issue.status)}, request});
+        emit Detail(ServiceText(issue.service), issue.domain + '/' + issue.item, evidence, defaultSource);
         return;
     }
     const auto& record = bucket->records[index];
@@ -514,51 +570,71 @@ void ModelReadResultView::InspectSelection()
                 ? QStringLiteral(" (%1)").arg(field.accessError) : QString());
         properties.append(name + " = " + value);
     }
-    auto evidence = StatusText(record.status) + '\n' + ServiceText(record.service)
-        + (record.serviceError >= 0 ? QStringLiteral("\nMmsError = %1").arg(record.serviceError) : QString())
-        + '\n' + DisplayDateTime(record.observedUtc.isValid() ? record.observedUtc : m_evidence.model->sampledUtc);
+    QList<ModelReadEvidenceRow> evidence{{UiText("读取状态"), StatusText(record.status)},
+        {UiText("服务"), ServiceText(record.service)},
+        {UiText("采集时间"), DisplayDateTime(record.observedUtc.isValid() ? record.observedUtc : m_evidence.model->sampledUtc)}};
+    if (record.serviceError >= 0)
+        evidence[1].Add(QStringLiteral("MmsError"), QString::number(record.serviceError));
     if (!record.association.isNull())
-        evidence += '\n' + UiText("关联") + " · " + record.association.toString(QUuid::WithoutBraces);
+        evidence.append({UiText("关联"), record.association.toString(QUuid::WithoutBraces)});
     QStringList original;
+    if (m_category == OnlineCategory::DataSets) {
+        const auto node = m_dataSets.value({record.domain, record.item}, Scl::NoNode);
+        const auto description = DataSetDescription(m_snapshot.get(), node);
+        const auto identifier = DataSetIdentifier(record);
+        if (!identifier.isEmpty())
+            evidence.append({UiText("数据集名称"), identifier, {{UiText("MMS 引用"), identity}}});
+        if (!description.isEmpty()) {
+            const auto line = m_snapshot->analysis.document->nodes[node].source.line;
+            evidence.append({UiText("工程声明"), description,
+                {{UiText("文件"), m_snapshot->path}, {QStringLiteral("SCL"), UiText("第 %1 行").arg(line)}}});
+            if (line > 0 && m_snapshot->analysis.source)
+                original.append(QString::number(line) + "  " + m_snapshot->analysis.source->line(line).text);
+        }
+        const auto name = description.isEmpty() ? identifier : description;
+        if (!name.isEmpty())
+            properties.prepend(UiText("数据集名称") + '\n' + name);
+    }
     const auto desc = m_descriptions.records.constFind(index);
     if (m_category == OnlineCategory::Model && desc != m_descriptions.records.cend()) {
         if (!desc->standardName.evidence.isEmpty())
-            evidence += '\n' + desc->standardName.evidence;
+            evidence.append({UiText("术语出处"), desc->standardName.evidence});
         const auto& settings = m_evidence.model->settings;
         properties.prepend(UiText("业务名称") + " · " + DescriptionText(*desc, settings, m_descriptions.fileStatus));
-        evidence += "\n" + UiText("会话") + " · " + m_evidence.id.toString(QUuid::WithoutBraces);
+        evidence.append({UiText("会话"), m_evidence.id.toString(QUuid::WithoutBraces)});
         const auto appendSample = [&](const char* label, int sampleIndex) {
             const auto* sample = Sample(settings, sampleIndex);
-            evidence += "\n" + UiText(label) + " · " + OnlineDescriptionStatus(sampleIndex, sample);
-            if (!sample)
-                return;
-            evidence += " · MMS · " + sample->domain + '/' + sample->item;
-            if (sample->observedUtc.isValid())
-                evidence += " · " + DisplayDateTime(sample->observedUtc);
-            if (sample->serviceError > 0)
-                evidence += " · " + UiText("诊断码 %1").arg(sample->serviceError);
-            if (!sample->fields.isEmpty() && sample->fields.front().accessError >= 0)
-                evidence += " · " + UiText("数据访问错误 %1").arg(sample->fields.front().accessError);
+            auto& item = evidence.emplaceBack(ModelReadEvidenceRow{UiText(label), OnlineDescriptionStatus(sampleIndex, sample)});
+            if (sample) {
+                item.Add(UiText("MMS 引用"), Reference(*sample));
+                item.Add(UiText("服务"), sample->service);
+                if (sample->observedUtc.isValid())
+                    item.Add(UiText("采集时间"), DisplayDateTime(sample->observedUtc));
+                if (sample->serviceError > 0)
+                    item.Add(UiText("诊断码"), QString::number(sample->serviceError));
+                if (!sample->fields.isEmpty() && sample->fields.front().accessError >= 0)
+                    item.Add(UiText("数据访问错误"), QString::number(sample->fields.front().accessError));
+            }
         };
         if (desc->state != ModelDescriptionState::NotApplicable) {
             appendSample("在线描述", desc->description);
             appendSample("Unicode 描述", desc->unicodeDescription);
         }
         if (desc->state != ModelDescriptionState::Matched || !DeclaredTitle(desc->declared))
-            evidence += "\nFILE · " + FileDescriptionStatus(*desc, m_descriptions.fileStatus);
+            evidence.append({QStringLiteral("FILE"), FileDescriptionStatus(*desc, m_descriptions.fileStatus)});
         if (m_snapshot && desc->state == ModelDescriptionState::Matched) {
             const auto& file = m_snapshot->path;
-            evidence += "\nFILE · " + file + " · " + m_descriptions.scope
-                + " · SHA-256 " + QString::fromLatin1(m_snapshot->analysis.sha256);
+            evidence.append({QStringLiteral("FILE"), file, {{UiText("范围"), m_descriptions.scope},
+                {QStringLiteral("SHA-256"), QString::fromLatin1(m_snapshot->analysis.sha256)}}});
             for (const auto& field : desc->declared.fields) {
                 if (field.state == SclDescriptionState::Missing)
                     continue;
-                evidence += "\n" + UiText(SclDescriptionLabel(field.source).toUtf8().constData()) + " · "
-                    + (field.state == SclDescriptionState::Present ? field.value : UiText(SclDescriptionText(field).toUtf8().constData()));
+                evidence.append({UiText(SclDescriptionLabel(field.source).toUtf8().constData()),
+                    field.state == SclDescriptionState::Present ? field.value : UiText(SclDescriptionText(field).toUtf8().constData())});
                 if (field.node == Scl::NoNode)
                     continue;
                 const auto line = m_snapshot->analysis.document->nodes[field.node].source.line;
-                evidence += " · " + UiText("第 %1 行").arg(line);
+                evidence.back().Add(QStringLiteral("SCL"), UiText("第 %1 行").arg(line));
                 if (line > 0 && m_snapshot->analysis.source && field.state == SclDescriptionState::Present) {
                     const auto excerpt = QString::number(line) + "  " + m_snapshot->analysis.source->line(line).text;
                     if (!original.contains(excerpt))
@@ -567,18 +643,21 @@ void ModelReadResultView::InspectSelection()
             }
         }
     }
-    emit Detail(identity, properties.join('\n'), evidence, original.isEmpty() ? defaultSource : original.join('\n'));
+    emit Detail(identity, properties.join('\n'), ModelReadEvidenceTable(evidence),
+        original.isEmpty() ? defaultSource : original.join('\n'));
 }
 
 void ModelReadResultView::Retranslate()
 {
-    m_find->setPlaceholderText(UiText(m_category == OnlineCategory::Model ? "对象引用、业务名称、FC 或类型" : "筛选当前分类的引用或类型"));
+    m_find->setPlaceholderText(UiText(m_category == OnlineCategory::Model ? "对象引用、业务名称、FC 或类型"
+        : m_category == OnlineCategory::DataSets ? "数据集名称、引用或类型" : "筛选当前分类的引用或类型"));
     m_findButton->setText(UiText("筛选"));
     m_previous->setText(UiText("上一页"));
     m_next->setText(UiText("下一页"));
     m_save->setText(UiText("导出读取报告"));
     m_saveCsv->setText(UiText("导出本类 CSV"));
     auto* header = m_table->horizontalHeader();
+    m_table->setColumnHidden(DataSetNameColumn, m_category != OnlineCategory::DataSets);
     if (m_category == OnlineCategory::Model) {
         m_table->setHorizontalHeaderLabels({UiText("对象引用"), UiText("业务名称"), "FC", UiText("MMS 类型"), UiText("采集状态")});
         header->setStretchLastSection(false);
@@ -586,7 +665,8 @@ void ModelReadResultView::Retranslate()
         m_table->setColumnWidth(0, 235);
         m_table->setColumnWidth(4, 108);
     } else {
-        m_table->setHorizontalHeaderLabels({UiText("MMS 域"), UiText("对象或成员"), "FC", UiText("MMS 类型"), UiText("读取状态")});
+        m_table->setHorizontalHeaderLabels({UiText("MMS 域"), UiText("对象或成员"), "FC", UiText("MMS 类型"),
+            UiText("读取状态"), UiText("数据集名称")});
         header->setSectionResizeMode(1, QHeaderView::Interactive);
         header->setStretchLastSection(true);
         m_table->setColumnWidth(0, 135);

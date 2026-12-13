@@ -202,14 +202,14 @@ ModelReadView::ModelReadView(QWidget* parent)
     connect(m_onlineResults, &ModelReadResultView::Detail, this,
         [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source) {
             if (m_pages->currentWidget() == m_onlineResults)
-                Inspect(identity, properties, evidence, source);
+                Inspect(identity, properties, evidence, source, true);
         });
     connect(m_settingsPage, &ModelReadSettingsView::Detail, this,
         [this](const QString& identity, const QString& properties, const QString& evidence, const QString& source, const QString& units) {
             if (m_route != Route::Settings)
                 return;
-            Inspect(identity, properties, evidence, source);
-            m_units->setPlainText(units);
+            Inspect(identity, properties, evidence, source, true);
+            m_units->setHtml(units);
         });
     const auto openInspector = [this](InspectorPage page) {
         m_inspector->SetPage(page);
@@ -289,11 +289,14 @@ void ModelReadView::BuildInspector()
     layout->addWidget(inspector, 1);
     m_properties = new QTextBrowser;
     m_evidence = new QTextBrowser;
+    m_evidence->setObjectName("ModelReadEvidence");
     m_units = new QTextBrowser;
     m_source = new QPlainTextEdit;
     m_source->setReadOnly(true);
-    for (auto* browser : {m_properties, m_evidence, m_units})
+    for (auto* browser : {m_properties, m_evidence, m_units}) {
         browser->setOpenLinks(false);
+        browser->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    }
     inspector->ShowContent(InspectorPage::Properties, m_properties);
     inspector->ShowContent(InspectorPage::Evidence, m_evidence);
     inspector->ShowContent(InspectorPage::Source, m_source);
@@ -660,11 +663,15 @@ void ModelReadView::RefreshElapsed()
     m_elapsedLabel->setText(UiText("已用时间 %1").arg(minutes + ':' + remainder));
 }
 
-void ModelReadView::Inspect(const QString& identity, const QString& properties, const QString& evidence, const QString& source)
+void ModelReadView::Inspect(const QString& identity, const QString& properties, const QString& evidence,
+    const QString& source, bool evidenceTable)
 {
     m_identity->setText(identity);
     m_properties->setPlainText(properties);
-    m_evidence->setPlainText(evidence);
+    if (evidenceTable)
+        m_evidence->setHtml(evidence);
+    else
+        m_evidence->setPlainText(evidence);
     m_source->setPlainText(source);
     m_units->setPlainText(UiText("不适用"));
 }
