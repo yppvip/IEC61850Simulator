@@ -7,6 +7,7 @@
 #include "mms_type_spec.h"
 
 #include <QElapsedTimer>
+#include <QCryptographicHash>
 #include <QHash>
 #include <QSet>
 #include <QThread>
@@ -133,12 +134,19 @@ class Reader {
 public:
     Reader(MmsReadClient client, const std::atomic_bool& canceled, int requestTimeout, const OnlineReadLimits& limits,
         std::function<void(const ModelReadProgress&)> progress = {})
-        : m_client(std::move(client)), m_mms(IedConnection_getMmsConnection(m_client.get())),
-          m_canceled(canceled), m_requestTimeout(requestTimeout), m_progress(std::move(progress))
+        : m_client(std::move(client)), m_mms(m_client ? IedConnection_getMmsConnection(m_client.get()) : nullptr),
+          m_canceled(&canceled), m_requestTimeout(requestTimeout), m_progress(std::move(progress))
     {
         m_result.limits = limits;
         m_result.sampledUtc = QDateTime::currentDateTimeUtc();
         m_clock.start();
+    }
+
+    Reader(QString domain, const OnlineReadLimits& limits)
+        : m_client(nullptr, IedConnection_destroy), m_mms(nullptr), m_canceled(nullptr),
+          m_requestTimeout(0), m_full(true), m_scope(std::move(domain))
+    {
+        m_result.limits = limits;
     }
 
     ~Reader()
@@ -199,7 +207,85 @@ public:
         return false;
     }
 
+    std::shared_ptr<const ModelReadOnlineResult> Batch(MmsReadClient client, const std::atomic_bool& canceled,
+        int timeout, int elapsedBudget, const std::function<void(const ModelReadProgress&)>& progress, bool& advance)
+    {
+        m_client = std::move(client);
+        m_mms = IedConnection_getMmsConnection(m_client.get());
+        m_requestTimeout = timeout;
+        m_canceled = &canceled;
+        m_progress = progress;
+        m_elapsedBudget = elapsedBudget;
+        m_stop = Status::Available;
+        m_reason = ReadStop::None;
+        m_partialDomain = {};
+        m_verified.clear();
+        m_progressAt = 0;
+        m_clock.start();
+        ModelReadBatch batch;
+        batch.id = m_association = QUuid::createUuid();
+        batch.startedUtc = QDateTime::currentDateTimeUtc();
+        if (!m_result.sampledUtc.isValid())
+            m_result.sampledUtc = batch.startedUtc;
+        m_requestBase = m_result.requests;
+        m_pageBase = m_result.pages;
+        m_progressState.batches = int(m_result.batches.size()) + 1;
+        const auto before = WorkPosition();
+
+        SetPhase(!m_directoriesDone ? ModelReadPhase::Directory
+            : !m_result.planFrozen ? ModelReadPhase::Types : ModelReadPhase::Settings);
+        if (CheckDomains() && ReadTaskDirectories() && ReadTaskTypes())
+            ReadTaskSettings();
+        if (Canceled())
+            Stop(Status::Canceled, ReadStop::Canceled);
+
+        m_client.reset();
+        m_call.Reset();
+        m_mms = nullptr;
+        batch.finishedUtc = QDateTime::currentDateTimeUtc();
+        batch.requests = m_result.requests - m_requestBase;
+        batch.pages = m_result.pages - m_pageBase;
+        batch.stop = m_reason;
+        m_result.batches.append(std::move(batch));
+        const bool budget = m_reason == ReadStop::Requests || m_reason == ReadStop::Pages || m_reason == ReadStop::Time;
+        const bool pending = !m_result.planFrozen || m_settingCursor < m_result.settings.samples.size();
+        advance = pending && budget && WorkPosition() != before;
+        m_result.resumable = pending && (advance || m_reason == ReadStop::Canceled
+            || m_reason == ReadStop::Disconnected || m_reason == ReadStop::Timeout);
+        m_result.stop = m_reason;
+        if (m_reason == ReadStop::None && m_result.settings.planLimited)
+            m_result.stop = ReadStop::Plan;
+        m_result.retainedRecords = m_records;
+        m_result.retainedValueBytes = m_valueBytes;
+        m_result.settings.status = m_stop != Status::Available ? m_stop :
+            m_result.settings.planLimited ? Status::Limited :
+            !m_result.settings.directoryComplete || m_result.settings.untypedCandidates
+                || m_progressState.settingsSucceeded != m_progressState.settingsPlanned ? Status::Partial : Status::Available;
+        SetPhase(ModelReadPhase::Closing);
+        m_progress = {};
+        auto snapshot = std::make_shared<ModelReadOnlineResult>(m_result);
+        for (int i = 0; i < int(Category::Count); ++i) {
+            snapshot->categories[i].records += m_partialDomain[i].records;
+            snapshot->categories[i].issues += m_partialDomain[i].issues;
+        }
+        SetCategoryStatus(*snapshot);
+        return snapshot;
+    }
+
 private:
+    bool Canceled() const { return m_canceled->load(); }
+
+    void Stop(Status status, ReadStop reason)
+    {
+        m_stop = status;
+        m_reason = reason;
+    }
+
+    auto WorkPosition() const -> std::array<int, 4>
+    {
+        return {m_domainCursor, m_typeCursor, m_settingCursor, int(m_result.planFrozen)};
+    }
+
     void SetPhase(ModelReadPhase phase)
     {
         m_progressState.phase = phase;
@@ -213,7 +299,8 @@ private:
             return;
         m_progressAt = m_clock.elapsed();
         m_progressState.requests = m_result.requests;
-        m_progressState.modelRecords = int(CategoryResult(Category::Model).records.size());
+        m_progressState.modelRecords = int(CategoryResult(Category::Model).records.size()
+            + m_partialDomain[int(Category::Model)].records.size());
         m_progress(m_progressState);
     }
 
@@ -228,21 +315,21 @@ private:
 
     bool Continue()
     {
-        if (m_canceled.load())
-            m_stop = Status::Canceled;
-        else if (m_stop == Status::Available && m_clock.elapsed() >= m_result.limits.totalTimeoutMs)
-            m_stop = Status::Limited;
+        if (Canceled())
+            Stop(Status::Canceled, ReadStop::Canceled);
+        else if (m_stop == Status::Available && m_clock.elapsed() >= (m_full ? m_elapsedBudget : m_result.limits.totalTimeoutMs))
+            Stop(Status::Limited, ReadStop::Time);
         else if (m_stop == Status::Available && IedConnection_getState(m_client.get()) != IED_STATE_CONNECTED)
-            m_stop = Status::Disconnected;
+            Stop(Status::Disconnected, ReadStop::Disconnected);
         return m_stop == Status::Available;
     }
 
     bool Consume(bool obtained = false)
     {
-        if (m_canceled.load() || (!obtained && !Continue()))
+        if (Canceled() || (!obtained && !Continue()))
             return false;
         if (m_records >= m_result.limits.records) {
-            m_stop = Status::Limited;
+            Stop(Status::Limited, ReadStop::Records);
             return false;
         }
         ++m_records;
@@ -254,8 +341,8 @@ private:
     {
         if (!Continue())
             return m_stop;
-        if (m_result.requests >= m_result.limits.requests) {
-            m_stop = Status::Limited;
+        if (m_result.requests - m_requestBase >= m_result.limits.requests) {
+            Stop(Status::Limited, ReadStop::Requests);
             return m_stop;
         }
         m_call.Reset();
@@ -263,7 +350,7 @@ private:
         request();
         PublishProgress();
         if (m_call.error != MMS_ERROR_NONE)
-            return ServiceStatus(m_call.error);
+            return CallStatus();
         QElapsedTimer elapsed;
         elapsed.start();
         while (!m_call.done && Continue() && elapsed.elapsed() <= m_requestTimeout) {
@@ -273,10 +360,20 @@ private:
                 QThread::msleep(2);
         }
         if (m_call.done)
-            return ServiceStatus(m_call.error);
+            return CallStatus();
         if (m_stop == Status::Available)
-            m_stop = Status::Timeout;
+            Stop(Status::Timeout, ReadStop::Timeout);
         return m_stop;
+    }
+
+    Status CallStatus()
+    {
+        const auto status = ServiceStatus(m_call.error);
+        if (m_full && status == Status::Disconnected)
+            Stop(status, ReadStop::Disconnected);
+        else if (m_full && status == Status::Timeout)
+            Stop(status, ReadStop::Timeout);
+        return status;
     }
 
     NameResult Names(List list, const QString& domain, bool follow = true)
@@ -286,8 +383,8 @@ private:
         QByteArray continuation;
         QSet<QByteArray> seen;
         for (;;) {
-            if (m_result.pages >= m_result.limits.pages) {
-                m_stop = Status::Limited;
+            if (m_result.pages - m_pageBase >= m_result.limits.pages) {
+                Stop(Status::Limited, ReadStop::Pages);
                 result.status = m_stop;
                 return result;
             }
@@ -317,6 +414,8 @@ private:
                     continue;
                 if (result.names.size() >= m_result.limits.records) {
                     result.status = Status::Limited;
+                    if (m_full)
+                        Stop(Status::Limited, ReadStop::Records);
                     return result;
                 }
                 seen.insert(last);
@@ -340,16 +439,293 @@ private:
             CategoryResult(category).issues.append({domain, item, QString::fromLatin1(service), status, error});
     }
 
+    static QByteArray DirectoryFingerprint(const QVector<QByteArray>& names)
+    {
+        auto sorted = names;
+        std::sort(sorted.begin(), sorted.end());
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        for (const auto& name : sorted) {
+            hash.addData(name);
+            hash.addData(QByteArrayLiteral("\0"));
+        }
+        return hash.result();
+    }
+
+    bool CheckDomains()
+    {
+        auto names = Names(List::Domains, {});
+        if (names.status != Status::Available) {
+            if (m_stop == Status::Available)
+                Stop(names.status, ReadStop::Directory);
+            return false;
+        }
+        std::sort(names.names.begin(), names.names.end());
+        if (m_domainListKnown) {
+            if (m_domainList == names.names)
+                return true;
+            Stop(Status::Unknown, ReadStop::Identity);
+            return false;
+        }
+        for (const auto& name : names.names) {
+            const auto domain = QString::fromLatin1(name);
+            if (m_scope.isEmpty() || domain == m_scope)
+                m_taskDomains.append(domain);
+        }
+        if (!m_scope.isEmpty() && m_taskDomains.isEmpty()) {
+            Stop(Status::Missing, ReadStop::Directory);
+            return false;
+        }
+        m_domainList = std::move(names.names);
+        m_domainListKnown = true;
+        return true;
+    }
+
+    bool VerifyDomain(const QString& domain)
+    {
+        if (m_verified.contains(domain))
+            return true;
+        const auto names = Names(List::Variables, domain);
+        if (names.status == Status::Available && m_domainFingerprints.value(domain) == DirectoryFingerprint(names.names)) {
+            m_verified.insert(domain);
+            return true;
+        }
+        if (m_stop == Status::Available)
+            Stop(Status::Unknown, ReadStop::Identity);
+        return false;
+    }
+
+    bool ReadTaskDirectories()
+    {
+        while (m_domainCursor < m_taskDomains.size() && Continue()) {
+            const auto& domain = m_taskDomains[m_domainCursor];
+            std::array<std::pair<qsizetype, qsizetype>, int(Category::Count)> sizes;
+            for (int i = 0; i < int(Category::Count); ++i) {
+                const auto& category = m_result.categories[i];
+                sizes[i] = {category.records.size(), category.issues.size()};
+            }
+            const auto records = m_records;
+            const auto bytes = m_valueBytes;
+            const auto types = m_types.size();
+            if (!Consume())
+                return false;
+            OnlineRecord row{domain, {}, "logical-device"};
+            row.service = "domains";
+            row.association = m_association;
+            row.observedUtc = QDateTime::currentDateTimeUtc();
+            CategoryResult(Category::Model).records.append(std::move(row));
+            ReadDomain(domain);
+            if (!Continue()) {
+                // This domain must be restarted from its first directory request.
+                if (m_reason != ReadStop::Records && m_reason != ReadStop::Bytes) {
+                    for (int i = 0; i < int(Category::Count); ++i) {
+                        auto& category = m_result.categories[i];
+                        m_partialDomain[i].records = category.records.mid(sizes[i].first);
+                        m_partialDomain[i].issues = category.issues.mid(sizes[i].second);
+                        m_result.categories[i].records.resize(sizes[i].first);
+                        m_result.categories[i].issues.resize(sizes[i].second);
+                    }
+                    m_types.resize(types);
+                    m_modelIndex.remove(domain);
+                    m_domainFingerprints.remove(domain);
+                    m_verified.remove(domain);
+                    m_records = records;
+                    m_valueBytes = bytes;
+                }
+                return false;
+            }
+            ++m_domainCursor;
+        }
+        m_directoriesDone = m_domainCursor == m_taskDomains.size();
+        return m_directoriesDone && Continue();
+    }
+
+    bool ReadTaskTypes()
+    {
+        if (m_result.planFrozen)
+            return true;
+        m_progressState.typesPlanned = int(m_types.size());
+        SetPhase(ModelReadPhase::Types);
+        while (m_typeCursor < m_types.size() && Continue()) {
+            const auto& job = m_types[m_typeCursor];
+            if (!VerifyDomain(job.first))
+                return false;
+            const int before = m_result.requests;
+            ReadNodeType(job.first, job.second);
+            if (m_result.requests == before)
+                return false;
+            ++m_typeCursor;
+            ++m_progressState.typesProcessed;
+        }
+        if (!Continue())
+            return false;
+        auto& model = CategoryResult(Category::Model);
+        if (std::any_of(model.records.cbegin(), model.records.cend(), [](const OnlineRecord& row) {
+                return row.status == Status::Unread;
+            }))
+            Note(Category::Model, {}, {}, "variable-type", Status::Unknown);
+        model.status = model.issues.isEmpty() ? Status::Available : Status::Partial;
+        auto& settings = m_result.settings;
+        settings = PlanModelReadSettings(model, m_modelIndex, m_result.limits.records - m_records, *m_canceled);
+        if (!Continue())
+            return false;
+        QVector<int> values;
+        QSet<int> seen;
+        for (const auto& row : settings.rows) {
+            if (!seen.contains(row.value)) {
+                values.append(row.value);
+                seen.insert(row.value);
+            }
+            if (row.activeGroup >= 0)
+                m_groupFields.insert(settings.samples[row.value].domain, row.activeGroup);
+            if (row.groupCount >= 0)
+                m_groupCounts.insert(settings.samples[row.value].domain, row.groupCount);
+        }
+        std::stable_sort(values.begin(), values.end(), [&](int a, int b) {
+            const auto& left = settings.samples[a];
+            const auto& right = settings.samples[b];
+            if (left.domain != right.domain)
+                return left.domain < right.domain;
+            return (left.fc == "SG") < (right.fc == "SG");
+        });
+        m_valueCount = int(values.size());
+        m_settingOrder = std::move(values);
+        for (int i = 0; i < settings.samples.size(); ++i) {
+            if (!seen.contains(i))
+                m_settingOrder.append(i);
+        }
+        m_progressState.settingsPlanned = int(settings.samples.size());
+        m_result.planFrozen = true;
+        return true;
+    }
+
+    bool ReadSample(OnlineRecord& sample, bool planned)
+    {
+        if (planned && !Consume())
+            return false;
+        const auto domain = sample.domain.toLatin1(), item = sample.item.toLatin1();
+        const auto sent = m_result.requests;
+        const auto status = Call([&] {
+            MmsConnection_readVariableAsync(m_mms, nullptr, &m_call.error,
+                domain.constData(), item.constData(), OnValue, &m_call);
+        });
+        if (m_result.requests == sent)
+            return false;
+        sample.status = status;
+        sample.service = planned ? "setting-read" : "setting-context";
+        sample.serviceError = m_call.error;
+        sample.observedUtc = QDateTime::currentDateTimeUtc();
+        sample.association = m_association;
+        if (status == Status::Available)
+            StoreValue(sample, {}, m_call.value, nullptr, 0, sample.item);
+        if (planned) {
+            ++m_progressState.settingsProcessed;
+            m_progressState.settingsSucceeded += sample.status == Status::Available;
+            m_progressState.settingsDenied += sample.status == Status::Denied;
+        }
+        PublishProgress();
+        return true;
+    }
+
+    uint ReadGroup(const QString& domain, int index, const QString& item)
+    {
+        if (index < 0)
+            return 0;
+        auto& stored = m_result.settings.samples[index];
+        OnlineRecord observed{domain, item, "setting-field", "SP", stored.type, stored.typeSize, Status::Unread};
+        const bool pending = stored.status == Status::Unread;
+        auto& sample = pending ? stored : observed;
+        if (!ReadSample(sample, pending) || sample.status != Status::Available || sample.fields.size() != 1)
+            return 0;
+        bool ok = false;
+        const auto value = sample.fields.front().value.toUInt(&ok);
+        return ok ? value : 0;
+    }
+
+    int RequestsRemaining() const { return m_result.limits.requests - (m_result.requests - m_requestBase); }
+
+    void ReadGroupedValues(const QString& domain)
+    {
+        const auto active = m_groupFields.value(domain, -1);
+        const auto count = m_groupCounts.value(domain, -1);
+        const int overhead = (active >= 0 ? 2 : 0) + (count >= 0 ? 1 : 0);
+        if (RequestsRemaining() <= overhead) {
+            Stop(Status::Limited, ReadStop::Requests);
+            return;
+        }
+        ModelReadGroupObservation group{m_association, domain, QDateTime::currentDateTimeUtc()};
+        group.before = ReadGroup(domain, active, QStringLiteral("LLN0$SP$SGCB$ActSG"));
+        group.count = ReadGroup(domain, count, QStringLiteral("LLN0$SP$SGCB$NumOfSG"));
+        const auto start = m_settingCursor;
+        auto& samples = m_result.settings.samples;
+        while (m_settingCursor < m_valueCount && RequestsRemaining() > (active >= 0 ? 1 : 0) && Continue()) {
+            auto& sample = samples[m_settingOrder[m_settingCursor]];
+            if (sample.domain != domain || sample.fc != "SG" || !ReadSample(sample, true))
+                break;
+            ++m_settingCursor;
+        }
+        group.after = ReadGroup(domain, active, QStringLiteral("LLN0$SP$SGCB$ActSG"));
+        group.finishedUtc = QDateTime::currentDateTimeUtc();
+        if (active >= 0 || count >= 0)
+            m_result.groups.append(group);
+        if (group.before > 0 && group.after == group.before && (group.count == 0 || group.before <= group.count)) {
+            for (int i = start; i < m_settingCursor; ++i) {
+                auto& sample = samples[m_settingOrder[i]];
+                if (sample.status == Status::Available) {
+                    sample.sampledGroup = group.before;
+                    sample.sampledGroupCount = group.count;
+                }
+            }
+        }
+    }
+
+    void ReadTaskSettings()
+    {
+        SetPhase(ModelReadPhase::Settings);
+        while (m_settingCursor < m_settingOrder.size() && Continue()) {
+            auto& sample = m_result.settings.samples[m_settingOrder[m_settingCursor]];
+            if (sample.status != Status::Unread) {
+                ++m_settingCursor;
+                continue;
+            }
+            if (!VerifyDomain(sample.domain))
+                return;
+            if (m_settingCursor < m_valueCount && sample.fc == "SG")
+                ReadGroupedValues(sample.domain);
+            else if (ReadSample(sample, true))
+                ++m_settingCursor;
+            else
+                return;
+        }
+    }
+
+    void SetCategoryStatus(ModelReadOnlineResult& snapshot) const
+    {
+        snapshot.status = m_stop;
+        for (int i = 0; i < int(Category::Count); ++i) {
+            auto& category = snapshot.categories[i];
+            if (m_stop != Status::Available && (!m_directoriesDone || i == int(Category::Model) && !snapshot.planFrozen))
+                category.issues.append({{}, {}, "read-scope", m_stop});
+            category.status = category.issues.isEmpty() ? Status::Available
+                : category.records.isEmpty() ? category.issues.constFirst().status : Status::Partial;
+            if (snapshot.status == Status::Available && category.status != Status::Available)
+                snapshot.status = Status::Partial;
+        }
+    }
+
     void ReadDomain(const QString& domain)
     {
         const auto variables = Names(List::Variables, domain);
+        if (m_full && variables.status == Status::Available) {
+            m_domainFingerprints.insert(domain, DirectoryFingerprint(variables.names));
+            m_verified.insert(domain);
+        }
         for (auto category : {Category::Model, Category::Reports, Category::Goose, Category::Sv})
             Note(category, domain, {}, "variable-names", variables.status, variables.error);
 
         QSet<QString> nodes, controls;
         QVector<QPair<Category, QString>> blocks;
         for (const auto& bytes : variables.names) {
-            if (m_canceled.load() || m_records >= m_result.limits.records)
+            if (Canceled() || m_records >= m_result.limits.records)
                 break;
             const auto item = QString::fromLatin1(bytes);
             const auto node = item.section('$', 0, 0);
@@ -370,7 +746,7 @@ private:
         }
 
         if (m_records >= m_result.limits.records)
-            m_stop = Status::Limited;
+            Stop(Status::Limited, ReadStop::Records);
         if (!Continue())
             return;
         const auto dataSets = Names(List::DataSets, domain);
@@ -403,6 +779,7 @@ private:
             row.status = Status::Unread;
             row.service = "variable-names";
             row.observedUtc = QDateTime::currentDateTimeUtc();
+            row.association = m_association;
             index.insert(item, records.size());
             records.append(std::move(row));
             found = index.constFind(item);
@@ -415,6 +792,7 @@ private:
             row.serviceError = 0;
             row.service = "variable-type";
             row.observedUtc = QDateTime::currentDateTimeUtc();
+            row.association = m_association;
         }
     }
 
@@ -476,6 +854,7 @@ private:
                 row.serviceError = m_call.error;
                 row.service = "variable-type";
                 row.observedUtc = QDateTime::currentDateTimeUtc();
+                row.association = m_association;
             }
         }
     }
@@ -494,6 +873,7 @@ private:
         set.serviceError = m_call.error;
         set.service = "data-set-members";
         set.observedUtc = QDateTime::currentDateTimeUtc();
+        set.association = m_association;
         if (set.status == Status::Available && m_call.names)
             set.fields.append({"deletable", "BOOLEAN", m_call.deletable ? "true" : "false"});
         else if (set.status == Status::Available)
@@ -514,6 +894,7 @@ private:
             member.memberOrdinal = ++ordinal;
             member.service = set.service;
             member.observedUtc = set.observedUtc;
+            member.association = m_association;
             if (spec) {
                 member.memberDomain = QString::fromLatin1(spec->domainId);
                 member.memberItem = QString::fromLatin1(spec->itemId);
@@ -656,7 +1037,7 @@ private:
             field.value.clear();
             field.status = Status::Limited;
             row.status = Status::Partial;
-            m_stop = Status::Limited;
+            Stop(Status::Limited, ReadStop::Bytes);
         } else {
             m_valueBytes += valueBytes;
         }
@@ -673,33 +1054,15 @@ private:
             return;
         }
         settings = PlanModelReadSettings(CategoryResult(Category::Model), m_modelIndex,
-            m_result.limits.records - m_records, m_canceled);
+            m_result.limits.records - m_records, *m_canceled);
         m_progressState.settingsPlanned = int(settings.samples.size());
         if (m_progressState.settingsPlanned > 0)
             SetPhase(ModelReadPhase::Settings);
         for (auto& sample : settings.samples) {
-            if (!Continue() || !Consume())
+            if (!Continue() || !ReadSample(sample, true))
                 break;
-            const auto domain = sample.domain.toLatin1(), item = sample.item.toLatin1();
-            const auto sent = m_result.requests;
-            const auto status = Call([&] {
-                MmsConnection_readVariableAsync(m_mms, nullptr, &m_call.error,
-                    domain.constData(), item.constData(), OnValue, &m_call);
-            });
-            if (m_result.requests == sent)
-                break;
-            sample.status = status;
-            sample.service = "setting-read";
-            sample.serviceError = m_call.error;
-            sample.observedUtc = QDateTime::currentDateTimeUtc();
-            if (sample.status == Status::Available)
-                StoreValue(sample, {}, m_call.value, nullptr, 0, sample.item);
-            ++m_progressState.settingsProcessed;
-            m_progressState.settingsSucceeded += sample.status == Status::Available;
-            m_progressState.settingsDenied += sample.status == Status::Denied;
-            PublishProgress();
         }
-        settings.status = m_canceled.load() ? Status::Canceled : m_stop != Status::Available ? m_stop
+        settings.status = Canceled() ? Status::Canceled : m_stop != Status::Available ? m_stop
             : settings.planLimited ? Status::Limited
             : !settings.directoryComplete || settings.untypedCandidates
                 || m_progressState.settingsSucceeded != m_progressState.settingsPlanned ? Status::Partial : Status::Available;
@@ -724,6 +1087,7 @@ private:
         row.serviceError = m_call.error;
         row.service = "control-fields";
         row.observedUtc = QDateTime::currentDateTimeUtc();
+        row.association = m_association;
         if (row.status == Status::Available)
             StoreValue(row, {}, m_call.value, spec, 0);
         Note(category, domain, item, "control-fields", row.status, row.serviceError);
@@ -736,7 +1100,7 @@ private:
         if (m_stop == Status::Available && std::any_of(model.records.cbegin(), model.records.cend(),
                 [](const OnlineRecord& row) { return row.status == Status::Unread; }))
             Note(Category::Model, {}, {}, "variable-type", Status::Unknown);
-        if (m_canceled.load())
+        if (Canceled())
             m_stop = Status::Canceled;
         m_result.status = m_stop;
         for (int i = 0; i < int(Category::Count); ++i) {
@@ -756,7 +1120,7 @@ private:
 
     MmsReadClient m_client;
     MmsConnection m_mms;
-    const std::atomic_bool& m_canceled;
+    const std::atomic_bool* m_canceled;
     int m_requestTimeout;
     std::function<void(const ModelReadProgress&)> m_progress;
     ModelReadProgress m_progressState;
@@ -771,8 +1135,41 @@ private:
     QVector<QPair<QString, QString>> m_types;
     OnlineModelIndex m_modelIndex;
     QHash<QString, QHash<QString, QStringList>> m_settingMembers;
+    bool m_full = false;
+    QString m_scope;
+    int m_elapsedBudget = 0, m_requestBase = 0, m_pageBase = 0;
+    int m_domainCursor = 0, m_typeCursor = 0, m_settingCursor = 0;
+    ReadStop m_reason = ReadStop::None;
+    QUuid m_association;
+    bool m_domainListKnown = false;
+    QVector<QByteArray> m_domainList;
+    QStringList m_taskDomains;
+    QHash<QString, QByteArray> m_domainFingerprints;
+    QSet<QString> m_verified;
+    int m_valueCount = 0;
+    QVector<int> m_settingOrder;
+    QHash<QString, int> m_groupFields, m_groupCounts;
+    std::array<OnlineCategoryResult, int(Category::Count)> m_partialDomain;
 };
 } // namespace
+
+class MmsReadTask {
+public:
+    MmsReadTask(QString domain, const OnlineReadLimits& limits) : reader(std::move(domain), limits) {}
+    Reader reader;
+};
+
+std::shared_ptr<MmsReadTask> CreateMmsReadTask(QString domain, const OnlineReadLimits& limits)
+{
+    return std::make_shared<MmsReadTask>(std::move(domain), limits);
+}
+
+std::shared_ptr<const ModelReadOnlineResult> ReadMmsBatch(MmsReadTask& task, MmsReadClient client,
+    const std::atomic_bool& canceled, int timeout, int elapsedBudget,
+    const std::function<void(const ModelReadProgress&)>& progress, bool& advance)
+{
+    return task.reader.Batch(std::move(client), canceled, timeout, elapsedBudget, progress, advance);
+}
 
 ModelReadOnlineResult ReadMmsModel(MmsReadClient client, const std::atomic_bool& canceled,
     int requestTimeoutMs, const OnlineReadLimits& limits,

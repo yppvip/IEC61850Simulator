@@ -11,7 +11,8 @@ endforeach()
 
 # windeployqt and its helpers must also resolve their own runtime libraries.
 set(ENV{PATH} "${QtRuntimeDirectory};${CompilerRuntimeDirectory};$ENV{PATH}")
-execute_process(COMMAND "${QtDeployTool}" --no-translations "${ApplicationPath}"
+execute_process(COMMAND "${QtDeployTool}" --no-translations
+    --exclude-plugins qsqlibase,qsqlmysql,qsqlodbc,qsqlpsql "${ApplicationPath}"
     RESULT_VARIABLE DeployResult)
 if(NOT DeployResult EQUAL 0)
     message(FATAL_ERROR "windeployqt failed: ${DeployResult}")

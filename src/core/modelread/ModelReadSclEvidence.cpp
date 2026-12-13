@@ -114,6 +114,9 @@ ModelReadDescriptionPage ProjectModelReadDescriptions(const ModelReadConnectionE
 
     try {
         std::optional<ModelReadSclEvidence> reader;
+        std::optional<ModelReadTerminology> terms;
+        if (online.fullRead)
+            terms.emplace();
         if (stale) {
             page.fileStatus = ModelReadFileStatus::Stale;
         } else if (snapshot && snapshot->analysis.document) {
@@ -134,8 +137,13 @@ ModelReadDescriptionPage ProjectModelReadDescriptions(const ModelReadConnectionE
                 description.state = ModelDescriptionState::Array;
                 continue;
             }
-            if (record.fc.isEmpty() || record.item.count('$') < 2)
+            if (record.fc.isEmpty() || record.item.count('$') < 2) {
+                if (terms) {
+                    description.standardName = terms->BusinessName(record.item, nullptr);
+                    description.name = SelectModelReadName(record.item, {}, {}, {}, description.standardName);
+                }
                 continue;
+            }
             description.state = ModelDescriptionState::Unmatched;
             if (const auto* binding = bindings.value(key(record)); binding && settings.samples[binding->value].fc == record.fc) {
                 description.description = binding->description;
@@ -155,6 +163,8 @@ ModelReadDescriptionPage ProjectModelReadDescriptions(const ModelReadConnectionE
                     if (match.object) {
                         description.declared = reader->Describe(*match.object);
                         description.state = ModelDescriptionState::Matched;
+                        if (terms)
+                            description.standardName = terms->BusinessName(record.item, match.object.get());
                     } else if (match.ambiguous) {
                         description.state = ModelDescriptionState::Ambiguous;
                     }
@@ -163,7 +173,34 @@ ModelReadDescriptionPage ProjectModelReadDescriptions(const ModelReadConnectionE
                     description.state = ModelDescriptionState::Limited;
                 }
             }
+            if (terms && description.state == ModelDescriptionState::Unmatched)
+                description.standardName = terms->BusinessName(record.item, nullptr);
+            QString onlineText;
+            for (const auto index : {description.unicodeDescription, description.description}) {
+                if (index < 0)
+                    continue;
+                const auto& sample = settings.samples[index];
+                if (sample.status == OnlineStatus::Available && sample.fields.size() == 1
+                    && IsModelReadSpecificName(record.item, sample.fields.front().value)) {
+                    onlineText = sample.fields.front().value;
+                    break;
+                }
+            }
+            QString attributeTitle;
+            for (const auto& field : description.declared.fields) {
+                if (field.source != SclDescriptionSource::InstanceAttribute && field.source != SclDescriptionSource::TemplateAttribute)
+                    continue;
+                if (field.state == SclDescriptionState::Present)
+                    attributeTitle = field.value;
+                if (field.state != SclDescriptionState::Missing)
+                    break;
+            }
+            const auto* objectTitle = description.declared.ObjectTitle();
+            description.name = SelectModelReadName(record.item, attributeTitle,
+                objectTitle ? objectTitle->value : QString(), onlineText, description.standardName);
         }
+        if (limited)
+            page.fileStatus = ModelReadFileStatus::Limited;
     } catch (const Scl::TaskCancelled&) {
         return {};
     }

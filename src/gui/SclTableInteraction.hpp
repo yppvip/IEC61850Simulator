@@ -30,6 +30,7 @@ public:
     void SetModel(QAbstractItemModel* model);
     void SetEnabled(bool enabled);
     void EnableReferenceMenus() { m_referenceMenus = true; }
+    void SetSourceMenuEnabled(bool enabled) { m_sourceMenuEnabled = enabled; }
     using ReferenceTraceHandler = std::function<void(std::shared_ptr<const SclReferenceTraceSelection>)>;
     void SetReferenceTraceHandler(ReferenceTraceHandler handler) { m_traceHandler = std::move(handler); }
     const ReferenceTraceHandler& TraceHandler() const { return m_traceHandler; }
@@ -71,6 +72,7 @@ private:
     int m_cursor = -1;
     bool m_enabled = false;
     bool m_referenceMenus = false;
+    bool m_sourceMenuEnabled = true;
     quint64 m_referenceEpoch = 0;
     bool m_measuring = false;
     bool m_stale = false;

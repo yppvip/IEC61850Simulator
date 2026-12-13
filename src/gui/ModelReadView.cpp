@@ -86,6 +86,22 @@ QString ReadingStatus(OnlineStatus status)
     default: return UiText("⚠ 部分完成 · 有项目未取得");
     }
 }
+
+QString StopLabel(ReadStop reason)
+{
+    switch (reason) {
+    case ReadStop::Requests: return UiText("请求额度已用尽");
+    case ReadStop::Pages: return UiText("目录页额度已用尽");
+    case ReadStop::Records: return UiText("记录额度已用尽");
+    case ReadStop::Bytes: return UiText("值字节额度已用尽");
+    case ReadStop::Time: return UiText("采集时限已到");
+    case ReadStop::Batches: return UiText("采集批次额度已用尽");
+    case ReadStop::Identity: return UiText("模型身份无法确认");
+    case ReadStop::Directory: return UiText("目录范围无法确认");
+    case ReadStop::Plan: return UiText("定值计划容量已用尽");
+    default: return {};
+    }
+}
 }
 
 class ModelReadProgressBar final : public QProgressBar {
@@ -195,6 +211,12 @@ ModelReadView::ModelReadView(QWidget* parent)
             Inspect(identity, properties, evidence, source);
             m_units->setPlainText(units);
         });
+    const auto openInspector = [this](InspectorPage page) {
+        m_inspector->SetPage(page);
+        emit RequestInspector();
+    };
+    connect(m_onlineResults, &ModelReadResultView::InspectPageRequested, this, openInspector);
+    connect(m_settingsPage, &ModelReadSettingsView::InspectPageRequested, this, openInspector);
     connect(m_connection, &ModelReadConnectionService::Changed, this, &ModelReadView::ConnectionChanged);
     Retranslate();
     SelectRoute(Route::Address);
@@ -262,7 +284,7 @@ void ModelReadView::BuildInspector()
     layout->setContentsMargins(4, 4, 4, 4);
     m_identity = Label("ModelReadIdentity");
     layout->addWidget(m_identity);
-    auto* inspector = new SclInspector;
+    auto* inspector = m_inspector = new SclInspector;
     inspector->setObjectName("ModelReadInspector");
     layout->addWidget(inspector, 1);
     m_properties = new QTextBrowser;
@@ -298,9 +320,11 @@ void ModelReadView::BuildProgress(QVBoxLayout* outer)
     m_elapsedLabel = Label("ModelReadOnlineElapsed");
     m_elapsedLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     m_cancelConnection = Button("ModelReadOnlineCancel");
+    m_continueRead = Button("ModelReadOnlineContinue");
     header->addWidget(m_progressTitle, 1);
     header->addWidget(m_elapsedLabel);
     header->addWidget(m_cancelConnection);
+    header->addWidget(m_continueRead);
     layout->addLayout(header);
     m_counts = Label("ModelReadOnlineCounts");
     layout->addWidget(m_counts);
@@ -324,6 +348,10 @@ void ModelReadView::BuildProgress(QVBoxLayout* outer)
     m_elapsedTimer->setInterval(250);
     connect(m_elapsedTimer, &QTimer::timeout, this, &ModelReadView::RefreshElapsed);
     connect(m_cancelConnection, &QPushButton::clicked, m_connection, &ModelReadConnectionService::Cancel);
+    connect(m_continueRead, &QPushButton::clicked, this, [this] {
+        if (!m_discovery->Active())
+            m_connection->ContinueRead(ConnectionDraft());
+    });
 }
 
 QWidget* ModelReadView::BuildConnectionForm()
@@ -352,7 +380,10 @@ QWidget* ModelReadView::BuildConnectionForm()
     m_connectionTimeout->setRange(100, 60000);
     m_connectionTimeout->setValue(UiOption("network.timeoutMs").toInt());
     m_connectionTimeout->setSuffix(" ms");
-    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout})
+    m_domainScope = new QLineEdit;
+    m_domainScope->setObjectName("ModelReadOnlineDomain");
+    m_domainScope->setMaxLength(129);
+    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout, m_domainScope})
         widget->setMinimumHeight(28);
     const auto field = [form](int row, int column, const char* caption, QWidget* input) {
         auto* label = new QLabel;
@@ -366,6 +397,7 @@ QWidget* ModelReadView::BuildConnectionForm()
     field(0, 2, "目标 IPv4", m_target);
     field(1, 0, "每阶段超时", m_connectionTimeout);
     field(1, 2, "端口", m_targetPort);
+    field(2, 0, "MMS 域（可选）", m_domainScope);
 
     auto* actions = new QGridLayout;
     m_reload = Button("ModelReadOnlineRefreshInterfaces");
@@ -384,6 +416,7 @@ QWidget* ModelReadView::BuildConnectionForm()
     connect(m_reload, &QPushButton::clicked, this, &ModelReadView::RefreshInterfaces);
     connect(m_interfaces, &QComboBox::currentIndexChanged, this, &ModelReadView::RefreshConnection);
     connect(m_target, &QLineEdit::textChanged, this, &ModelReadView::RefreshConnection);
+    connect(m_domainScope, &QLineEdit::textChanged, this, &ModelReadView::RefreshConnection);
     connect(m_targetPort, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
     connect(m_connectionTimeout, &QSpinBox::valueChanged, this, &ModelReadView::RefreshConnection);
     connect(m_testConnection, &QPushButton::clicked, this, [this] {
@@ -391,7 +424,7 @@ QWidget* ModelReadView::BuildConnectionForm()
             m_connection->Start(ConnectionDraft());
     });
     connect(m_readOnline, &QPushButton::clicked, this, [this] {
-        if (!m_discovery->Active() && m_connection->ReadModel(ConnectionDraft()))
+        if (!m_discovery->Active() && m_connection->ReadFull(ConnectionDraft(), m_domainScope->text().trimmed()))
             m_reviewAfterRead = m_connection->Current().id;
     });
     return body;
@@ -473,12 +506,14 @@ void ModelReadView::ConnectionChanged()
 void ModelReadView::RefreshConnection()
 {
     const auto draft = ConnectionDraft();
+    const auto domain = m_domainScope->text().trimmed();
+    m_connection->InvalidateContinuation(draft, domain);
     const bool available = m_connection->Available();
     const bool active = m_connection->Active();
     const bool busy = active || m_discovery->Active();
     m_testConnection->setEnabled(!busy && m_connection->Valid(draft));
     m_readOnline->setEnabled(m_testConnection->isEnabled());
-    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout, m_reload})
+    for (auto* widget : QList<QWidget*>{m_interfaces, m_target, m_targetPort, m_connectionTimeout, m_reload, m_domainScope})
         widget->setEnabled(available && !busy);
 
     const auto& result = m_connection->Current();
@@ -500,7 +535,8 @@ void ModelReadView::RefreshConnection()
     RenderProgress();
 
     const auto& lastRead = m_connection->LastRead();
-    const bool displayRead = lastRead.model && lastRead.endpoint == draft && (!result.readModel || result.id == lastRead.id);
+    const bool displayRead = lastRead.model && lastRead.endpoint == draft && lastRead.domainScope == domain
+        && (result.fullRead || !result.readModel || result.id == lastRead.id);
     const auto evidence = displayRead ? lastRead : ModelReadConnectionEvidence{};
     m_onlineResults->SetReading(active && result.readModel);
     m_onlineResults->SetEvidence(evidence);
@@ -528,7 +564,11 @@ void ModelReadView::RenderProgress()
 {
     const auto& evidence = m_connection->Current();
     const bool active = m_connection->Active();
-    const bool currentRead = evidence.readModel && evidence.endpoint == ConnectionDraft();
+    const bool currentRead = evidence.readModel && evidence.endpoint == ConnectionDraft()
+        && evidence.domainScope == m_domainScope->text().trimmed();
+    const bool resumable = !m_discovery->Active() && m_connection->CanContinue(ConnectionDraft());
+    m_continueRead->setText(UiText("继续读取"));
+    m_continueRead->setVisible(resumable);
     m_progressPanel->setVisible(active || currentRead);
     if (!active || !isVisible())
         m_elapsedTimer->stop();
@@ -555,8 +595,11 @@ void ModelReadView::RenderProgress()
         && evidence.model->status == OnlineStatus::Available ? evidence.model->settings.status : evidence.model->status;
     if (active && !canceling && progress.phase != ModelReadPhase::Association)
         title = UiText("正在读取 · %1").arg(UiText(PhaseTitles[phase]));
-    else if (!active && evidence.model)
-        title = ReadingStatus(outcome) + " · " + UiText("关联已关闭");
+    else if (!active && evidence.model) {
+        const bool processed = evidence.model->planFrozen && progress.settingsProcessed == progress.settingsPlanned
+            && outcome == OnlineStatus::Partial;
+        title = (processed ? UiText("处理完毕，有失败") : ReadingStatus(outcome)) + " · " + UiText("关联已关闭");
+    }
     else if (!active && evidence.state == ModelReadConnectState::Canceled)
         title = UiText("读取已取消");
     else if (!active)
@@ -575,6 +618,13 @@ void ModelReadView::RenderProgress()
     const QLocale locale;
     QString counts = UiText("目录页 %1 · 模型记录 %2 · 请求 %3").arg(locale.toString(progress.pagesReceived),
         locale.toString(progress.modelRecords), locale.toString(progress.requests));
+    if (evidence.fullRead && progress.batches > 0)
+        counts += " · " + UiText("采集批次 %1").arg(locale.toString(progress.batches));
+    if (!active && evidence.fullRead && evidence.model) {
+        const auto stop = StopLabel(evidence.model->stop);
+        if (!stop.isEmpty())
+            counts += " · " + stop;
+    }
     if (progress.typesPlanned > 0)
         counts += " · " + UiText("类型 %1 / %2").arg(locale.toString(progress.typesProcessed), locale.toString(progress.typesPlanned));
     if (progress.settingsPlanned > 0) {

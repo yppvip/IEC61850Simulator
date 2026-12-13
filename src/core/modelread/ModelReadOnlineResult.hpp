@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QHash>
 #include <QString>
+#include <QUuid>
 #include <QVector>
 #include <array>
 
@@ -36,6 +37,9 @@ struct OnlineRecord {
     QVector<OnlineField> fields;
     QString service;
     QDateTime observedUtc;
+    QUuid association;
+    uint sampledGroup = 0;
+    uint sampledGroupCount = 0;
 };
 
 struct OnlineIssue {
@@ -96,6 +100,24 @@ struct ModelReadProgress {
     int settingsPlanned = 0;
     int settingsSucceeded = 0;
     int settingsDenied = 0;
+    int batches = 0;
+};
+
+enum class ReadStop { None, Requests, Pages, Records, Bytes, Time, Batches, Timeout, Disconnected, Identity, Canceled, Directory, Plan };
+
+struct ModelReadBatch {
+    QUuid id;
+    QDateTime startedUtc, finishedUtc;
+    int requests = 0;
+    int pages = 0;
+    ReadStop stop = ReadStop::None;
+};
+
+struct ModelReadGroupObservation {
+    QUuid association;
+    QString domain;
+    QDateTime startedUtc, finishedUtc;
+    uint before = 0, after = 0, count = 0;
 };
 
 struct ModelReadOnlineResult {
@@ -106,9 +128,17 @@ struct ModelReadOnlineResult {
     OnlineStatus status = OnlineStatus::Unread;
     QDateTime sampledUtc;
     OnlineSettingsResult settings;
+    QVector<ModelReadBatch> batches;
+    QVector<ModelReadGroupObservation> groups;
+    int retainedRecords = 0;
+    qsizetype retainedValueBytes = 0;
+    ReadStop stop = ReadStop::None;
+    bool resumable = false;
+    bool planFrozen = false;
 };
 
 const char* OnlineCategoryKey(OnlineCategory category);
 const char* OnlineStatusKey(OnlineStatus status);
+const char* ReadStopKey(ReadStop reason);
 
 } // namespace iec61850sim

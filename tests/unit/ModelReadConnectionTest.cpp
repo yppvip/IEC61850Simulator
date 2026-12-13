@@ -91,10 +91,12 @@ struct SyntheticIed {
 int AuthorizedLabCheck(const QStringList& args)
 {
     QTextStream output(stdout);
-    const bool read = args.value(1) == "--authorized-lab-read";
+    const bool full = args.value(1) == "--authorized-lab-full";
+    const bool read = full || args.value(1) == "--authorized-lab-read";
     if (args.size() != (read ? 6 : 5)) {
         output << "Usage: --authorized-lab-check SOURCE_IPV4 TARGET_IPV4 PORT\n"
-               << "       --authorized-lab-read SOURCE_IPV4 TARGET_IPV4 PORT REPORT_JSON\n";
+               << "       --authorized-lab-read SOURCE_IPV4 TARGET_IPV4 PORT REPORT_JSON\n"
+               << "       --authorized-lab-full SOURCE_IPV4 TARGET_IPV4 PORT REPORT_JSON\n";
         return 2;
     }
     ModelReadEndpoint endpoint;
@@ -125,7 +127,13 @@ int AuthorizedLabCheck(const QStringList& args)
                 output << OnlineCategoryKey(OnlineCategory(i)) << ": status=" << OnlineStatusKey(category.status)
                        << " records=" << category.records.size() << " issues=" << category.issues.size() << '\n';
             }
-            const auto error = service.ExportReadingReport(result, args[5]);
+            if (full) {
+                const auto& p = result.progress;
+                output << "batches=" << p.batches << " planned=" << p.settingsPlanned << " attempted="
+                       << p.settingsProcessed << " succeeded=" << p.settingsSucceeded << " stop="
+                       << ReadStopKey(result.model->stop) << '\n';
+            }
+            const auto error = full ? service.ExportCollectionReport(result, args[5]) : service.ExportReadingReport(result, args[5]);
             if (!error.isEmpty()) {
                 output << "export_error=" << error << '\n';
                 output.flush();
@@ -136,7 +144,7 @@ int AuthorizedLabCheck(const QStringList& args)
         output.flush();
         QCoreApplication::exit(result.state == State::ConnectedAndClosed ? 0 : 1);
     });
-    if (!(read ? service.ReadModel(endpoint) : service.Start(endpoint))) {
+    if (!(full ? service.ReadFull(endpoint) : read ? service.ReadModel(endpoint) : service.Start(endpoint))) {
         output << "Invalid source or exact endpoint. No network request started.\n";
         return 2;
     }
@@ -649,13 +657,160 @@ private slots:
         QVERIFY(service.Current().model);
         QCOMPARE(service.Current().model->status, OnlineStatus::Disconnected);
     }
+
+    void FullReadBeyondSingleAssociation()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        const auto endpoint = LocalPeer(reservation.serverPort());
+        reservation.close();
+        auto model = std::unique_ptr<IedModel, decltype(&IedModel_destroy)>(IedModel_create("TASK3"), IedModel_destroy);
+        auto* device = LogicalDevice_create("LD0", model.get());
+        for (int node = 1; node <= 24; ++node) {
+            auto* ln = LogicalNode_create(qPrintable(QString("GGIO%1").arg(node)), device);
+            for (int n = 0; n < 35; ++n) {
+                auto* setting = DataObject_create(qPrintable(QString("Set%1").arg(n)),
+                    reinterpret_cast<ModelNode*>(ln), 0);
+                auto* parent = reinterpret_cast<ModelNode*>(setting);
+                DataAttribute_create("setVal", parent, IEC61850_INT32, IEC61850_FC_SP, 0, 0, 0);
+                DataAttribute_create("minVal", parent, IEC61850_INT32, IEC61850_FC_CF, 0, 0, 0);
+                DataAttribute_create("maxVal", parent, IEC61850_INT32, IEC61850_FC_CF, 0, 0, 0);
+            }
+        }
+        using Server = std::unique_ptr<std::remove_pointer_t<IedServer>, decltype(&IedServer_destroy)>;
+        Server server(IedServer_create(model.get()), IedServer_destroy);
+        IedServer_setLocalIpAddress(server.get(), "127.0.0.1");
+        IedServer_start(server.get(), endpoint.port);
+        QVERIFY(IedServer_isRunning(server.get()));
+        ModelReadConnectionService service;
+        std::shared_ptr<const ModelReadOnlineResult> first;
+        connect(&service, &ModelReadConnectionService::Changed, &service, [&] {
+            if (service.Active() && !first)
+                first = service.LastRead().model;
+        });
+        QVERIFY(service.ReadFull(endpoint));
+        const auto id = service.Current().id;
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 20000);
+        const auto& result = service.LastRead();
+        QCOMPARE(result.id, id);
+        QVERIFY(result.model && first);
+        QVERIFY(result.model != first);
+        QVERIFY(result.model->requests > 2400);
+        QCOMPARE(first->batches.size(), 1);
+        QCOMPARE(first->batches.front().requests, 2400);
+        QVERIFY(result.model->batches.size() >= 2);
+        QCOMPARE(result.progress.settingsPlanned, 2520);
+        QCOMPARE(result.progress.settingsProcessed, result.progress.settingsPlanned);
+        QCOMPARE(result.progress.settingsSucceeded, result.progress.settingsPlanned);
+        QCOMPARE(result.model->stop, ReadStop::None);
+        QVERIFY(!service.CanContinue(endpoint));
+        QSet<QPair<QString, QString>> keys;
+        for (const auto& sample : result.model->settings.samples) {
+            QVERIFY(!sample.association.isNull());
+            keys.insert({sample.domain, sample.item});
+        }
+        QCOMPARE(keys.size(), result.progress.settingsPlanned);
+        qInfo("task requests=%d batches=%lld fields=%d", result.model->requests,
+            static_cast<long long>(result.model->batches.size()), result.progress.settingsProcessed);
+        IedServer_stop(server.get());
+    }
+
+    void FullReadContinuesAfterCancelAndDisconnect()
+    {
+        QTcpServer reservation;
+        QVERIFY(reservation.listen(QHostAddress::LocalHost));
+        auto endpoint = LocalPeer(reservation.serverPort());
+        endpoint.timeoutMs = 1000;
+        reservation.close();
+        auto model = std::unique_ptr<IedModel, decltype(&IedModel_destroy)>(IedModel_create("RESUME"), IedModel_destroy);
+        auto* device = LogicalDevice_create("LD0", model.get());
+        auto* group = SettingGroupControlBlock_create(LogicalNode_create("LLN0", device), 1, 2);
+        auto* ln = LogicalNode_create("GGIO1", device);
+        for (int i = 0; i < 44; ++i) {
+            auto* object = DataObject_create(qPrintable(QString("Set%1").arg(i)), reinterpret_cast<ModelNode*>(ln), 0);
+            auto* parent = reinterpret_cast<ModelNode*>(object);
+            DataAttribute_create("setVal", parent, IEC61850_INT32, IEC61850_FC_SG, 0, 0, 0);
+            DataAttribute_create("minVal", parent, IEC61850_INT32, IEC61850_FC_CF, 0, 0, 0);
+        }
+        auto server = std::unique_ptr<sIedServer, decltype(&IedServer_destroy)>(IedServer_create(model.get()), IedServer_destroy);
+        IedServer_setLocalIpAddress(server.get(), "127.0.0.1");
+        IedServer_setReadAccessHandler(server.get(), [](LogicalDevice*, LogicalNode*, DataObject* object,
+            FunctionalConstraint fc, ClientConnection, void*) {
+            return object && fc == IEC61850_FC_CF && QByteArray(object->name) == "Set0"
+                ? DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED : DATA_ACCESS_ERROR_SUCCESS;
+        }, nullptr);
+        IedServer_start(server.get(), endpoint.port);
+        QVERIFY(IedServer_isRunning(server.get()));
+        ModelReadConnectionService service;
+        enum Action { CancelFirst, DisconnectNext, Observe } action = CancelFirst;
+        connect(&service, &ModelReadConnectionService::Changed, this, [&] {
+            const auto& current = service.Current();
+            if (action == CancelFirst && service.Active() && current.model && current.finishedUtc.isValid()) {
+                action = Observe;
+                service.Cancel();
+            } else if (action == DisconnectNext && service.Active() && current.state == State::ReadingModel
+                && current.progress.phase == ModelReadPhase::Settings && current.progress.batches > 1) {
+                action = Observe;
+                IedServer_stop(server.get());
+            }
+        });
+        OnlineReadLimits limits;
+        limits.requests = 28;
+        QVERIFY(service.ReadFull(endpoint, "RESUMELD0", limits));
+        const auto id = service.Current().id;
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5500);
+        QCOMPARE(service.Current().state, State::Canceled);
+        QVERIFY(service.CanContinue(endpoint));
+        const auto first = service.LastRead().model;
+        QVERIFY(first);
+        QCOMPARE(first->batches.size(), 1);
+        QHash<QString, QUuid> attempted;
+        for (const auto& sample : first->settings.samples) {
+            if (sample.status != OnlineStatus::Unread)
+                attempted.insert(sample.item, sample.association);
+        }
+        QVERIFY(!attempted.isEmpty());
+        auto different = endpoint;
+        ++different.port;
+        QVERIFY(!service.ContinueRead(different));
+        IedServer_changeActiveSettingGroup(server.get(), group, 2);
+        action = DisconnectNext;
+        QVERIFY(service.ContinueRead(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5500);
+        QVERIFY(service.LastRead().model);
+        QVERIFY(!IedServer_isRunning(server.get()));
+        const auto interrupted = service.LastRead().model->stop;
+        QVERIFY(interrupted == ReadStop::Disconnected || interrupted == ReadStop::Timeout);
+        QVERIFY(service.CanContinue(endpoint));
+        IedServer_start(server.get(), endpoint.port);
+        QVERIFY(IedServer_isRunning(server.get()));
+        IedServer_changeActiveSettingGroup(server.get(), group, 2);
+        QVERIFY(service.ContinueRead(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(!service.Active(), 5500);
+        const auto& final = service.LastRead();
+        QCOMPARE(final.id, id);
+        QVERIFY(final.model);
+        QCOMPARE(final.progress.settingsProcessed, final.progress.settingsPlanned);
+        QCOMPARE(final.progress.settingsDenied, 1);
+        QVERIFY(!service.CanContinue(endpoint));
+        bool groupOne = false, groupTwo = false;
+        for (const auto& sample : final.model->settings.samples) {
+            if (attempted.contains(sample.item))
+                QCOMPARE(sample.association, attempted.value(sample.item));
+            groupOne |= sample.sampledGroup == 1;
+            groupTwo |= sample.sampledGroup == 2;
+        }
+        QVERIFY(groupOne && groupTwo);
+        IedServer_stop(server.get());
+    }
 };
 
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    if (args.value(1) == "--authorized-lab-check" || args.value(1) == "--authorized-lab-read")
+    if (args.value(1) == "--authorized-lab-check" || args.value(1) == "--authorized-lab-read"
+        || args.value(1) == "--authorized-lab-full")
         return AuthorizedLabCheck(args);
     ModelReadConnectionTest test;
     return QTest::qExec(&test, argc, argv);

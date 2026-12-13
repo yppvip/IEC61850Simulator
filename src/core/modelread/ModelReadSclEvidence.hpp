@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ModelReadSclComparison.hpp"
+#include "terminology/ModelReadTerminology.hpp"
 
 namespace iec61850sim {
 
@@ -42,6 +43,8 @@ struct ModelReadDescription {
     int description = OnlineSetting::Missing, unicodeDescription = OnlineSetting::Missing;
     ModelDescriptionState state = ModelDescriptionState::NotApplicable;
     SclDescription declared;
+    ModelReadTerm standardName;
+    ModelReadName name;
 };
 
 struct ModelReadDescriptionPage {

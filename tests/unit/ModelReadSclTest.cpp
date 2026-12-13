@@ -1,6 +1,7 @@
 #include "modelread/ModelReadSclComparison.hpp"
 #include "modelread/ModelReadExport.hpp"
 #include "modelread/ModelReadSettingsScl.hpp"
+#include "modelread/ModelReadSettingFields.hpp"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -290,6 +291,100 @@ private slots:
         QVERIFY(modelPage.scope.isEmpty());
         fixture.canceled.store(true);
         QVERIFY(fixture.Candidates().scopes.isEmpty());
+    }
+
+    void TerminologyAndCollectionReport()
+    {
+        ModelReadTerminology terminology;
+        const auto abbreviation = terminology.Lookup({"abbreviation", "CT"});
+        QCOMPARE(abbreviation.name, QStringLiteral("电流互感器"));
+        QVERIFY(abbreviation.evidence.contains("PDF 5"));
+        QCOMPARE(terminology.Lookup({"do", "Mod", {}, "LLN0", {}, {}, {}, "INC"}).name, QStringLiteral("模式"));
+        QVERIFY(terminology.Lookup({"do", "Mod", {}, "TCTR", {}, {}, {}, "INC"}).name.isEmpty());
+        QVERIFY(terminology.BusinessName("TCTR1$ST$Mod$stVal", nullptr).contextRequired);
+        QVERIFY(terminology.Lookup({"do", "Mod", {}, "LLN0"}).name.isEmpty());
+        QVERIFY(terminology.Lookup({"da", "q", {}, {}, {}, {}, "ST", "INC"}).name.isEmpty());
+        QVERIFY(terminology.Lookup({"do", "ARtg", {}, "TCTR", {}, {}, {}, "ASG"}).name.isEmpty());
+        QVERIFY(!IsModelReadSpecificName("TCTR1$SP$ARtg$setMag$f", "CT"));
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        ModelReadTerminology unavailable(folder.filePath("absent.sqlite"));
+        QVERIFY(unavailable.Lookup({"abbreviation", "CT"}).name.isEmpty());
+        QVERIFY(!QFile::exists(folder.filePath("absent.sqlite")));
+
+        ModelReadConnectionEvidence online;
+        online.fullRead = true;
+        online.id = QUuid::createUuid();
+        online.finishedUtc = QDateTime::currentDateTimeUtc();
+        auto model = std::make_shared<ModelReadOnlineResult>();
+        model->categories[int(OnlineCategory::Model)].records.append({Domain, "LLN0", "logical-node"});
+        model->batches.append({QUuid::createUuid(), online.finishedUtc, online.finishedUtc, 4, 2, ReadStop::None});
+        online.model = model;
+        Scl::TaskControl task;
+        const auto page = ProjectModelReadDescriptions(online, {}, false, {}, {0}, task);
+        QCOMPARE(page.records.value(0).standardName.name, QStringLiteral("逻辑节点零"));
+
+        for (const auto format : {ModelReadExportFormat::Report, ModelReadExportFormat::ReportV2, ModelReadExportFormat::LegacyReport}) {
+            const auto version = format == ModelReadExportFormat::Report ? 3 : format == ModelReadExportFormat::ReportV2 ? 2 : 1;
+            const auto path = folder.filePath(QString::number(version) + ".json");
+            QCOMPARE(ExportModelRead({online}, format, OnlineCategory::Model, path), QString());
+            QFile report(path);
+            QVERIFY(report.open(QIODevice::ReadOnly));
+            const auto json = QJsonDocument::fromJson(report.readAll()).object();
+            QCOMPARE(json.value("schemaVersion").toInt(), version);
+            QCOMPARE(json.contains("collection"), version == 3);
+            QCOMPARE(json.contains("settings"), version >= 2);
+        }
+    }
+
+    void LimitPresentation()
+    {
+        OnlineSettingsResult settings;
+        settings.directoryComplete = true;
+        OnlineSetting entry;
+        const auto sample = [&](const char* item, const char* type, const QString& value) {
+            OnlineRecord record{Domain, item, "setting-field", "SP", type};
+            record.fields.append({{}, type, value});
+            settings.samples.append(record);
+            return int(settings.samples.size()) - 1;
+        };
+        entry.value = sample("LLN0$SP$P$setVal", "INTEGER", "0");
+        entry.lower = sample("LLN0$CF$P$minVal", "INTEGER", "0");
+        entry.upper = sample("LLN0$CF$P$maxVal", "INTEGER", "0");
+        SettingFileRow file;
+        SettingRow row{settings, entry, file};
+        QCOMPARE(row.Observation(entry.value).value, QString("0"));
+        auto bounds = row.Bounds();
+        QVERIFY(bounds.lower.value.isNull() && bounds.upper.value.isNull());
+        QCOMPARE(QByteArray(bounds.reason), QByteArray("range-order-unconfirmed"));
+        QCOMPARE(row.Observation(entry.lower).value, QString("0"));
+        QCOMPARE(row.Observation(entry.upper).value, QString("0"));
+        const auto lower = entry.lower;
+        entry.lower = OnlineSetting::Missing;
+        bounds = row.Bounds();
+        QVERIFY(bounds.lower.value.isNull());
+        QCOMPARE(bounds.upper.value, QString("0"));
+        file.lower = SettingFileField{"-1", 17, false};
+        bounds = row.Bounds();
+        QVERIFY(bounds.lower.value.isNull() && bounds.upper.value.isNull());
+        QCOMPARE(QByteArray(bounds.reason), QByteArray("mixed-sources"));
+        entry.lower = lower;
+        bounds = row.Bounds();
+        QVERIFY(bounds.lower.value.isNull() && bounds.upper.value.isNull());
+        QCOMPARE(QByteArray(bounds.reason), QByteArray("limit-source-conflict"));
+        file.lower.reset();
+        settings.samples[entry.upper].fields.front().value = "10";
+        bounds = row.Bounds();
+        QCOMPARE(bounds.lower.value, QString("0"));
+        QCOMPARE(bounds.upper.value, QString("10"));
+        entry.value = sample("LLN0$SP$B$setVal", "BOOLEAN", "false");
+        QCOMPARE(row.Observation(entry.value).value, QString("false"));
+        QCOMPARE(QByteArray(row.Bounds().status), QByteArray("not-applicable"));
+        entry.value = sample("LLN0$SP$S$setVal", "VISIBLE STRING", QStringLiteral(""));
+        QVERIFY(!row.Observation(entry.value).value.isNull() && row.Observation(entry.value).value.isEmpty());
+        QCOMPARE(QByteArray(row.Observation(entry.value).reason), QByteArray("empty-value"));
+        QCOMPARE(SelectModelReadName("GGIO1$SP$Pickup$setVal", {}, QStringLiteral("启动电流"),
+            "Online pickup", {}).text, QStringLiteral("启动电流"));
     }
 };
 

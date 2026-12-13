@@ -19,6 +19,7 @@ const char* SourceKey(SettingSource source)
     case SettingSource::FileObject: return "scl-object";
     case SettingSource::OnlineAndFile: return "online-with-scl-enums";
     case SettingSource::FileAndDefault: return "scl-with-rule-default";
+    case SettingSource::Standard: return "standard";
     }
     return "none";
 }
@@ -107,7 +108,7 @@ QJsonObject FileField(const std::optional<SettingFileField>& field, const char* 
         {"line", field->line}, {"status", "available"}};
 }
 
-QJsonObject RowReport(const SettingRow& row, const SettingFileEvidence& evidence)
+QJsonObject RowReport(const SettingRow& row, const SettingFileEvidence& evidence, bool includeStandard)
 {
     const auto& value = row.Value();
     const auto& entry = row.entry;
@@ -115,7 +116,7 @@ QJsonObject RowReport(const SettingRow& row, const SettingFileEvidence& evidence
     const auto bounds = row.Bounds();
     const auto group = row.Group();
     const auto unit = row.Unit();
-    const auto description = row.Description();
+    const auto description = row.Description(includeStandard);
     const bool sg = value.fc == "SG";
     const bool numeric = row.Type() == SettingType::Numeric || row.Type() == SettingType::Enumeration;
     const auto* fileMissing = file.matched ? "no-confirmed-file-field"
@@ -155,13 +156,13 @@ QJsonObject RowReport(const SettingRow& row, const SettingFileEvidence& evidence
             {"groupCount", Observation(row, entry.groupCount, sg)}}}, {"file", fileFields}};
 }
 
-QJsonObject SettingsReport(const ModelReadConnectionEvidence& online, const SettingFileEvidence& file)
+QJsonObject SettingsReport(const ModelReadConnectionEvidence& online, const SettingFileEvidence& file, bool includeStandard)
 {
     const auto& settings = online.model->settings;
     const auto& progress = online.progress;
     QJsonArray rows;
     for (int i = 0; i < settings.rows.size(); ++i)
-        rows.append(RowReport({settings, settings.rows[i], SettingFileAt(&file, i)}, file));
+        rows.append(RowReport({settings, settings.rows[i], SettingFileAt(&file, i)}, file, includeStandard));
     return {{"status", OnlineStatusKey(settings.status)}, {"recordCount", int(settings.rows.size())},
         {"coverage", QJsonObject{{"directoryComplete", settings.directoryComplete}, {"planLimited", settings.planLimited},
             {"untypedCandidates", settings.untypedCandidates}, {"planned", progress.settingsPlanned}, {"processed", progress.settingsProcessed},
@@ -243,11 +244,59 @@ QString ExportModelRead(const ModelReadExportContext& context, ModelReadExportFo
         Scl::TaskControl task;
         projection = ProjectSettingFileEvidence(*context.snapshot, online, context.scope, task);
     }
-    const auto settings = SettingsReport(online, context.projected && !context.stale ? *context.projected : projection);
+    const auto& file = context.projected && !context.stale ? *context.projected : projection;
+    const bool collectionReport = online.fullRead && format == ModelReadExportFormat::Report;
+    const auto settings = SettingsReport(online, file, true);
     if (format == ModelReadExportFormat::SettingsCsv)
         return WriteOnlineExport(path, SettingsCsv(context, settings), "csv");
-    auto report = LegacyModelReadReport(online);
-    report.insert("schemaVersion", 2);
+    auto report = LegacyModelReadReport(online, collectionReport);
+    report.insert("schemaVersion", collectionReport ? 3 : 2);
+    if (collectionReport) {
+        auto collection = ModelReadCollection(online);
+        collection.insert("fileProjection", QString::fromLatin1(FileStatusKey(file.status)));
+        QJsonArray names;
+        for (int i = 0; i < file.rows.size() && i < online.model->settings.rows.size(); ++i) {
+            const auto& term = file.rows[i].standardName;
+            if (term.name.isEmpty())
+                continue;
+            const auto& sample = online.model->settings.samples[online.model->settings.rows[i].value];
+            names.append(QJsonObject{{"domain", sample.domain}, {"item", sample.item},
+                {"name", term.name}, {"evidence", term.evidence}});
+        }
+        collection.insert("standardNames", names);
+        const auto& records = online.model->categories[int(OnlineCategory::Model)].records;
+        QVector<int> indexes;
+        indexes.reserve(records.size());
+        for (int i = 0; i < records.size(); ++i)
+            indexes.append(i);
+        Scl::TaskControl task;
+        const auto descriptions = ProjectModelReadDescriptions(online, context.snapshot, context.stale, context.scope, indexes, task);
+        QJsonArray modelNames;
+        for (int i = 0; i < records.size(); ++i) {
+            const auto found = descriptions.records.constFind(i);
+            if (found == descriptions.records.cend() || (found->name.text.isEmpty() && !found->standardName.contextRequired))
+                continue;
+            QJsonObject name{{"domain", records[i].domain}, {"item", records[i].item}, {"fc", records[i].fc}};
+            if (!found->name.text.isEmpty()) {
+                name.insert("name", found->name.text);
+                switch (found->name.source) {
+                case ModelReadNameSource::Online: name.insert("source", "online"); break;
+                case ModelReadNameSource::Attribute: name.insert("source", "scl"); break;
+                case ModelReadNameSource::Object: name.insert("source", "scl-object"); break;
+                case ModelReadNameSource::Standard: name.insert("source", "standard"); break;
+                case ModelReadNameSource::None: break;
+                }
+            }
+            if (!found->standardName.evidence.isEmpty())
+                name.insert("standardEvidence", found->standardName.evidence);
+            if (found->standardName.contextRequired)
+                name.insert("termReason", "term-context-required");
+            modelNames.append(name);
+        }
+        collection.insert("modelNames", modelNames);
+        collection.insert("modelFileProjection", QString::fromLatin1(FileStatusKey(descriptions.fileStatus)));
+        report.insert("collection", collection);
+    }
     report.insert("locale", context.locale);
     report.insert("displayTimeZone", context.displayTimeZone);
     report.insert("displayOffset", context.displayOffset);

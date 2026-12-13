@@ -10,7 +10,7 @@ fi
 
 if ! command -v cmake >/dev/null || ! command -v ninja >/dev/null; then
     echo "CMake and Ninja must be installed in the MSYS2 UCRT64 environment." >&2
-    echo "Run: pacman -S --needed mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base" >&2
+    echo "Run: pacman -S --needed mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-python" >&2
     exit 1
 fi
 
@@ -30,7 +30,8 @@ echo "Build parallelism: ${build_jobs}; Qt AUTOGEN parallelism: 1"
 cmake -S "${source_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_AUTOGEN_PARALLEL=1 \
-    -DCMAKE_PREFIX_PATH=/ucrt64
+    -DCMAKE_PREFIX_PATH=/ucrt64 \
+    -DIEC61850_ENABLE_MODEL_READ_ONLINE:BOOL="${IEC61850_ENABLE_MODEL_READ_ONLINE:-ON}"
 cmake --build "${build_dir}" --parallel "${build_jobs}"
 
 echo "Build and Qt runtime deployment completed: ${build_dir}/bin/IEC61850Simulator.exe"

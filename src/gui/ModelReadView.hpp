@@ -22,6 +22,7 @@ class ModelReadProgressBar;
 class ModelReadResultView;
 class ModelReadSclView;
 class ModelReadSettingsView;
+class SclInspector;
 struct SclSnapshot;
 
 class ModelReadView final : public QWidget {
@@ -36,6 +37,7 @@ public:
 signals:
     void OpenScl();
     void ContextChanged();
+    void RequestInspector();
 
 protected:
     void changeEvent(QEvent*) override;
@@ -65,6 +67,7 @@ private:
     QTreeWidgetItem* m_groups[3];
     QTreeWidgetItem* m_routes[int(Route::Count)];
     QWidget* m_inspectorPane;
+    SclInspector* m_inspector;
     QLabel* m_identity;
     QTextBrowser *m_properties, *m_evidence, *m_units;
     QPlainTextEdit* m_source;
@@ -77,9 +80,9 @@ private:
     ModelReadSettingsView* m_settingsPage;
     QLabel* m_connectionStatus;
     QComboBox* m_interfaces;
-    QLineEdit* m_target;
+    QLineEdit *m_target, *m_domainScope;
     QSpinBox *m_targetPort, *m_connectionTimeout;
-    QPushButton *m_reload, *m_testConnection, *m_readOnline, *m_openScl;
+    QPushButton *m_reload, *m_testConnection, *m_readOnline, *m_openScl, *m_continueRead;
     QVector<ModelReadInterface> m_interfaceRows;
 
     QWidget *m_progressPanel, *m_stepList;

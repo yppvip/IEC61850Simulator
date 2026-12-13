@@ -11,7 +11,7 @@ public:
     Projection(const SclSnapshot& snapshot, const ModelReadSclScope& scope, Scl::TaskControl& task)
         : m_snapshot(snapshot), m_document(*snapshot.analysis.document), m_evidence(snapshot, scope, task) {}
 
-    SettingFileRow Row(const OnlineSetting& row, const QVector<OnlineRecord>& samples);
+    SettingFileRow Row(const OnlineSetting& row, const QVector<OnlineRecord>& samples, ModelReadTerminology* terms);
 
 private:
     enum class ValueMatch { Absent, Found, Ambiguous };
@@ -143,7 +143,7 @@ void Projection::ApplyUnits(SettingFileRow& row, const SclObjectEvidence& object
         row.onlineUnit = ComposeUnit(row.unitLiteral->value, *exponent);
 }
 
-SettingFileRow Projection::Row(const OnlineSetting& row, const QVector<OnlineRecord>& samples)
+SettingFileRow Projection::Row(const OnlineSetting& row, const QVector<OnlineRecord>& samples, ModelReadTerminology* terms)
 {
     SettingFileRow result;
     const auto sample = [&](int i) -> const OnlineRecord* { return i >= 0 ? &samples[i] : nullptr; };
@@ -155,6 +155,8 @@ SettingFileRow Projection::Row(const OnlineSetting& row, const QVector<OnlineRec
     result.cdc = object->cdc;
     result.basicType = object->basicType;
     result.value = Literal(*object);
+    if (terms)
+        result.standardName = terms->BusinessName(value.item, object.get());
 
     const auto desc = m_evidence.Describe(*object);
     if (const auto* field = desc.ObjectTitle()) {
@@ -215,9 +217,12 @@ SettingFileEvidence ProjectSettingFileEvidence(const SclSnapshot& snapshot, cons
         result.fileName = QFileInfo(snapshot.path).fileName();
         result.sha256 = snapshot.analysis.sha256;
         Projection projection(snapshot, *match.scope, task);
+        std::optional<ModelReadTerminology> terms;
+        if (online.fullRead)
+            terms.emplace();
         const auto& settings = online.model->settings;
         for (const auto& row : settings.rows)
-            result.rows.append(projection.Row(row, settings.samples));
+            result.rows.append(projection.Row(row, settings.samples, terms ? &*terms : nullptr));
     } catch (const ModelReadSclEvidence::WorkLimit&) {
         result.status = ModelReadFileStatus::Limited;
     } catch (const Scl::TaskCancelled&) {

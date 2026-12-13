@@ -369,6 +369,8 @@ private slots:
     void SimulationWorkflow();
     void ModelReadWorkflow_data();
     void ModelReadWorkflow();
+    void Task3ModelReadPresentation();
+    void Task3IedScoutReadOnly();
     void InspectorWorkflow_data();
     void InspectorWorkflow();
     void InspectorUnitsAndSheets_data();
@@ -3629,6 +3631,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12NavigationWorkflow.hpp"
 #include "Task12InspectorWorkflow.hpp"
 #include "Task12ModelReadWorkflow.hpp"
+#include "Task3ModelReadWorkflow.hpp"
 #include "Task12SimulationWorkflow.hpp"
 #include "Task12MonitoringWorkflow.hpp"
 #include "Task12ObservationWorkflow.hpp"

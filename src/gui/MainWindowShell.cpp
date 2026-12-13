@@ -169,6 +169,7 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
         syncReader();
         connect(m_sclService, &SclAnalysisService::Changed, reader, syncReader);
         connect(reader,&ModelReadView::OpenScl,this,&MainWindow::OpenSclFile);
+        connect(reader,&ModelReadView::RequestInspector,module,&WorkbenchModule::OpenInspector);
         connect(reader,&ModelReadView::ContextChanged,module,[module,reader]{module->SetContextSummary(reader->Context());});
         module->SetContextSummary(reader->Context());
     }

@@ -1,5 +1,6 @@
 #include "ModelReadSettingsView.hpp"
 #include "ModelReadExportUi.hpp"
+#include "ModelReadTableUi.hpp"
 
 #include "AppSettings.hpp"
 #include "SclTableInteraction.hpp"
@@ -24,6 +25,8 @@
 namespace iec61850sim {
 namespace {
 constexpr int PageSize = 100;
+enum Column { Business, Value, Unit, Lower, Upper, RawReference, Type, Collection, ColumnCount };
+const auto Dash = QStringLiteral("—");
 
 QString Status(OnlineStatus status)
 {
@@ -57,6 +60,17 @@ void SetChoices(QComboBox* box, const char* all, const QStringList& values = {})
 }
 
 struct Row : SettingRow {
+    bool HasStatus(bool pending) const
+    {
+        for (const auto index : {entry.value, entry.description, entry.unicodeDescription, entry.siUnit, entry.multiplier,
+                 entry.lower, entry.upper, entry.activeGroup, entry.groupCount}) {
+            if (const auto* sample = Sample(index); sample && sample->status != OnlineStatus::Available
+                && (sample->status == OnlineStatus::Unread) == pending)
+                return true;
+        }
+        return false;
+    }
+
     QString ReadStatus(const OnlineRecord& sample) const
     {
         const auto status = Status(sample.status);
@@ -92,6 +106,8 @@ struct Row : SettingRow {
         if (!sample)
             return text;
         text += " · MMS · " + Reference(*sample);
+        if (!sample->service.isEmpty())
+            text += " · " + sample->service;
         if (sample->observedUtc.isValid())
             text += " · " + DisplayDateTime(sample->observedUtc);
         if (sample->serviceError > 0)
@@ -102,56 +118,61 @@ struct Row : SettingRow {
     }
 };
 
-QString WithSource(const QString& value, const char* source)
+QString Reason(const SettingChoice& choice)
 {
-    return value + " · " + UiText(source);
+    const auto reason = QLatin1StringView(choice.reason);
+    if (reason == "mixed-sources" || reason == "limit-source-conflict")
+        return UiText("限值来源冲突");
+    if (reason == "range-order-unconfirmed")
+        return UiText("上下限顺序或相等范围未确认");
+    if (reason == "limit-association-mismatch")
+        return UiText("上下限来自不同关联");
+    if (reason == "unit-conflict")
+        return UiText("单位声明冲突");
+    if (reason == "incompatible-limit")
+        return UiText("限值类型或数值不匹配");
+    if (reason == "multiple-declarations")
+        return UiText("匹配歧义");
+    if (reason == "term-context-required")
+        return UiText("术语上下文待确认");
+    const auto status = QLatin1StringView(choice.status);
+    if (status == "not-applicable")
+        return UiText("不适用");
+    if (status == "missing")
+        return UiText("未声明");
+    if (status != "available")
+        return UiText("未确认");
+    if (choice.source == SettingSource::File || choice.source == SettingSource::FileAndDefault)
+        return UiText("工程声明");
+    if (choice.source == SettingSource::OnlineAndFile)
+        return UiText("在线值与文件枚举");
+    return UiText("在线");
 }
 
 QString SettingValue(const Row& row)
 {
-    if (row.Value().status != OnlineStatus::Available)
-        return row.Field(row.entry.value);
-    if (row.Type() == SettingType::Composite)
+    if (row.Type() == SettingType::Composite && !row.Value().fields.isEmpty())
         return UiText("%1 个值叶").arg(row.Value().fields.size());
-    auto value = row.Field(row.entry.value);
+    const auto value = row.Text(row.entry.value);
+    if (value.isNull())
+        return Dash;
+    if (value.isEmpty())
+        return QStringLiteral("\"\"");
     if (row.file.enumValue)
-        value += " · " + row.file.enumValue->value;
-    else if (row.Type() == SettingType::Enumeration)
-        value += " · " + UiText("枚举字面量未确认");
-    return WithSource(value, "在线");
+        return row.file.enumValue->value + QStringLiteral(" (%1)").arg(value);
+    return value;
 }
 
-QString DisplayUnit(const Row& row)
+QString DisplayChoice(const SettingChoice& choice)
 {
-    const auto unit = row.Unit();
-    if (unit.source == SettingSource::OnlineAndFile)
-        return WithSource(unit.value, "在线值与文件枚举");
-    if (unit.source == SettingSource::File || unit.source == SettingSource::FileAndDefault)
-        return WithSource(unit.value, unit.source == SettingSource::FileAndDefault ? "文件与规则默认" : "文件");
-    if (QLatin1StringView(unit.status) == "not-applicable")
-        return UiText("不适用");
-    if (QLatin1StringView(unit.status) == "missing")
-        return UiText("未声明");
-    return UiText("单位未确认");
+    return choice.value.isNull() ? Dash : choice.value;
 }
 
-QString Bounds(const Row& row)
+bool HasConflict(const Row& row, const SettingBounds& bounds)
 {
-    const auto bounds = row.Bounds();
-    if (QLatin1StringView(bounds.status) == "not-applicable")
-        return UiText("不适用");
-    const auto side = [&](const SettingChoice& choice, int index) {
-        if (choice.value.isNull())
-            return row.Field(index);
-        auto text = WithSource(choice.value, choice.source == SettingSource::Online ? "在线" : "文件");
-        if (choice.source == SettingSource::File && QLatin1StringView(choice.status) != "available")
-            text += " · " + UiText("未确认");
-        return text;
-    };
-    auto text = side(bounds.lower, row.entry.lower) + " / " + side(bounds.upper, row.entry.upper);
-    if (QLatin1StringView(bounds.status) == "unknown" && (!bounds.lower.value.isNull() || !bounds.upper.value.isNull()))
-        text += " · " + UiText("范围未确认");
-    return text;
+    const auto reason = QLatin1StringView(bounds.reason);
+    return reason == "limit-source-conflict" || reason == "mixed-sources"
+        || QLatin1StringView(row.Unit().reason) == "unit-conflict";
 }
 
 QString TypeLabel(const Row& row)
@@ -223,7 +244,7 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     filters->setColumnStretch(5, 1);
     layout->addLayout(filters);
 
-    m_table = new QTableWidget(0, 6);
+    m_table = new QTableWidget(0, ColumnCount);
     m_table->setObjectName("ModelReadSettingsRecords");
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -231,17 +252,17 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     m_table->setWordWrap(true);
     m_table->setTextElideMode(Qt::ElideNone);
     m_table->verticalHeader()->setMinimumSectionSize(26);
-    m_table->horizontalHeader()->setStretchLastSection(true);
-    m_table->setColumnWidth(0, 225);
-    m_table->setColumnWidth(1, 115);
-    m_table->setColumnWidth(2, 105);
-    m_table->setColumnWidth(3, 110);
-    m_table->setColumnWidth(4, 183);
     auto* header = m_table->horizontalHeader();
+    header->setSectionResizeMode(Business, QHeaderView::Stretch);
+    const std::array<int, ColumnCount> widths{0, 100, 72, 88, 88, 240, 125, 126};
+    for (int column = Value; column < ColumnCount; ++column)
+        m_table->setColumnWidth(column, widths[column]);
+    for (const auto column : {RawReference, Type, Collection})
+        m_table->setColumnHidden(column, true);
     header->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(header, &QHeaderView::customContextMenuRequested, this, [this, header](const QPoint& point) {
         QMenu columns;
-        for (int i = 1; i < m_table->columnCount(); ++i) {
+        for (int i = RawReference; i < m_table->columnCount(); ++i) {
             auto* action = columns.addAction(m_table->horizontalHeaderItem(i)->text());
             action->setCheckable(true);
             action->setChecked(!m_table->isColumnHidden(i));
@@ -252,6 +273,28 @@ ModelReadSettingsView::ModelReadSettingsView(QWidget* parent) : QWidget(parent)
     auto* interaction = new SclTableInteraction(m_table);
     interaction->SetModel(m_table->model());
     interaction->SetEnabled(true);
+    interaction->EnableReferenceMenus();
+    interaction->SetSourceMenuEnabled(false);
+    connect(interaction, &SclTableInteraction::PopulateContextMenu, this, [this](QMenu& menu, const QModelIndex& index) {
+        const auto row = m_rows.value(m_page * PageSize + index.row(), -1);
+        if (!m_online.model || row < 0)
+            return;
+        const auto& settings = m_online.model->settings;
+        const auto& file = SettingFileAt(m_file.get(), row);
+        const auto hasSource = m_snapshot && !m_stale && m_snapshot->analysis.source && file.matched
+            && (file.description || file.objectDescription || file.value || file.lower || file.upper || file.enumValue);
+        const auto generation = m_generation;
+        const auto pageNumber = m_page;
+        AddModelReadRowActions(menu, m_table, index, Reference(settings.samples[settings.rows[row].value]), hasSource,
+            [this, generation, pageNumber] { return isVisible() && m_generation == generation && m_page == pageNumber; }, [this](InspectorPage page) {
+                InspectSelection();
+                emit InspectPageRequested(page);
+            });
+    });
+    connect(interaction, &SclTableInteraction::OpenSource, this, [this] {
+        if (m_selected >= 0)
+            emit InspectPageRequested(InspectorPage::Properties);
+    });
     layout->addWidget(m_table, 1);
 
     auto* pages = new QHBoxLayout;
@@ -325,10 +368,13 @@ void ModelReadSettingsView::SetOnline(const ModelReadConnectionEvidence& evidenc
 {
     if (m_online.id == evidence.id && m_online.model == evidence.model)
         return;
+    const bool sameTask = m_online.id == evidence.id;
     m_online = evidence;
-    SetChoices(m_domain, "全部逻辑设备");
-    SetChoices(m_node, "全部逻辑节点");
-    SetChoices(m_constraint, "全部 FC");
+    if (!sameTask) {
+        SetChoices(m_domain, "全部逻辑设备");
+        SetChoices(m_node, "全部逻辑节点");
+        SetChoices(m_constraint, "全部 FC");
+    }
     Invalidate();
 }
 
@@ -402,7 +448,8 @@ void ModelReadSettingsView::StartQuery()
                 || (!node.isEmpty() && ln != node) || (!constraint.isEmpty() && value.fc != constraint))
                 continue;
             const bool received = value.status == OnlineStatus::Available;
-            if ((status == 1 && !received) || (status == 2 && received))
+            if ((status == 1 && !received) || (status == 2 && !row.HasStatus(true))
+                || (status == 3 && !row.HasStatus(false)) || (status == 4 && !HasConflict(row, row.Bounds())))
                 continue;
             if (text.isEmpty() || Reference(value).contains(text, Qt::CaseInsensitive)
                 || row.Description().value.contains(text, Qt::CaseInsensitive))
@@ -447,21 +494,25 @@ void ModelReadSettingsView::Render()
             const auto& settings = m_online.model->settings;
             const Row row{{settings, settings.rows[index], SettingFileAt(m_file.get(), index)}};
             const auto& sample = row.Value();
-            const auto selectedDescription = row.Description();
-            QString description;
-            if (!selectedDescription.value.isEmpty()) {
-                description = WithSource(selectedDescription.value, selectedDescription.source == SettingSource::Online ? "在线"
-                    : selectedDescription.source == SettingSource::File ? "文件" : "文件对象描述");
-            } else {
-                description = row.Field(row.entry.unicodeDescription >= 0 || (row.entry.description < 0 && row.entry.unicodeDescription != OnlineSetting::Missing)
-                    ? row.entry.unicodeDescription : row.entry.description);
-            }
-            const QStringList columns{Reference(sample) + '\n' + description, SettingValue(row), DisplayUnit(row),
-                TypeLabel(row), Bounds(row), (sample.status != OnlineStatus::Available ? QStringLiteral("⚠ ") : QString()) + row.ReadStatus(sample)};
+            const auto description = row.Description();
+            const auto bounds = row.Bounds();
+            const auto unit = row.Unit();
+            const auto reference = Reference(sample);
+            const auto status = HasConflict(row, bounds) ? UiText("有证据冲突") : sample.status != OnlineStatus::Available
+                ? row.ReadStatus(sample) : row.HasStatus(false) ? UiText("部分完成")
+                : row.HasStatus(true) ? UiText("待处理") : Status(sample.status);
+            const QStringList columns{description.value.isEmpty() ? sample.item : description.value,
+                SettingValue(row), DisplayChoice(unit), DisplayChoice(bounds.lower), DisplayChoice(bounds.upper),
+                reference, TypeLabel(row), (status == Status(OnlineStatus::Available) ? QString() : QStringLiteral("⚠ ")) + status};
+            const QStringList tips{(description.value.isEmpty() ? Reason(description) : description.value) + '\n' + reference,
+                row.Field(row.entry.value), Reason(unit), Reason(bounds.lower), Reason(bounds.upper), reference, TypeLabel(row), status};
             for (int column = 0; column < columns.size(); ++column) {
                 auto* cell = new QTableWidgetItem(columns[column]);
                 cell->setData(SclTableInteraction::FullValueRole, columns[column]);
-                if (column == 5 && sample.status != OnlineStatus::Available)
+                cell->setToolTip(ModelReadToolTip(tips[column]));
+                if (column == Lower || column == Upper || (column == Value && row.Type() == SettingType::Numeric))
+                    cell->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+                if (column == Collection && status != Status(OnlineStatus::Available))
                     cell->setForeground(ThemeTokens::ReadableInk(theme.warning, theme.panel));
                 m_table->setItem(i, column, cell);
             }
@@ -494,8 +545,12 @@ void ModelReadSettingsView::InspectSelection()
     const Row row{{settings, settings.rows[m_selected], SettingFileAt(m_file.get(), m_selected)}};
     const auto& value = row.Value();
     const auto identity = Reference(value);
-    QStringList properties{UiText("值") + " · " + SettingValue(row), UiText("数据类型") + " · " + TypeLabel(row),
-        "FC=" + value.fc, UiText("上下限") + " · " + Bounds(row)};
+    const auto bounds = row.Bounds();
+    const auto unit = row.Unit();
+    const auto name = row.Description();
+    QStringList properties{UiText("业务名称") + " · " + (name.value.isEmpty() ? value.item : name.value),
+        UiText("值") + " · " + SettingValue(row), UiText("数据类型") + " · " + TypeLabel(row), "FC=" + value.fc,
+        UiText("下限") + " · " + DisplayChoice(bounds.lower), UiText("上限") + " · " + DisplayChoice(bounds.upper)};
     if (value.observedUtc.isValid())
         properties += UiText("采集时间") + " · " + DisplayDateTime(value.observedUtc);
     if (value.fields.size() == 1 && value.fields.front().name.isEmpty()
@@ -516,6 +571,12 @@ void ModelReadSettingsView::InspectSelection()
         row.SourceField("值", row.entry.value), row.SourceField("描述", row.entry.description),
         row.SourceField("Unicode 描述", row.entry.unicodeDescription), row.SourceField("下限", row.entry.lower),
         row.SourceField("上限", row.entry.upper)};
+    if (!value.association.isNull())
+        evidence += UiText("关联") + " · " + value.association.toString(QUuid::WithoutBraces);
+    if (!row.file.standardName.evidence.isEmpty())
+        evidence += row.file.standardName.evidence;
+    evidence += UiText("下限") + " · " + Reason(bounds.lower);
+    evidence += UiText("上限") + " · " + Reason(bounds.upper);
     if (value.fc == "SG") {
         const auto group = row.Group();
         m_group->setText(value.domain + " · " + (group.active
@@ -533,13 +594,13 @@ void ModelReadSettingsView::InspectSelection()
             + UiText(field->fromTemplate ? "模板" : "实例") + " · " + UiText("第 %1 行").arg(field->line);
         if (m_snapshot && m_snapshot->analysis.source && field->line > 0) {
             const auto line = m_snapshot->analysis.source->line(field->line);
-            const auto excerpt = QString::number(field->line) + "  " + line.text.left(1024);
+            const auto excerpt = QString::number(field->line) + "  " + line.text;
             if (!excerpts.contains(excerpt))
                 excerpts += excerpt;
         }
     };
     if (row.file.matched && m_snapshot && m_file)
-        evidence += "FILE · " + QFileInfo(m_snapshot->path).fileName() + " · " + m_file->scope
+        evidence += "FILE · " + m_snapshot->path + " · " + m_file->scope
             + " · SHA-256 " + QString::fromLatin1(m_snapshot->analysis.sha256);
     fileField(evidence, "属性描述", row.file.description);
     fileField(evidence, "对象描述", row.file.objectDescription);
@@ -547,7 +608,7 @@ void ModelReadSettingsView::InspectSelection()
     fileField(evidence, "下限", row.file.lower);
     fileField(evidence, "上限", row.file.upper);
     fileField(evidence, "工程枚举", row.file.enumValue);
-    QStringList units{DisplayUnit(row), row.SourceField("单位原码", row.entry.siUnit),
+    QStringList units{DisplayChoice(unit) + " · " + Reason(unit), row.SourceField("单位原码", row.entry.siUnit),
         row.SourceField("倍率原码", row.entry.multiplier)};
     fileField(units, "单位枚举", row.file.unitLiteral);
     fileField(units, "倍率枚举", row.file.multiplierLiteral);
@@ -568,7 +629,7 @@ void ModelReadSettingsView::Retranslate()
         combo->setCurrentIndex(index);
     };
     choices(m_type, {"全部类型", "数值", "枚举", "布尔", "结构或数组", "其他类型"});
-    choices(m_status, {"全部状态", "已读取", "读取未完成"});
+    choices(m_status, {"全部状态", "已读取", "待处理", "读取失败", "有证据冲突"});
     if (m_domain->count())
         m_domain->setItemText(0, UiText("全部逻辑设备"));
     if (m_node->count())
@@ -582,8 +643,10 @@ void ModelReadSettingsView::Retranslate()
     m_status->setAccessibleName(UiText("读取状态"));
     m_find->setPlaceholderText(UiText("引用或描述"));
     m_find->setAccessibleName(m_find->placeholderText());
-    m_table->setHorizontalHeaderLabels({UiText("对象 / 描述"), UiText("值"), UiText("单位"), UiText("数据类型"),
-        UiText("下限 / 上限"), UiText("读取状态")});
+    m_table->setHorizontalHeaderLabels({UiText("业务名称"), UiText("值"), UiText("单位"), UiText("下限"), UiText("上限"),
+        UiText("对象引用"), UiText("数据类型"), UiText("采集状态")});
+    for (const auto column : {Lower, Upper})
+        m_table->horizontalHeaderItem(column)->setToolTip(UiText("限值可来自在线值或工程声明，依据见检查器。"));
     m_previous->setText(UiText("上一页"));
     m_next->setText(UiText("下一页"));
     m_save->setText(UiText("导出读取报告"));
@@ -597,7 +660,7 @@ void ModelReadSettingsView::Export(bool csv)
     const ModelReadExportContext context{m_online, m_snapshot, m_scope, m_file, m_stale,
         DisplayLocale(), DisplayTimeZone(), DisplayOffsetMetadata()};
     auto format = csv ? ModelReadExportFormat::SettingsCsv : ModelReadExportFormat::Report;
-    const auto path = ChooseModelReadExport(this, format, OnlineCategory::Model);
+    const auto path = ChooseModelReadExport(this, format, OnlineCategory::Model, m_online.fullRead);
     if (path.isEmpty())
         return;
     if (m_online.id != context.online.id || m_online.model != context.online.model || m_file != context.projected) {

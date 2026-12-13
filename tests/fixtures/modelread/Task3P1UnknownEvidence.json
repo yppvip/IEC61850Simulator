@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "association-change",
+      "input": {
+        "value": {"association": "a", "domain": "DEMO_LD0", "fc": "SG", "raw": "0"},
+        "group": {"association": "b", "domain": "DEMO_LD0", "active": 2}
+      },
+      "expected": {"group": "unknown", "reason": "association-mismatch", "preserve_raw_value": true}
+    },
+    {
+      "id": "active-group-changed",
+      "input": {"association": "a", "domain": "DEMO_LD0", "fc": "SG", "group_before": 2, "group_after": 1, "raw_value": "0"},
+      "expected": {"group": "unknown", "reason": "active-group-changed", "preserve_raw_value": true, "retry_scope": "domain"}
+    },
+    {
+      "id": "directory-without-read",
+      "input": {"field": "lower", "directory_present": true, "request_remaining": 0},
+      "expected": {"attempt": "unattempted", "confirmed_value": null, "reason": "request-budget"}
+    },
+    {
+      "id": "unchanged-zero-bound-candidates",
+      "input": {"online_lower": "0", "online_upper": "0", "same_association": true, "corroborated_range": false},
+      "expected": {"confirmed_lower": null, "confirmed_upper": null, "preserve_raw_bounds": true}
+    },
+    {
+      "id": "standard-abbreviation-only",
+      "input": {"kind": "do", "ln": "TCTR", "code": "ARtg", "engineering_description": null, "abbreviation_candidate": "CT"},
+      "expected": {"name": null, "preserve_reference": true, "hint_kind": "abbreviation"}
+    },
+    {
+      "id": "partially-matching-standard-context",
+      "input": {"kind": "do", "code": "Mod", "contexts": [{"ln": "TCTR", "cdc": "INC"}, {"ln": "LLN0", "cdc": null}]},
+      "expected": {"name": null, "preserve_reference": true}
+    },
+    {
+      "id": "directory-cursor-changed-model",
+      "input": {"previous_domain": "DEMO_LD0", "previous_cursor": "GGIO1$ST$X", "model_continuity_confirmed": false},
+      "expected": {"reuse_cursor": false, "retry_scope": "domain", "dedup_key": ["domain", "item"]}
+    }
+  ]
+}

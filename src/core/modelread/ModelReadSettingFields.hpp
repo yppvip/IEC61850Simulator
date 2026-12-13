@@ -4,7 +4,7 @@
 
 namespace iec61850sim {
 
-enum class SettingSource { None, Online, File, FileObject, OnlineAndFile, FileAndDefault };
+enum class SettingSource { None, Online, File, FileObject, OnlineAndFile, FileAndDefault, Standard };
 struct SettingChoice {
     QString value;
     SettingSource source = SettingSource::None;
@@ -31,7 +31,7 @@ struct SettingRow {
     QString Text(int index) const;
     SettingType Type() const;
     SettingChoice Observation(int index) const;
-    SettingChoice Description() const;
+    SettingChoice Description(bool includeStandard = true) const;
     SettingChoice Unit() const;
     SettingBounds Bounds() const;
     SettingGroup Group() const;

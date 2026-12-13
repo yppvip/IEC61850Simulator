@@ -14,6 +14,8 @@
 
 namespace iec61850sim {
 
+class MmsReadTask;
+
 struct ModelReadInterface {
     int index = 0;
     QString name;
@@ -38,6 +40,8 @@ struct ModelReadConnectionEvidence {
     ModelReadEndpoint endpoint;
     QUuid id;
     bool readModel = false;
+    bool fullRead = false;
+    QString domainScope;
     ModelReadConnectState state = ModelReadConnectState::TestingTcp;
     QDateTime startedUtc, finishedUtc;
     qint64 tcpMs = -1;
@@ -63,9 +67,14 @@ public:
     qint64 ElapsedMs() const { return Active() ? m_elapsed.elapsed() : m_finishedMs; }
     bool Start(const ModelReadEndpoint& endpoint);
     bool ReadModel(const ModelReadEndpoint& endpoint, const OnlineReadLimits& limits = {});
+    bool ReadFull(const ModelReadEndpoint& endpoint, const QString& domain = {}, const OnlineReadLimits& limits = {});
+    bool CanContinue(const ModelReadEndpoint& endpoint) const;
+    bool ContinueRead(const ModelReadEndpoint& endpoint);
+    void InvalidateContinuation(const ModelReadEndpoint& endpoint, const QString& domain);
     void Cancel();
     static QByteArray ReadingReport(const ModelReadConnectionEvidence& evidence);
     static QString ExportReadingReport(const ModelReadConnectionEvidence& evidence, const QString& path);
+    static QString ExportCollectionReport(const ModelReadConnectionEvidence& evidence, const QString& path);
     static QString ExportCategoryCsv(const ModelReadConnectionEvidence& evidence, OnlineCategory category,
         const QString& path);
 
@@ -73,11 +82,14 @@ signals:
     void Changed();
 
 private:
-    bool Start(const ModelReadEndpoint& endpoint, bool readModel, const OnlineReadLimits& limits);
+    bool Start(const ModelReadEndpoint& endpoint, bool readModel, const OnlineReadLimits& limits,
+        std::shared_ptr<MmsReadTask> task = {}, bool continuing = false, const QString& domain = {});
     QFutureWatcher<ModelReadConnectionEvidence> m_watcher;
     std::shared_ptr<std::atomic_bool> m_cancel;
     ModelReadConnectionEvidence m_current;
     ModelReadConnectionEvidence m_lastRead;
+    std::shared_ptr<MmsReadTask> m_task;
+    OnlineReadLimits m_taskLimits;
     QElapsedTimer m_elapsed;
     qint64 m_finishedMs = 0;
 };

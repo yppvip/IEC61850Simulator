@@ -187,6 +187,8 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* multiplier = attr("multiplier", asNode(units), IEC61850_ENUMERATED, IEC61850_FC_CF);
     auto* maximum = attr("maxVal", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
     auto* upper = attr("f", asNode(maximum), IEC61850_FLOAT32, IEC61850_FC_CF);
+    auto* minimum = attr("minVal", asNode(pickup), IEC61850_CONSTRUCTED, IEC61850_FC_CF);
+    auto* lower = attr("f", asNode(minimum), IEC61850_FLOAT32, IEC61850_FC_CF);
     auto* description = attr("d", asNode(pickup), IEC61850_VISIBLE_STRING_255, IEC61850_FC_DC);
     auto* mode = DataObject_create("Mode", asNode(node), 0);
     auto* modeValue = attr("setVal", asNode(mode), IEC61850_ENUMERATED, IEC61850_FC_SP);
@@ -200,6 +202,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     IedServer_setLocalIpAddress(readPeer.server, "127.0.0.1");
     IedServer_updateFloatAttributeValue(readPeer.server, picked, 2.5f);
     IedServer_updateFloatAttributeValue(readPeer.server, upper, 20.0f);
+    IedServer_updateFloatAttributeValue(readPeer.server, lower, 0.5f);
     IedServer_updateInt32AttributeValue(readPeer.server, si, 5);
     IedServer_updateInt32AttributeValue(readPeer.server, multiplier, 0);
     IedServer_updateInt32AttributeValue(readPeer.server, modeValue, 1);
@@ -261,6 +264,23 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     auto* settingConstraints = view->findChild<QComboBox*>("ModelReadSettingsConstraint");
     QVERIFY(settingsTable && settingTypes && settingNodes && settingConstraints);
     QTRY_COMPARE(settingsTable->rowCount(), 4);
+    QVERIFY(settingsTable->isColumnHidden(5) && settingsTable->isColumnHidden(6) && settingsTable->isColumnHidden(7));
+    QCOMPARE(settingsTable->horizontalHeaderItem(0)->text(), QStringLiteral("业务名称"));
+    bool columnMenu = false;
+    QTimer::singleShot(0, settingsTable, [&] {
+        if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+            for (auto* action : menu->actions()) {
+                if (action->text() == QStringLiteral("采集状态")) {
+                    action->trigger();
+                    columnMenu = true;
+                    break;
+                }
+            }
+            menu->close();
+        }
+    });
+    emit settingsTable->horizontalHeader()->customContextMenuRequested(QPoint(12, 8));
+    QVERIFY(columnMenu && !settingsTable->isColumnHidden(7));
     QVERIFY(settingNodes->findData("GGIO1") > 0);
     QVERIFY(settingConstraints->findData("SG") > 0);
     settingConstraints->setCurrentIndex(settingConstraints->findData("SG"));
@@ -272,10 +292,10 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     settingTypes->setCurrentIndex(1);
     QTRY_COMPARE(settingsTable->rowCount(), 1);
     QVERIFY(settingsTable->item(0, 0)->text().contains("Online pickup caption"));
-    QVERIFY(settingsTable->item(0, 1)->text().contains("2.5"));
-    QVERIFY(settingsTable->item(0, 2)->text().startsWith("A"));
-    QVERIFY(settingsTable->item(0, 4)->text().contains("0.5"));
-    QVERIFY(settingsTable->item(0, 4)->text().contains("20"));
+    QCOMPARE(settingsTable->item(0, 1)->text(), QString("2.5"));
+    QCOMPARE(settingsTable->item(0, 2)->text(), QString("A"));
+    QCOMPARE(settingsTable->item(0, 3)->text(), QString("0.5"));
+    QCOMPARE(settingsTable->item(0, 4)->text(), QString("20"));
     settingsTable->selectRow(0);
     QCOMPARE(view->Inspector()->findChild<QLabel*>("ModelReadIdentity")->text(), QString("P2VIEWLD0/GGIO1$SG$Pickup$setMag$f"));
     inspector->SetPage(InspectorPage::Evidence);
@@ -307,8 +327,8 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     QTRY_COMPARE(settingsTable->rowCount(), 4);
     QVERIFY([&] {
         for (int i = 0; i < settingsTable->rowCount(); ++i)
-            if (settingsTable->item(i, 0)->text().contains("$Denied$"))
-                return settingsTable->item(i, 5)->text().contains(QStringLiteral("访问拒绝"));
+            if (settingsTable->item(i, 5)->text().contains("$Denied$"))
+                return settingsTable->item(i, 7)->text().contains(QStringLiteral("访问拒绝"));
         return false;
     }());
     capture("settings");
@@ -319,7 +339,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     QVERIFY(saveSettings && saveSettingsCsv && exportNotice);
     settingTypes->setCurrentIndex(1);
     QTRY_COMPARE(settingsTable->rowCount(), 1);
-    const auto pickExport = [&](QPushButton* button, const QString& path, bool legacy = false) {
+    const auto pickExport = [&](QPushButton* button, const QString& path, int version = 2) {
         bool picked = false;
         QTimer pick;
         pick.setSingleShot(true);
@@ -327,8 +347,11 @@ void MainWindowBaselineTest::ModelReadWorkflow()
             auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
             if (!dialog)
                 return;
-            if (legacy)
-                dialog->selectNameFilter(dialog->nameFilters().back());
+            if (version != 2) {
+                for (const auto& filter : dialog->nameFilters())
+                    if (filter.contains(QStringLiteral("v%1").arg(version)))
+                        dialog->selectNameFilter(filter);
+            }
             dialog->selectFile(path);
             QMetaObject::invokeMethod(dialog, "accept");
             picked = true;
@@ -362,7 +385,8 @@ void MainWindowBaselineTest::ModelReadWorkflow()
         QCOMPARE(effective["upper"].toObject()["value"].toString(), QString("20"));
         QCOMPARE(effective["activeGroup"].toObject()["value"].toString(), QString("1"));
         QVERIFY(settingsTable->item(0, 2)->text().startsWith(effective["unit"].toObject()["value"].toString()));
-        QVERIFY(settingsTable->item(0, 4)->text().contains(effective["lower"].toObject()["value"].toString()));
+        QCOMPARE(settingsTable->item(0, 3)->text(), effective["lower"].toObject()["value"].toString());
+        QCOMPARE(settingsTable->item(0, 4)->text(), effective["upper"].toObject()["value"].toString());
     }
     QVERIFY(exportedPickup);
     const auto csvPath = temporary.filePath("snapshot.csv");
@@ -376,10 +400,18 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     QTRY_VERIFY(exportNotice->text().contains(QStringLiteral("目标文件已存在")));
     QCOMPARE(readExport(csvPath), csv);
     const auto legacyPath = temporary.filePath("legacy.json");
-    pickExport(saveSettings, legacyPath, true);
+    pickExport(saveSettings, legacyPath, 1);
     QTRY_VERIFY(QFileInfo::exists(legacyPath));
     QTRY_VERIFY(saveSettings->isEnabled());
     QCOMPARE(readExport(legacyPath), ModelReadConnectionService::ReadingReport(onlineService->LastRead()));
+    const auto v3Path = temporary.filePath("snapshot-v3.json");
+    pickExport(saveSettings, v3Path, 3);
+    QTRY_VERIFY(QFileInfo::exists(v3Path));
+    QTRY_VERIFY(saveSettings->isEnabled());
+    const auto v3 = QJsonDocument::fromJson(readExport(v3Path)).object();
+    QCOMPARE(v3["schemaVersion"].toInt(), 3);
+    QCOMPARE(v3["settings"], report["settings"]);
+    QVERIFY(!v3["collection"].toObject()["modelNames"].toArray().isEmpty());
     QCOMPARE(readPeer.valueReads.load(), requestsBeforeExport);
     QCOMPARE(onlineService->LastRead().id, settingsId);
     const auto artifactDirectory = qEnvironmentVariable("IEC61850_T125_OUTPUT");
@@ -387,6 +419,7 @@ void MainWindowBaselineTest::ModelReadWorkflow()
         const auto prefix = artifactDirectory + '/' + QString::number(size.width());
         QVERIFY(QFile::copy(jsonPath, prefix + "-report-v2.json"));
         QVERIFY(QFile::copy(legacyPath, prefix + "-report-v1.json"));
+        QVERIFY(QFile::copy(v3Path, prefix + "-report-v3.json"));
         QVERIFY(QFile::copy(csvPath, prefix + "-settings.csv"));
     }
     capture("settings-export");
@@ -403,16 +436,34 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     };
     const auto modelSource = [&](const QString& item) {
         for (int row = 0; row < records->rowCount(); ++row)
-            if (records->item(row, 1)->text() == item && records->item(row, 5))
-                return records->item(row, 5)->text();
+            if (records->item(row, 0)->text().endsWith('/' + item))
+                return records->item(row, 1)->text();
         return QString();
     };
     const auto expectedReads = readPeer.valueReads.load();
     const auto settingsSnapshot = onlineService->LastRead().model;
     setFilter("GGIO1$SG$Pickup$setMag$f");
     QTRY_VERIFY(modelSource("GGIO1$SG$Pickup$setMag$f").contains("Online pickup caption"));
-    records->selectRow(0);
-    inspector->SetPage(InspectorPage::Evidence);
+    setFilter("Online pickup caption");
+    QTRY_VERIFY(modelSource("GGIO1$SG$Pickup$setMag$f").contains("Online pickup caption"));
+    for (int i = 0; i < records->rowCount(); ++i)
+        if (records->item(i, 0)->text().endsWith("/GGIO1$SG$Pickup$setMag$f"))
+            records->setCurrentCell(i, 1);
+    bool menuAction = false;
+    QTimer::singleShot(0, records, [&] {
+        if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+            for (auto* action : menu->actions())
+                if (action->text() == QStringLiteral("查看依据")) {
+                    action->trigger();
+                    menuAction = true;
+                    break;
+                }
+            menu->close();
+        }
+    });
+    QTest::keyClick(records, Qt::Key_F10, Qt::ShiftModifier);
+    QVERIFY(menuAction);
+    QCOMPARE(inspector->CurrentPage(), InspectorPage::Evidence);
     const auto modelEvidence = inspector->currentWidget()->findChild<QTextBrowser*>()->toPlainText();
     QVERIFY(modelEvidence.contains("P2VIEWLD0/GGIO1$DC$Pickup$d"));
     QVERIFY(modelEvidence.contains("File pickup title"));
@@ -434,12 +485,12 @@ void MainWindowBaselineTest::ModelReadWorkflow()
     const auto objectDescription = modelSource("GGIO1$ST$Ind1");
     QVERIFY2(objectDescription.contains("File indication object"), qPrintable(objectDescription));
     view->SetSclContext(settingsSource.snapshot(), true);
-    QTRY_VERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains(QStringLiteral("SCL 文件已变化")));
+    QTRY_COMPARE(modelSource("GGIO1$ST$Ind1$stVal"), QStringLiteral("—"));
     view->SetSclContext(settingsSource.snapshot(), false);
     QTRY_VERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains("File indication state"));
     if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
         theme->ApplyLanguage("en");
-        QTRY_COMPARE(records->horizontalHeaderItem(5)->text(), QString("Description and source"));
+        QTRY_COMPARE(records->horizontalHeaderItem(1)->text(), QString("Business name"));
         QVERIFY(modelSource("GGIO1$ST$Ind1$stVal").contains("File indication state"));
         theme->ApplyLanguage("zh");
     }

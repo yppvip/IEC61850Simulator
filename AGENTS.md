@@ -4,12 +4,13 @@
 
 - 当前实现见 [README](README.md)、[开发说明](docs/DEVELOPMENT.md)、[功能手册](docs/FunctionSummary.md)；已知缺口及验证结论见 [VALIDATION](docs/VALIDATION.md)。以当前能力为起点，历史 Task 编号仅作代码、脚本和证据定位。
 - 模型读取的内部验收、已支持范围和后续验证边界见 [Task1](docs/Tasks/Task1.md#12-p4-内部验收与交付)。在线连接、目录与文件声明分别保留证据，在线结果使用独立 DTO，真实设备操作限只读。
-- [定值读取](docs/Tasks/Task2.md#8-task22-定值页与证据)在显式短会话内按完整 MMS 域与 item 去重，先读取具有确认语义的 `SG`／`SP` 定值，再读取同对象元数据和同 LD 组上下文。每项一次，值与来源固定在该会话快照。筛选与 SCL 投影仅查当前快照；文件证据须唯一匹配 IED/AP/Server 和完整引用。保护定值／保护控制字等业务分类须有明确映射。UI 以 Stitch 状态稿及既有决策为输入。
+- [定值读取](docs/Tasks/Task3.md#9-p2-采集与证据)以完整 MMS 域与 item 去重，优先读取具有确认语义的 `SG`／`SP` 定值及同批 SG 组上下文，再读取同对象元数据。计划字段保留一次尝试结果，组旁证和目录核对另计协议请求。筛选与 SCL 投影仅查当前快照；文件证据须唯一匹配 IED/AP/Server 和完整引用。保护定值／保护控制字等业务分类须有明确映射。UI 以 Stitch 状态稿及既有决策为输入。
 - 模型读取使用异步 MMS 短关联与独立取消。已知地址操作显式选择一个 IPv4 端点。发现先预览所选源网段，用户启动后顺序探测最多 32 个候选，无自动重试。每个目标均校验所选源与专用路由，TCP 与 MMS 绑定同一源地址。发现只验证最小目录，选用候选只填写地址。在线目录、分类与 JSON 见 [P2](docs/Tasks/Task1.md#10-p2-在线模型与报告)。
 - SCL 对照使用当前快照、明确的 IED/AP/Server 与对应在线会话。按完整 MMS 引用匹配，保留成员序号、FC、数组与组件，只有另一侧覆盖充足时才给出单边差异。分类 CSV 复用防公式执行和排他发布。见 [P3](docs/Tasks/Task1.md#11-p3-scl-对照与限定发现)。
 - 普通 MMS 模型描述复用同一在线快照内可确证的描述字段及当前 SCL 的完整域、item、FC 匹配。对象描述标明层级，属性实例与模板保留来源行；不将目录层级、数组模板或不确定映射当成精确叶。描述核对按当前页有界执行，文件、范围和会话变化使旧结果失效。 [Task2.3](docs/Tasks/Task2.md#9-task23-普通-mms-模型描述)
 - 定值导出共享界面的类型、描述、单位、上下限及组判定。捕获当前终态在线快照与 SCL 证据，后台序列化及排他发布；JSON v1 兼容路径保持原形，v2 保留原值文本和逐字段原因。分类 CSV 的每个数据单元格经 `CsvRecord` 防公式执行，不覆盖已存在的目标。 [Task2.4](docs/Tasks/Task2.md#10-task24-快照导出与交付)
-- Task3 的拟议变更、Stitch 稿与验收口径见 [模型读取覆盖与可读性](docs/Tasks/Task3.md)。执行前核验读值、工程声明和标准释义三类证据。
+- [Task3 分批读取](docs/Tasks/Task3.md#9-p2-采集与证据) 在同一次显式任务内自动推进短关联。跨批核对域及变量目录身份，按完整 MMS 键去重，继续读取仅推进未尝试的定值字段；组上下文按同域同关联前后观测核对。JSON v3 保留采集批次，v1/v2 继续兼容。实体复验按当时授权的端点和联调窗口执行。
+- [Task3 定值和 MMS 界面](docs/Tasks/Task3.md#10-p3-qt-与导出) 将业务名称和采集证据分开。有效限值判定由表格、检查器、JSON v2/v3 和定值 CSV 共用，原响应与工程声明独立保留。菜单动作核验当前行和视图代次，浏览及导出仅读快照。
 - 项目有 `.codegraph/` 时，理解、定位或修改代码前优先使用 `codegraph_explore` 或 `codegraph explore`；无索引时不自行建索引。文档和配置可直接读取。
 - UI 修改前阅读 [D01–D20 决策](docs/UiDecisions.md)，保持已有布局、编辑与历史契约。
 - 开发时同步维护 README、AGENTS、DEVELOPMENT 及受影响的功能/规则/依赖说明；完成任务后将长期结论并入相应文档，避免追加重复阶段流水账。
@@ -60,6 +61,7 @@
 
 ## 依赖、Redis 与验证
 
+- `scripts/BuildUcrt64.sh` 默认启用只读在线模型读取，可通过同名环境变量 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF` 关闭。直接使用 CMake 的新构建目录默认关闭该选项。
 - 库源码/许可证/来源在 `third_party/`，固定版本由 CMake 构建；独立程序在 `tools/`。QtADS 固定 5.0.0，已有寿命补丁保留在 `third_party/patches/`。不修改第三方源码来绕过构建问题。
 - hiredis 1.3.0 静态链接，封装于 RedisClient；命令/响应不手写 RESP。后台 PING 每次独占 context，不跨线程共享；订阅另行接入。
 - Redis 读取 `config/Redis.json` 的 host/port/startupTimeoutMs/autoStart/redisWorkingDirectory，按目标 PING 判健康；可用则复用，不按服务名判断。不可用仍启动 UI、提示“Redis 数据库不可用”并记状态/日志。

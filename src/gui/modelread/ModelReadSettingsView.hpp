@@ -1,6 +1,7 @@
 #pragma once
 
 #include "modelread/ModelReadSettingsScl.hpp"
+#include "SclInspector.hpp"
 
 #include <QFutureWatcher>
 #include <QWidget>
@@ -25,6 +26,7 @@ public:
     void InspectSelection();
 
 signals:
+    void InspectPageRequested(InspectorPage page);
     void Detail(const QString& identity, const QString& properties, const QString& evidence,
         const QString& source, const QString& units);
 

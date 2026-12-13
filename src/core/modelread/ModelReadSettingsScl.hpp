@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ModelReadSclEvidence.hpp"
+#include "terminology/ModelReadTerminology.hpp"
 #include <optional>
 
 namespace iec61850sim {
@@ -19,6 +20,7 @@ struct SettingFileRow {
     QString onlineUnit;
     int unitLine = 0, multiplierLine = 0;
     bool unitDefault = false;
+    ModelReadTerm standardName;
 };
 
 struct SettingFileEvidence {

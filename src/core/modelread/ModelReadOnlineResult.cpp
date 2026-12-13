@@ -47,7 +47,7 @@ const char* OnlineStatusKey(OnlineStatus status)
 }
 
 namespace {
-QJsonObject RecordJson(const OnlineRecord& record)
+QJsonObject RecordJson(const OnlineRecord& record, bool includeAssociation = false)
 {
     QJsonObject json{
         {"domain", record.domain}, {"item", record.item}, {"kind", record.kind},
@@ -63,6 +63,8 @@ QJsonObject RecordJson(const OnlineRecord& record)
         json.insert("service", record.service);
     if (record.observedUtc.isValid())
         json.insert("observedUtc", record.observedUtc.toString(Qt::ISODateWithMs));
+    if (includeAssociation && !record.association.isNull())
+        json.insert("association", record.association.toString(QUuid::WithoutBraces));
     if (record.memberOrdinal > 0) {
         QJsonObject target{{"domain", record.memberDomain}, {"item", record.memberItem}};
         if (record.arrayIndex >= 0)
@@ -88,7 +90,80 @@ QJsonObject RecordJson(const OnlineRecord& record)
 }
 }
 
-QJsonObject LegacyModelReadReport(const ModelReadConnectionEvidence& evidence)
+const char* ReadStopKey(ReadStop reason)
+{
+    switch (reason) {
+    case ReadStop::None: return "";
+    case ReadStop::Requests: return "request-budget";
+    case ReadStop::Pages: return "page-budget";
+    case ReadStop::Records: return "record-budget";
+    case ReadStop::Bytes: return "value-byte-budget";
+    case ReadStop::Time: return "elapsed-budget";
+    case ReadStop::Batches: return "batch-budget";
+    case ReadStop::Timeout: return "request-timeout";
+    case ReadStop::Disconnected: return "disconnected";
+    case ReadStop::Identity: return "model-identity";
+    case ReadStop::Canceled: return "canceled";
+    case ReadStop::Directory: return "directory-unavailable";
+    case ReadStop::Plan: return "field-plan-budget";
+    }
+    return "";
+}
+
+QJsonObject ModelReadCollection(const ModelReadConnectionEvidence& evidence)
+{
+    const auto& model = *evidence.model;
+    QJsonArray batches, samples, groups;
+    QJsonObject fieldStatus;
+    const auto utc = [](const QDateTime& time) { return time.toString(Qt::ISODateWithMs); };
+    const auto id = [](const QUuid& uuid) { return uuid.toString(QUuid::WithoutBraces); };
+    for (const auto& batch : model.batches) {
+        batches.append(QJsonObject{{"id", id(batch.id)}, {"startedUtc", utc(batch.startedUtc)},
+            {"finishedUtc", utc(batch.finishedUtc)}, {"requests", batch.requests}, {"pageRequests", batch.pages},
+            {"stop", QString::fromLatin1(ReadStopKey(batch.stop))}});
+    }
+    for (const auto& sample : model.settings.samples) {
+        const auto status = QString::fromLatin1(OnlineStatusKey(sample.status));
+        fieldStatus.insert(status, fieldStatus.value(status).toInt() + 1);
+        auto entry = RecordJson(sample, true);
+        if (sample.sampledGroup > 0)
+            entry.insert("sampledGroup", int(sample.sampledGroup));
+        if (sample.sampledGroupCount > 0)
+            entry.insert("sampledGroupCount", int(sample.sampledGroupCount));
+        samples.append(entry);
+    }
+    for (const auto& group : model.groups) {
+        QJsonObject entry{{"association", id(group.association)}, {"domain", group.domain},
+            {"startedUtc", utc(group.startedUtc)}, {"finishedUtc", utc(group.finishedUtc)}};
+        if (group.before > 0)
+            entry.insert("before", int(group.before));
+        if (group.after > 0)
+            entry.insert("after", int(group.after));
+        if (group.count > 0)
+            entry.insert("count", int(group.count));
+        groups.append(entry);
+    }
+    return {{"batches", batches}, {"stop", QString::fromLatin1(ReadStopKey(model.stop))}, {"groupObservations", groups},
+        {"domainScope", evidence.domainScope},
+        {"resumable", model.resumable}, {"planFrozen", model.planFrozen},
+        {"directoryComplete", model.settings.directoryComplete},
+        {"retainedRecords", model.retainedRecords}, {"retainedValueBytes", qint64(model.retainedValueBytes)},
+        {"modelRecords", int(model.categories[int(OnlineCategory::Model)].records.size())},
+        {"settingsRows", int(model.settings.rows.size())}, {"fieldsPlanned", evidence.progress.settingsPlanned},
+        {"fieldsAttempted", evidence.progress.settingsProcessed}, {"fieldStatuses", fieldStatus}, {"samples", samples}};
+}
+
+QString ModelReadConnectionService::ExportCollectionReport(const ModelReadConnectionEvidence& evidence, const QString& path)
+{
+    if (!evidence.model || !evidence.fullRead || !evidence.finishedUtc.isValid())
+        return "no-model-result";
+    auto report = LegacyModelReadReport(evidence, true);
+    report.insert("schemaVersion", 3);
+    report.insert("collection", ModelReadCollection(evidence));
+    return WriteOnlineExport(path, QJsonDocument(report).toJson(QJsonDocument::Indented), "json");
+}
+
+QJsonObject LegacyModelReadReport(const ModelReadConnectionEvidence& evidence, bool includeAssociations)
 {
     if (!evidence.model || !evidence.finishedUtc.isValid())
         return {};
@@ -98,7 +173,7 @@ QJsonObject LegacyModelReadReport(const ModelReadConnectionEvidence& evidence)
         const auto& category = model.categories[i];
         QJsonArray records;
         for (const auto& record : category.records)
-            records.append(RecordJson(record));
+            records.append(RecordJson(record, includeAssociations));
         QJsonArray issues;
         for (const auto& issue : category.issues) {
             QJsonObject entry{{"domain", issue.domain}, {"item", issue.item}, {"service", issue.service},

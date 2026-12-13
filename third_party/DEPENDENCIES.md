@@ -19,6 +19,8 @@
 
 P4 内部验收使用此固定提交的静态链接构建，运行包依赖和逐文件散列记录于本地验收清单。 [P4 交付](../docs/Tasks/Task1.md#12-p4-内部验收与交付)
 
+Task3 的本地术语查询使用选定 Qt 工具链的 QtSql 和 QSQLITE。UCRT64 验证使用 Qt 6.12.1，`sqldrivers/qsqlite.dll` 由 DeployRuntime 部署，`libsqlite3-0.dll` 由递归依赖检查纳入。构建数据库使用 Python 3.8+ 标准库 `sqlite3`，术语源数据随仓库维护。 [Task3 P2](../docs/Tasks/Task3.md#9-p2-采集与证据)
+
 ## Task12 T12.0 依赖核查（2026-12-01）
 
 独立基线及探针复用 Qt 6.12.0 / GCC 16.2.0、仓库 QtADS 5.0.0 与 hiredis 1.3.0，没有新增库、字体或独立运行工具。探针在 `tests/prototypes/task12/` 独立构建，导入本轮 Debug ADS 库，不向正式构建添加依赖。双主题图标先使用现有本地图标 PNG，物理像素/DPR 解析路线通过四档程序驱动缩放；不分发新的图标库。本机未安装 QtSvg 和 LinguistTools，后续如引入须另记固定版本、来源和部署验证。本轮冻结依赖清单在 `build/task12-t120/frozen-baseline/manifest.json`，不作为包含完整许可证的发行包。详情见 [T12.0](../docs/Tasks/Task12T12.0.md)。

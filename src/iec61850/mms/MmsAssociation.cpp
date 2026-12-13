@@ -176,7 +176,8 @@ ModelReadConnectState AssociateMms(MmsReadClient& client, const ModelReadEndpoin
 
 ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence evidence,
     const std::atomic_bool& canceled, const OnlineReadLimits& limits,
-    const std::function<void(const ModelReadConnectionEvidence&)>& progress, bool probeDirectory)
+    const std::function<void(const ModelReadConnectionEvidence&)>& progress, bool probeDirectory,
+    MmsReadTask* task, int batchBudgetMs, bool* advance)
 {
     using State = ModelReadConnectState;
     const auto& endpoint = evidence.endpoint;
@@ -211,17 +212,81 @@ ModelReadConnectionEvidence RunMmsAssociation(ModelReadConnectionEvidence eviden
     evidence.mmsMs = clock.elapsed();
     if (state == State::ConnectedAndClosed && evidence.readModel) {
         evidence.state = State::ReadingModel;
-        evidence.model = std::make_shared<ModelReadOnlineResult>(ReadMmsModel(std::move(client), canceled,
-            endpoint.timeoutMs, limits, [&](const ModelReadProgress& snapshot) {
-                evidence.progress = snapshot;
-                progress(evidence);
-            }));
+        const auto report = [&](const ModelReadProgress& snapshot) {
+            evidence.progress = snapshot;
+            progress(evidence);
+        };
+        evidence.model = task ? ReadMmsBatch(*task, std::move(client), canceled, endpoint.timeoutMs, batchBudgetMs, report, *advance)
+            : std::make_shared<ModelReadOnlineResult>(ReadMmsModel(std::move(client), canceled, endpoint.timeoutMs, limits, report));
         return finish(canceled.load() ? State::Canceled : state);
     }
     if (state == State::ConnectedAndClosed && probeDirectory)
         evidence.directoryConfirmed = ConfirmIecDirectory(std::move(client), canceled, endpoint.timeoutMs);
     client.reset();
     return finish(canceled.load() ? State::Canceled : state);
+}
+
+ModelReadConnectionEvidence RunMmsTask(ModelReadConnectionEvidence evidence, MmsReadTask& task,
+    const std::atomic_bool& canceled, const OnlineReadLimits& limits,
+    const std::function<void(const ModelReadConnectionEvidence&)>& progress)
+{
+    constexpr int MaxBatchesPerRun = 12;
+    constexpr int MaxBatchesPerTask = 64;
+    constexpr int RunTimeoutMs = 180000;
+    QElapsedTimer clock;
+    clock.start();
+    ReadStop stop = ReadStop::None;
+    bool advance = false;
+    for (int i = 0; i < MaxBatchesPerRun; ++i) {
+        const auto remaining = RunTimeoutMs - clock.elapsed();
+        if (canceled.load() || remaining <= 200 || evidence.progress.batches >= MaxBatchesPerTask) {
+            stop = canceled.load() ? ReadStop::Canceled :
+                evidence.progress.batches >= MaxBatchesPerTask ? ReadStop::Batches : ReadStop::Time;
+            break;
+        }
+        auto initial = evidence;
+        initial.endpoint.timeoutMs = qMin<int>(initial.endpoint.timeoutMs, int(remaining / 3));
+        initial.state = ModelReadConnectState::TestingTcp;
+        initial.finishedUtc = {};
+        initial.tcpMs = initial.mmsMs = -1;
+        initial.errorCode = 0;
+        initial.model.reset();
+        advance = false;
+        auto next = RunMmsAssociation(initial, canceled, limits, [&](auto update) {
+            update.endpoint = evidence.endpoint;
+            progress(update);
+        }, false, &task, qMin<int>(limits.totalTimeoutMs, int(remaining / 3)), &advance);
+        next.endpoint = evidence.endpoint;
+        if (!next.model) {
+            next.model = evidence.model;
+            if (next.model) {
+                stop = next.state == ModelReadConnectState::Canceled ? ReadStop::Canceled :
+                    next.state == ModelReadConnectState::MmsTimeout || next.state == ModelReadConnectState::TcpTimeout
+                        ? ReadStop::Timeout : ReadStop::Disconnected;
+            }
+        }
+        evidence = std::move(next);
+        if (!advance)
+            break;
+        progress(evidence); // Publish the closed batch before opening the next association.
+        QThread::msleep(25);
+    }
+    if (advance && stop == ReadStop::None)
+        stop = ReadStop::Batches;
+    if (stop != ReadStop::None && evidence.model) {
+        auto partial = std::make_shared<ModelReadOnlineResult>(*evidence.model);
+        partial->stop = stop;
+        partial->resumable = evidence.progress.batches < MaxBatchesPerTask;
+        const auto status = stop == ReadStop::Canceled ? OnlineStatus::Canceled :
+            stop == ReadStop::Timeout ? OnlineStatus::Timeout :
+            stop == ReadStop::Disconnected ? OnlineStatus::Disconnected : OnlineStatus::Limited;
+        partial->status = partial->settings.status = status;
+        evidence.model = std::move(partial);
+    }
+    if (canceled.load())
+        evidence.state = ModelReadConnectState::Canceled;
+    evidence.finishedUtc = QDateTime::currentDateTimeUtc();
+    return evidence;
 }
 
 } // namespace iec61850sim

@@ -83,6 +83,7 @@ private:
         QTextLayout layout(text, option.font);
         QTextOption format;
         format.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        format.setAlignment(option.displayAlignment & Qt::AlignHorizontal_Mask);
         layout.setTextOption(format);
         qreal y = 4;
         layout.beginLayout();
@@ -465,7 +466,7 @@ bool SclTableInteraction::OpenContextMenu(const QPoint& global, bool keyboard)
     const auto* cell = m_enabled ? menu.addAction(UiText("复制单元格")) : nullptr;
     const auto* row = m_enabled ? menu.addAction(UiText("复制行")) : nullptr;
     const auto* full = m_enabled ? menu.addAction(UiText("查看完整值")) : nullptr;
-    const auto* source = m_enabled ? menu.addAction(UiText("查看原文")) : nullptr;
+    const auto* source = m_enabled && m_sourceMenuEnabled ? menu.addAction(UiText("查看原文")) : nullptr;
     for (auto* action : m_view->actions()) {
         if (!m_referenceMenus) { menu.addAction(action); continue; }
         auto* copy = menu.addAction(action->icon(), action->text(), this, [this, index, original = QPointer<QAction>(action)] {

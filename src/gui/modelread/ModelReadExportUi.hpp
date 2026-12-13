@@ -10,9 +10,10 @@
 
 namespace iec61850sim {
 
-inline QString ChooseModelReadExport(QWidget* parent, ModelReadExportFormat& format, OnlineCategory category)
+inline QString ChooseModelReadExport(QWidget* parent, ModelReadExportFormat& format, OnlineCategory category, bool full = false)
 {
     const auto v2 = UiText("JSON 报告 v2 (*.json)");
+    const auto v3 = UiText("JSON 报告 v3 (*.json)");
     const auto v1 = UiText("兼容 JSON 报告 v1 (*.json)");
     const bool json = format == ModelReadExportFormat::Report;
     const bool settings = format == ModelReadExportFormat::SettingsCsv;
@@ -20,13 +21,16 @@ inline QString ChooseModelReadExport(QWidget* parent, ModelReadExportFormat& for
     const auto name = json ? QStringLiteral("Online.ModelRead.json") : settings ? QStringLiteral("Online.Settings.csv")
         : QStringLiteral("Online.%1.csv").arg(QString::fromLatin1(OnlineCategoryKey(category)));
     auto selected = v2;
+    const auto filters = v2 + (full ? ";;" + v3 : QString()) + ";;" + v1;
     auto path = QFileDialog::getSaveFileName(parent, title, QDir(UiOption("storage.exportDirectory").toString()).filePath(name),
-        json ? v2 + ";;" + v1 : QStringLiteral("CSV (*.csv)"), json ? &selected : nullptr,
+        json ? filters : QStringLiteral("CSV (*.csv)"), json ? &selected : nullptr,
         QFileDialog::DontConfirmOverwrite | QFileDialog::DontUseNativeDialog);
     if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
         path += json ? ".json" : ".csv";
     if (json && selected == v1)
         format = ModelReadExportFormat::LegacyReport;
+    else if (json && full && selected == v2)
+        format = ModelReadExportFormat::ReportV2;
     return path;
 }
 

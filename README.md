@@ -34,13 +34,13 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [验证与后续事项](docs/VALIDATION.md) | 最近交付结果、历史未关闭项和后续方向 |
 | [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
 | [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
-| [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | 设计评审，包含分批续读、术语库、定值表和 Stitch 原型 |
+| [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | P3 定值表、MMS 模型表与检查器已交付，合成与 IEDScout 导出核对通过 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 
 ## 构建与运行
 
-Windows 日常开发使用 MSYS2 UCRT64。Qt、编译器、CMake 和 Ninja 应来自同一工具链，避免混用 ABI。安装依赖的包名见 `scripts/BuildUcrt64.sh`，在 **MSYS2 UCRT64** 终端执行：
+Windows 日常开发使用 MSYS2 UCRT64。Qt、编译器、CMake 和 Ninja 应来自同一工具链，避免混用 ABI。术语库生成使用 Python 3.8+ 的 `sqlite3` 模块，运行使用 QtSql 和 QSQLITE。安装依赖的包名见 `scripts/BuildUcrt64.sh`，在 **MSYS2 UCRT64** 终端执行：
 
 ```bash
 cd /d/Code/IEC61850Simulator
@@ -56,7 +56,9 @@ cmake --build build/windows-ucrt64-debug --target DeployRuntime
 ctest --test-dir build/windows-ucrt64-debug --output-on-failure -j 1
 ```
 
-已建立 UCRT64 构建目录后，可启用内部联调版。选项默认关闭，候选库从已校验的本地源码归档构建。
+`BuildUcrt64.sh` 默认启用只读在线模型读取，协议库从已校验的本地源码归档构建。需要离线构建时，运行 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF ./scripts/BuildUcrt64.sh`。
+
+直接使用 CMake 时，新构建目录中的此选项默认关闭，可显式启用：
 
 ```bash
 cmake -S . -B build/windows-ucrt64-debug -DIEC61850_ENABLE_MODEL_READ_ONLINE=ON

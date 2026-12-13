@@ -13,7 +13,8 @@ if(MSVC)
 endif()
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Concurrent Core Gui Network Test Widgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Concurrent Core Gui Network Sql Test Widgets)
+find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
 
 add_library(UiPreferencesCore STATIC src/core/AppSettings.cpp src/core/AppSettings.hpp
     src/core/UiTaskJournal.cpp src/core/UiTaskJournal.hpp src/core/UiDiagnostics.cpp src/core/UiDiagnostics.hpp
@@ -108,8 +109,18 @@ add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
     src/core/modelread/ModelReadSclEvidence.cpp src/core/modelread/ModelReadSclEvidence.hpp
     src/core/modelread/ModelReadSettingFields.cpp src/core/modelread/ModelReadSettingFields.hpp
     src/core/modelread/ModelReadExport.cpp src/core/modelread/ModelReadExport.hpp
-    src/core/modelread/ModelReadSettingsScl.cpp src/core/modelread/ModelReadSettingsScl.hpp)
-target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network)
+    src/core/modelread/ModelReadSettingsScl.cpp src/core/modelread/ModelReadSettingsScl.hpp
+    src/core/modelread/terminology/ModelReadTerminology.cpp src/core/modelread/terminology/ModelReadTerminology.hpp)
+target_link_libraries(ModelReadScl PUBLIC ModelReadCore SclApplication PRIVATE Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Sql)
+set(ModelReadTerminologySource "${CMAKE_CURRENT_SOURCE_DIR}/res/modelread/terminology/Gbt32890-2016.json")
+set(ModelReadTerminologyDatabase "${CMAKE_CURRENT_BINARY_DIR}/bin/modelread/Terminology.sqlite")
+set(ModelReadTerminologyGenerator "${CMAKE_CURRENT_SOURCE_DIR}/scripts/BuildModelReadTerminology.py")
+add_custom_command(OUTPUT "${ModelReadTerminologyDatabase}"
+    COMMAND Python3::Interpreter "${ModelReadTerminologyGenerator}" "${ModelReadTerminologySource}" "${ModelReadTerminologyDatabase}"
+    DEPENDS "${ModelReadTerminologySource}" "${ModelReadTerminologyGenerator}"
+    VERBATIM)
+add_custom_target(ModelReadTerminologyData DEPENDS "${ModelReadTerminologyDatabase}")
+add_dependencies(ModelReadScl ModelReadTerminologyData)
 
 option(IEC61850_ENABLE_SCL_UNIT_EXPORT "Enable reviewed T11.4 unit export contracts (no general permission override)" OFF)
 add_library(SclEditCore STATIC
@@ -282,6 +293,7 @@ install(FILES $<TARGET_FILE:qtadvanceddocking-qt${QT_VERSION_MAJOR}>
     OPTIONAL
 )
 install(FILES config/Redis.json DESTINATION ${CMAKE_INSTALL_BINDIR}/config)
+install(FILES "${ModelReadTerminologyDatabase}" DESTINATION ${CMAKE_INSTALL_BINDIR}/modelread)
 install(FILES third_party/hiredis-1.3.0/COPYING DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/hiredis)
 
 option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction prototype" OFF)
