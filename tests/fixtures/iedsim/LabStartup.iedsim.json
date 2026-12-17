@@ -1,0 +1,30 @@
+{
+    "format": "IEC61850Simulator.iedsim",
+    "schemaVersion": 1,
+    "modelVersion": 1,
+    "profile": "mms-loopback-p0",
+    "name": "Lab startup",
+    "model": {
+        "sourceFile": "LabModel.scd",
+        "sha256": "1a757b099196bcd0febdca8dc3582135ea786f08e8f5cebce881a5506254685c",
+        "ied": "LAB_IED",
+        "accessPoint": "AP2",
+        "serverPath": "/http://www.iec.ch/61850/2003/SCL/IED[LAB_IED]/AccessPoint[AP2]/Server"
+    },
+    "network": {"address": "127.0.0.1", "port": 18102},
+    "fields": [
+        {
+            "key": "LAB_DOMAIN/AGGIO1$SP$Set1$setMag$f",
+            "initial": "3.5",
+            "fixed": "4.5",
+            "fixedEnabled": true,
+            "allowWrite": true,
+            "confirmPrecision": false
+        }
+    ],
+    "groups": [
+        {"name": "Status", "members": ["LAB_DOMAIN/AGGIO1$ST$Ind1$stVal"]}
+    ],
+    "favorites": ["LAB_DOMAIN/AGGIO1$SP$Set1$wide"],
+    "reports": [{"key": "LAB_DOMAIN/LLN0$ReportControl$Events$1", "enabled": true}]
+}

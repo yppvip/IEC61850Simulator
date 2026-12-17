@@ -104,6 +104,12 @@ add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAn
 set_target_properties(SclApplication PROPERTIES AUTORCC ON)
 target_include_directories(SclApplication PUBLIC src/core)
 target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent)
+add_library(IedSimCore STATIC
+    src/core/iedsim/IedSimModel.cpp src/core/iedsim/IedSimModel.hpp
+    src/core/iedsim/IedSimRuntime.cpp src/core/iedsim/IedSimRuntime.hpp
+    src/core/iedsim/IedSimScenario.cpp src/core/iedsim/IedSimScenario.hpp)
+target_link_libraries(IedSimCore PUBLIC SclApplication PRIVATE SimulationCore)
+
 add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
     src/core/modelread/ModelReadSclComparison.hpp
     src/core/modelread/ModelReadSclEvidence.cpp src/core/modelread/ModelReadSclEvidence.hpp
@@ -300,6 +306,12 @@ option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction pr
 option(IEC61850_BUILD_SCL_EDIT_PROTOTYPE "Build the isolated T11.3 SCL unit edit prototype" OFF)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(IedSimCoreTest tests/unit/IedSimCoreTest.cpp)
+    target_link_libraries(IedSimCoreTest PRIVATE IedSimCore Qt${QT_VERSION_MAJOR}::Test)
+    target_compile_definitions(IedSimCoreTest PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
+    set_target_properties(IedSimCoreTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME IedSimCoreTest COMMAND IedSimCoreTest -o -,txt)
+    set_tests_properties(IedSimCoreTest PROPERTIES TIMEOUT 60)
     add_executable(SclUnitEvidenceTest tests/unit/SclUnitEvidenceTest.cpp)
     target_link_libraries(SclUnitEvidenceTest PRIVATE SclApplication Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(SclUnitEvidenceTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")

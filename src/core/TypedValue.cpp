@@ -23,7 +23,7 @@ TypedValueValidation ValidateTypedValue(const TypedValueSpec& spec,const QString
     else if(spec.bType=="ENUM") {if(!spec.enumValues.contains(value)){result.reason="enum-item-required";return result;}result.normalized=value;}
     else if(spec.bType.startsWith("INT") || spec.bType.startsWith("UINT")) {
         const bool unsignedType=spec.bType.startsWith("UINT");const int bits=spec.bType.mid(unsignedType?4:3).toInt();
-        if(bits!=8&&bits!=16&&bits!=32&&bits!=64){result.reason="read-only-or-unknown-type";return result;}
+        if(bits!=8&&bits!=16&&bits!=24&&bits!=32&&bits!=64){result.reason="read-only-or-unknown-type";return result;}
         if(!QRegularExpression(unsignedType?"^[+]?[0-9]+$":"^[+-]?[0-9]+$").match(value).hasMatch())return result;
         bool ok=false;
         if(unsignedType) {

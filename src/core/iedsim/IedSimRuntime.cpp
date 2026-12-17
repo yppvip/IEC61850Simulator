@@ -1,0 +1,198 @@
+#include "IedSimRuntime.hpp"
+
+#include <QSet>
+#include <algorithm>
+
+namespace iec61850sim::iedsim {
+
+QString Runtime::Load(std::shared_ptr<const Model> model, const Scenario& scenario, Scl::TaskControl* task)
+{
+    if (m_running) return QStringLiteral("stop-before-loading");
+    if (!model || !model->complete()) return QStringLiteral("model-incomplete");
+    try {
+        auto prepared = PrepareScenario(scenario, *model, task);
+        if (!prepared.error.isEmpty()) return prepared.error;
+        QVector<ValueRecord> values;
+        values.reserve(model->fields.size());
+        for (const auto& field : model->fields) {
+            Scl::checkpoint(task);
+            ValueRecord record;
+            record.value = field.initial;
+            record.source = field.initialSource;
+            values.push_back(std::move(record));
+        }
+        QVector<PreparedField> fixed;
+        for (auto& field : prepared.fields) {
+            Scl::checkpoint(task);
+            if (field.initial) {
+                values[field.slot].value = std::move(*field.initial);
+                values[field.slot].source = ValueSource::Scenario;
+            }
+            if (field.fixedEnabled) fixed.push_back(std::move(field));
+        }
+        Scl::checkpoint(task);
+        m_model = std::move(model);
+        m_scenario = scenario;
+        m_values = std::move(values);
+        m_fixed = std::move(fixed);
+        m_identity = {QUuid::createUuid(), 0};
+        m_commit = 0;
+        m_monotonic = -1;
+        return {};
+    } catch (const Scl::TaskCancelled&) {
+        return QStringLiteral("cancelled");
+    }
+}
+
+bool Runtime::Start()
+{
+    if (!m_model || m_running) return false;
+    ++m_identity.epoch;
+    m_running = true;
+    return true;
+}
+
+void Runtime::Stop()
+{
+    if (!m_running) return;
+    ++m_identity.epoch;
+    m_running = false;
+}
+
+Page Runtime::QueryValues(const Query& query, Scl::TaskControl* task) const
+{
+    Page page;
+    page.revision = revision();
+    page.stale = !m_running;
+    if (!m_model) page.error = QStringLiteral("model-required");
+    else if (query.expected && !(*query.expected == page.revision)) page.error = QStringLiteral("stale-view");
+    else if (query.cursor < 0 || query.cursor > m_values.size() || query.count < 1 || query.count > 200 ||
+             query.scanLimit < 1 || query.scanLimit > 10'000 || query.text.size() > 256)
+        page.error = QStringLiteral("query-budget-or-cursor");
+    if (!page.error.isEmpty()) return page;
+    try {
+        const auto text = query.text.trimmed();
+        page.next = query.cursor;
+        int scanned = 0;
+        Scl::checkpoint(task);
+        while (page.next < m_values.size() && scanned++ < query.scanLimit && page.rows.size() < query.count) {
+            Scl::checkpoint(task);
+            const auto slot = page.next++;
+            const auto& field = m_model->fields[slot];
+            if ((!query.fc.isEmpty() && query.fc != field.fc) ||
+                (!text.isEmpty() && !field.key.contains(text, Qt::CaseInsensitive) &&
+                 !field.description.contains(text, Qt::CaseInsensitive))) continue;
+            page.rows.push_back({slot, m_values[slot]});
+        }
+        page.exhausted = page.next == m_values.size();
+    } catch (const Scl::TaskCancelled&) {
+        page.rows.clear();
+        page.next = query.cursor;
+        page.error = QStringLiteral("cancelled");
+    }
+    return page;
+}
+
+bool Runtime::ClockValid(const CommitClock& clock) const
+{
+    return clock.utc.isValid() && clock.monotonicMs >= 0 && clock.monotonicMs >= m_monotonic;
+}
+
+void Runtime::Publish(CommitResult& result, const CommitClock& clock)
+{
+    if (!result.changes.isEmpty()) {
+        for (const auto& change : result.changes) m_values[change.slot] = change.record;
+        ++m_commit;
+        m_monotonic = clock.monotonicMs;
+    }
+    result.revision = revision();
+}
+
+CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edits, const CommitClock& clock)
+{
+    CommitResult result;
+    result.revision = revision();
+    if (!m_model || !(identity == m_identity)) result.error = QStringLiteral("stale-run");
+    else if (edits.isEmpty() || edits.size() > BatchLimit) result.error = QStringLiteral("batch-budget");
+    else if (!ClockValid(clock)) result.error = QStringLiteral("clock-invalid");
+    if (!result.error.isEmpty()) return result;
+
+    QSet<QString> seen;
+    for (const auto& edit : edits) {
+        EditResult item{edit.key, {}};
+        const auto slot = m_model->slotsByKey.value(edit.key, NoSlot);
+        if (seen.contains(edit.key)) item.error = QStringLiteral("duplicate-edit");
+        else if (slot == NoSlot) item.error = QStringLiteral("field-missing");
+        seen.insert(edit.key);
+        if (!item.error.isEmpty()) {
+            result.items.push_back(std::move(item));
+            continue;
+        }
+
+        const auto& current = m_values[slot];
+        const auto& field = m_model->fields[slot];
+        const bool updates = edit.value.has_value() || edit.quality.has_value() || edit.sourceTime.has_value();
+        ValueRecord next = current;
+        if (edit.expectedRevision != current.revision) item.error = QStringLiteral("stale-field-revision");
+        else if (!updates && !edit.forced) item.error = QStringLiteral("empty-edit");
+        else if (current.forced && updates && !edit.overrideForced) item.error = QStringLiteral("forced");
+        else if ((edit.quality && edit.quality->bits > 0x1fff) || (edit.sourceTime && !edit.sourceTime->isValid()))
+            item.error = QStringLiteral("metadata-invalid");
+        else if (edit.value) {
+            auto parsed = ParseValue(field.type, *edit.value);
+            item.error = parsed.error;
+            if (item.error.isEmpty() && parsed.precisionChanged && !edit.confirmPrecision)
+                item.error = QStringLiteral("precision-confirmation-required");
+            if (item.error.isEmpty()) next.value = std::move(parsed.value);
+        }
+        if (item.error.isEmpty()) {
+            if (updates) {
+                if (edit.quality) next.quality = edit.quality;
+                next.sourceUtc = edit.sourceTime.value_or(clock.utc).toUTC();
+                next.observedMonotonicMs = clock.monotonicMs;
+                next.source = ValueSource::Manual;
+            }
+            if (edit.forced) next.forced = *edit.forced;
+            ++next.revision;
+            const bool valueChanged = current.value != next.value;
+            const bool qualityChanged = current.quality != next.quality ||
+                (field.type.kind == ValueKind::Quality && valueChanged);
+            result.changes.push_back({slot, std::move(next), valueChanged, qualityChanged, updates});
+        }
+        result.items.push_back(std::move(item));
+    }
+    Publish(result, clock);
+    return result;
+}
+
+FixedResult Runtime::ApplyFixed(RuntimeIdentity identity, int cursor, int limit, const CommitClock& clock)
+{
+    FixedResult result;
+    result.commit.revision = revision();
+    result.next = cursor;
+    if (!(identity == m_identity) || !m_running) result.commit.error = QStringLiteral("stale-or-stopped");
+    else if (cursor < 0 || cursor > m_fixed.size() || limit < 1 || limit > BatchLimit)
+        result.commit.error = QStringLiteral("fixed-budget-or-cursor");
+    else if (!ClockValid(clock)) result.commit.error = QStringLiteral("clock-invalid");
+    if (!result.commit.error.isEmpty()) return result;
+
+    const auto end = std::min(cursor + limit, int(m_fixed.size()));
+    for (; result.next < end; ++result.next) {
+        const auto& action = m_fixed[result.next];
+        const auto& current = m_values[action.slot];
+        if (current.forced || current.value == *action.fixed) continue;
+        auto next = current;
+        next.value = *action.fixed;
+        next.source = ValueSource::Fixed;
+        next.sourceUtc = clock.utc.toUTC();
+        next.observedMonotonicMs = clock.monotonicMs;
+        ++next.revision;
+        result.commit.changes.push_back({action.slot, std::move(next), true,
+            m_model->fields[action.slot].type.kind == ValueKind::Quality, true});
+    }
+    result.exhausted = result.next == m_fixed.size();
+    Publish(result.commit, clock);
+    return result;
+}
+
+} // namespace iec61850sim::iedsim
