@@ -10,7 +10,7 @@ inline constexpr auto SceneSuffix = ".iedsim.json";
 struct FieldPolicy {
     std::optional<QString> initial, fixed;
     bool fixedEnabled = false;
-    bool allowWrite = false; // Persisted SP intent, used by a future protocol adapter.
+    bool allowWrite = false; // Persisted SP intent, checked against the active MMS service profile.
     bool confirmPrecision = false;
 };
 

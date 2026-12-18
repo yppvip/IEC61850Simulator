@@ -1,6 +1,6 @@
 # Task4 · 单 IED 仿真模块产品设计与开发规划
 
-2026-12-17 · 仓库基线 `28d15e3`。P0–P3 是功能优先级，T4.0–T4.8 是实施任务。首版范围已确认。T4.0 已完成独立回环探针，本次交付范围为 T4.1 离线核心。T4.2 等待用户确认。
+2026-12-17 · 仓库基线 `28d15e3`。P0–P3 是功能优先级，T4.0–T4.8 是实施任务。首版范围已确认。T4.0 回环探针、T4.1 离线核心及 T4.2 回环 MMS 服务已交付。T4.3 等待用户确认。
 
 ## 1. 项目背景及当前开发状态
 
@@ -394,7 +394,45 @@ Windows UCRT64 GCC 16.2.0 / Qt 6.12.1，验证记录保存在 `build/task4-t41/2
 | A12 预算 | 处理由 100 个 LN 展开的 100,000 个合成叶、100,201 个树节点，验证扫描预算、分页、取消、字段与估算内存限制。独立运行记录一次 SCL 分析 3 ms、编译 600 ms、运行装载与分页 19 ms，投影估算 85,325,096 字节。样本以小 XML 展开，测量口径为单次调试构建，实际大型工程文件与 GUI 性能另验。 |
 | A15 场景 | 版本往返和 64 位字符串保真，源 SCL 字节一致。旧令牌、错误指纹、锁占用和版本冲突有对应错误。Windows 目标文件被打开且拒绝共享删除时，原子替换失败，旧场景保持逐字节一致。 |
 
-无在线模型读取的全新构建通过 `IedSimCoreTest`。开启在线模型读取的既有构建通过 12/12 项相关 CTest，覆盖本核心、SCL 解析/引用/投影、仿真及观测服务、两项 offscreen 工作流。日志分别为 `offline-final-ctest.log`、`offline-assertions.log` 和 `online-regression-ctest.log`。T4.2 的库模型映射、协议读写和报告生命周期等待下一次确认。
+无在线模型读取的全新构建通过 `IedSimCoreTest`。开启在线模型读取的既有构建通过 12/12 项相关 CTest，覆盖本核心、SCL 解析/引用/投影、仿真及观测服务、两项 offscreen 工作流。日志分别为 `offline-final-ctest.log`、`offline-assertions.log` 和 `online-regression-ctest.log`。
+
+### T4.2 回环 MMS 服务
+
+`IedSimMmsCore` 的 `MmsService` 面向单一运行所有者，负责装载场景、显式启停、值分页、统一提交、固定策略及状态查询。`MmsServerAdapter` 使用已编译的 SCL 树、原始 FC、完整 MMS 域和成员顺序建立协议模型。内部实验构建通过独立 `IEC61850_ENABLE_IED_SIM_MMS=ON` 启用，默认 OFF。在线模型读取开关独立，两个启用路径复用经过 SHA-256 校验的同一 libIEC61850 静态库。现阶段通过 `IedSimMmsInteropHost` 访问真实服务，Qt 工作台接线由 T4.3 完成。
+
+| 范围 | T4.2 服务合同 |
+| --- | --- |
+| 启动与释放 | 仅 Windows UCRT64 本机 IPv4 `127.0.0.1`、场景指定的非特权端口、单服务实例和单客户端。绑定前后核验 IPv4/IPv6 监听表及 PID，端口冲突或监听归属不符启动失败。5 ms 周期处理 ISO 收包及后台任务，停止主动销毁服务和动态模型，清除客户端/报告占用，核验无本进程活动端口并使旧运行代次失效。 |
+| 模型、静态数据集 | 显式 2007B4 profile，ST/MX/SP/CF/DC，支持非数组标量和构造结构；同 LD 静态成员按原序保留重复出现。10,000 叶、30,000 树节点、256 个数据集、每集 256 成员和 512 块的服务端上限。缺初值、数组、跨 LD 数据集成员、备用访问组件或超出映射能力均给出 `error` 和具体 `errorKey`。 |
+| 有类型读写 | 布尔、INT8/16/32/64、INT8U/16U/24U/32U、FLOAT32/64、8 位范围枚举支持读取及受许可 SP 叶写入。可见字符串、品质、时标可读及内部合法提交。执行 IEC UTC 秒范围与有类型缓存回读核对；时钟质量标记未同步。INT24、INT64U、未映射类型与不支持 FC 在预检阶段阻断启动。 |
+| 普通访问权限 | 场景白名单默认关闭，只有精确 SP 叶可开放。MMS 回调同步核验类型、范围、枚举、强制锁和运行代次后调用 Runtime，确认镜像再返回成功。同值可记录提交事件，只有值变化产生 dchg。结构写入、其他 FC、未列 SP、控制、编辑定值组、动态数据集、文件与日志服务关闭。获准叶的回调预算为 100 次/秒，超出返回暂时不可用。 |
+| URCB/GI | 报告实例从 SCL 声明生成，按场景显式允许 `Resv`、`RptEna`、`GI`，其他参数只读。支持 dchg、qchg、GI，保留配置的 `RptID`、`ConfRev`、`BufTm`（≤60 s）、受支持的 `TrgOps`、`OptFlds`。当前配置要求 `IntgPd=0`，报告所属 LN 与数据集所在 LN 一致；允许报告中不含重叠成员。BRCB、dupd、完整性、分段及缓冲恢复待 P1。 |
+| 诊断 | `MmsServiceStatus` 保留运行代次、地址和端口、监听/释放核验、关联与报告状态、读访问回调、写接受/拒绝、速率拒绝和报告生成/GI 计数。审计上限 512 条，淘汰计数独立，读审计按对象回调采样；库回调和报告生成计数按实际来源呈现。 |
+
+**复跑。** `tests/fixtures/iedsim/LoopbackModel.scd` 是自建输入，`IedSimMmsServiceTest` 验证启停、端口冲突、单实例、慢 TCP 及预检故障。独立客户端通过实际服务 host 验证目录、访问、报告、超限和清理。Windows 下可复用经 T4.0 校验的 JAR 目录；编译测试 host 并部署其 Qt 运行库后执行以下命令，使用新的证据目录保留清单、哈希、双方日志和监听检查结果。脚本清理 host PATH，仅使用程序目录和 Windows 系统 DLL。
+
+```powershell
+cmake -S . -B build/windows-ucrt64-debug -DIEC61850_ENABLE_MODEL_READ_ONLINE=ON -DIEC61850_ENABLE_IED_SIM_MMS=ON
+cmake --build build/windows-ucrt64-debug --target IedSimMmsServiceTest IedSimMmsInteropHost DeployRuntime --parallel 2
+ctest --test-dir build/windows-ucrt64-debug -R '^(IedSimMmsServiceTest|IedSimCoreTest)$' --output-on-failure -j 1
+./tests/prototypes/iedsim_t42/RunInterop.ps1 -BuildDirectory build/windows-ucrt64-debug -DependencyDirectory build/task4-t40/replay-20261217-163638 -OutputDirectory build/task4-t42/new-replay
+```
+
+### T4.2 验收记录
+
+独立客户端 IEC61850bean 1.9.0 与产品服务采用不同协议实现，自建模型使用显式 `ldName=LAB_DOMAIN`。线上类型、静态 DataSet 两组有序成员（含构造结构及重复出现）、不存在对象读拒绝、准入 SP 写入及读回、拒绝无权限 SP/ST/DC、结构写入、错误类型、非有限数、整数溢出、未知枚举和强制字段。报告测试核对启用/占用、参数拒绝、dchg 与 qchg 的 inclusion/reason、GI 的完整顺序和值、SqNum、同值/拒绝/禁用窗口无报告、拒绝第二关联以及断开重连后重新启用 GI。应用服务查询核对远端写入来源为 MMS、同一 Runtime 提交产生的品质与时标镜像。独立验证范围为软件回环，自建 SCL；真实工程、外部实体、标准一致性、捕获解析及工作台交互仍有各自验收项。
+
+2026-12-18 Windows UCRT64 Debug 最终结果，证据根目录 `build/task4-t42/20261218-131952/`。`interop-timestamp/manifest.json` 记录两开关、被测 host、夹具、客户端源码及 JAR 哈希，`interop-timestamp/interop/` 保留 server、三个 client 日志和汇总。
+
+| 验收项 | 实测结果 |
+| --- | --- |
+| A02/A14 精确监听与资源释放 | OS 套接字表三轮均为 `127.0.0.1:30507`、被测 PID 28808 的唯一监听，`127.0.0.2` 连接失败。端口占用无额外监听；每轮带活动关联停止，客户端明确收到断开。另 30 次空载启停，33 次停止耗时最大 2 ms（预算 2 s），稳定句柄数均为 200，无残余 host TCP 套接字。早期瞬时句柄采样曾出现 200/205 波动，最终测试独立记录立即及 150 ms 稳定样本。 |
+| A03/A04 类型与读写 | 3/3 轮通过。Boolean、INT8/32/64、INT32U、FLOAT32/64、枚举（8 位映射）、VisString32、Quality、Timestamp 有断言。整数读回含 INT64 最小值及 UINT32 最大值，白名单整数/枚举修改、越界及未声明枚举均经独立客户端验证。远端提交后 Runtime 查询确认源和值；本地同批品质和时标修改后独立客户端核对 qchg、UTC 时标及未同步标记。每轮 10 次正常写入接受、7 次普通写回调拒绝；其他协议拒绝另见客户端日志。 |
+| A04 超限 | 第二关联每轮均拒绝。每轮再发 240 次同值写，第一轮 1,204 ms 内 140 次接受、100 次因速率预算拒绝；第二、三轮同步客户端耗时 3,742/3,730 ms，240 次接受。客户端与服务端速率拒绝计数一致，最终值不变。 |
+| A05 URCB/GI | 每轮独立客户端收到 1 次 dchg、1 次 qchg、2 次 GI（含重连），库报告生成计数 4、GI 计数 2、读访问回调 39。独立验证档 `BufTm=0`，非零缓冲合并和其他协议触发档有待扩展验证。 |
+| 回归与开关 | 两开关 ON 的构建 17/17 CTest（`online-regression-ctest.log`），含核心、SCL、只读在线模型读取、仿真与观测服务、三项 offscreen 工作流。仿真 ON、在线 OFF 的新构建 2/2（`server-only-ctest.log`）；两开关 OFF 的构建 2/2（`offline-final-ctest.log`），验证禁用时服务不可用、离线核心有效。 |
+
+T4.2 的 A02–A05/A14 服务端子集通过。T4.3 仍需实现 A04 界面同源显示、A12 界面性能、工作台全停和用户交互验收。当前模型映射上限及未验证的类型/报告参数见上述合同和实测范围。
 
 ## 19. 测试及验收方案
 
@@ -435,7 +473,7 @@ Windows UCRT64 GCC 16.2.0 / Qt 6.12.1，验证记录保存在 `build/task4-t41/2
 
 ## 21. 待确认事项
 
-首版已确认仅供内部联调，先做本机 IPv4 回环 MMS，包含读取、白名单写入、URCB 和 GI。GOOSE、SV 顺延。用户已确认继续至 T4.1，T4.2 等待单独确认。下表保留原选项及后续决策依据。
+首版已确认仅供内部联调，先做本机 IPv4 回环 MMS，包含读取、白名单写入、URCB 和 GI。GOOSE、SV 顺延。用户已确认继续至 T4.2，T4.3 等待单独确认。下表保留原选项及后续决策依据。
 
 | 决策与业务意义 | 选项及代价 | 建议 |
 | --- | --- | --- |
@@ -454,7 +492,7 @@ P1 收口后，按产品需求为确定性时间轴、COMTRADE 回放、CLI/测�
 
 ## 23. 本阶段完成定义（Definition of Done）
 
-**设计、技术探针与核心。** 现状、参考资料和访问限制可追溯。私有 Stitch 画面标注证据与待评审状态。T4.0 和 T4.1 的验证各有记录，T4.2 等待用户确认。
+**设计、技术探针、核心及回环服务。** 现状、参考资料和访问限制可追溯。私有 Stitch 画面标注证据与待评审状态。T4.0–T4.2 的验证各有记录，T4.3 等待用户确认。
 
 **未来 P0 实施完成。** 同一构建可完成自建 SCL 选择 → 预检确认 → 回环连接 → 正反读/写及报告 → 保存/重开 → 全停。要求 A01–A05、A12、A14、A15 的 P0 子集通过，产生独立工具与程序驱动证据；默认构建、旧 DEMO/只读链路和部署验证通过，Beta 支持清单与文档一致。P1 能力各按对应任务验收，单项未通过时保留范围与证据缺口。
 

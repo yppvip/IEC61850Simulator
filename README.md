@@ -35,7 +35,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
 | [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
 | [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | 分批读取、定值和数据集可读性改进已交付。P4 本机回归记录在线覆盖、原生 Qt 和独立包启动，保留短窗视觉与实体复验缺口 |
-| [Task4 单 IED 仿真设计](docs/Tasks/Task4.md) | T4.0 独立回环探针与 T4.1 离线模型、运行核心和场景已交付。T4.2 等待确认 |
+| [Task4 单 IED 仿真设计](docs/Tasks/Task4.md) | T4.0–T4.2 已交付离线核心、场景及内部回环 MMS 服务，T4.3 Qt 工作台等待确认 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 
@@ -57,9 +57,9 @@ cmake --build build/windows-ucrt64-debug --target DeployRuntime
 ctest --test-dir build/windows-ucrt64-debug --output-on-failure -j 1
 ```
 
-`BuildUcrt64.sh` 默认启用只读在线模型读取，协议库从已校验的本地源码归档构建。需要离线构建时，运行 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF ./scripts/BuildUcrt64.sh`。
+`BuildUcrt64.sh` 默认启用只读在线模型读取，协议库从已校验的本地源码归档构建。需要离线构建时，运行 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF ./scripts/BuildUcrt64.sh`。实验仿真服务使用独立开关 `IEC61850_ENABLE_IED_SIM_MMS`，默认 OFF，仅绑定本机 `127.0.0.1`。启用后可构建 `IedSimMmsServiceTest` 和 `IedSimMmsInteropHost` 验证现场前的内部联调能力。桌面仿真入口仍为 DEMO，待 T4.3 接入工作台。 [T4.2 支持矩阵与复跑](docs/Tasks/Task4.md#t42-回环-mms-服务)
 
-直接使用 CMake 时，新构建目录中的此选项默认关闭，可显式启用：
+直接使用 CMake 时，新构建目录中的两个 MMS 开关默认关闭，可显式启用：
 
 ```bash
 cmake -S . -B build/windows-ucrt64-debug -DIEC61850_ENABLE_MODEL_READ_ONLINE=ON

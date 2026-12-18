@@ -13,7 +13,7 @@
 - [Task3 定值和 MMS 界面](docs/Tasks/Task3.md#10-p3-qt-与导出) 分列显示原始引用、业务名称及采集证据。LD/LN 中文标签采用精确工程描述或已核实的 LN 类名，筛选键保留原始身份。数据集名称优先采用唯一匹配的工程描述，其次使用 MMS 目录名称。有效限值判定由表格、检查器、JSON v2/v3 和定值 CSV 共用。菜单动作核验当前行和视图代次，浏览及导出仅读快照。
 - 项目有 `.codegraph/` 时，理解、定位或修改代码前优先使用 `codegraph_explore` 或 `codegraph explore`；无索引时不自行建索引。文档和配置可直接读取。
 - UI 修改前阅读 [D01–D20 决策](docs/UiDecisions.md)，保持已有布局、编辑与历史契约。
-- [Task4](docs/Tasks/Task4.md) 的 T4.0 已验证内部回环。通信运行态须核验监听归属，周期处理 ISO 数据和后台任务，停止时主动清理关联状态。T4.1 按 SCL 指纹和唯一路径编译，场景只记录配置意图，运行值、强制状态和代次均由新实例创建。T4.2 须获用户确认。实验仿真、现有 DEMO 和真实装置只读分别核验。
+- [Task4](docs/Tasks/Task4.md#t42-回环-mms-服务) T4.0–T4.2 已验证内部回环服务。T4.1 按 SCL 指纹和唯一路径编译，场景只记录配置意图，运行值、强制状态和代次均由新实例创建。MmsService 单所有者线程管理 Runtime 和协议适配器，IPv4 回环监听须核验 OS 地址和 PID，周期处理 ISO 数据和后台任务，停止清理关联、报告和栈资源。外部写仅允许场景明确白名单的受支持 SP 叶，走统一提交、强制锁和速率限制；URCB 占用、启用及 GI 单独授权。超出已验证 wire profile 的模型启动失败并保留诊断。T4.3 须获用户确认。实验仿真、现有 DEMO 和真实装置只读分别核验。
 - 开发时同步维护 README、AGENTS、DEVELOPMENT 及受影响的功能/规则/依赖说明；完成任务后将长期结论并入相应文档，避免追加重复阶段流水账。
 - 保留全部 JSON 模板、配置和 fixture。外部真实工程仅本地只读，不上传或提交；自动化测试使用自建脱敏样本。
 - 自有 C++ 文件使用 UpperCamelCase；CMake、JSON、文档使用 UTF-8 无 BOM、LF。
@@ -62,7 +62,7 @@
 
 ## 依赖、Redis 与验证
 
-- `scripts/BuildUcrt64.sh` 默认启用只读在线模型读取，可通过同名环境变量 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF` 关闭。直接使用 CMake 的新构建目录默认关闭该选项。
+- `scripts/BuildUcrt64.sh` 默认启用只读在线模型读取，可通过同名环境变量 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF` 关闭。`IEC61850_ENABLE_IED_SIM_MMS` 独立且默认 OFF。直接使用 CMake 的新构建目录默认关闭两个选项。启用任一开关时由同一固定协议库构建。
 - 库源码/许可证/来源在 `third_party/`，固定版本由 CMake 构建；独立程序在 `tools/`。QtADS 固定 5.0.0，已有寿命补丁保留在 `third_party/patches/`。不修改第三方源码来绕过构建问题。
 - hiredis 1.3.0 静态链接，封装于 RedisClient；命令/响应不手写 RESP。后台 PING 每次独占 context，不跨线程共享；订阅另行接入。
 - Redis 读取 `config/Redis.json` 的 host/port/startupTimeoutMs/autoStart/redisWorkingDirectory，按目标 PING 判健康；可用则复用，不按服务名判断。不可用仍启动 UI、提示“Redis 数据库不可用”并记状态/日志。

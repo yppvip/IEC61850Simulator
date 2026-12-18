@@ -37,8 +37,10 @@ add_library(ModelReadCore STATIC
 target_include_directories(ModelReadCore PUBLIC src/core)
 target_link_libraries(ModelReadCore PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 include(cmake/ModelReadMms.cmake)
-if(IEC61850_ENABLE_MODEL_READ_ONLINE)
+if(IEC61850_ENABLE_MODEL_READ_ONLINE OR IEC61850_ENABLE_IED_SIM_MMS)
     AddModelReadMms()
+endif()
+if(IEC61850_ENABLE_MODEL_READ_ONLINE)
     target_sources(ModelReadCore PRIVATE src/iec61850/mms/MmsAssociation.cpp src/iec61850/mms/MmsModelReader.cpp)
     target_compile_definitions(ModelReadCore PRIVATE IEC61850_ENABLE_MODEL_READ_ONLINE=1)
     target_link_libraries(ModelReadCore PRIVATE ModelReadMmsDependency iphlpapi
@@ -109,6 +111,13 @@ add_library(IedSimCore STATIC
     src/core/iedsim/IedSimRuntime.cpp src/core/iedsim/IedSimRuntime.hpp
     src/core/iedsim/IedSimScenario.cpp src/core/iedsim/IedSimScenario.hpp)
 target_link_libraries(IedSimCore PUBLIC SclApplication PRIVATE SimulationCore)
+add_library(IedSimMmsCore STATIC src/core/iedsim/IedSimMmsService.cpp src/core/iedsim/IedSimMmsService.hpp
+    src/iec61850/mms/MmsServerAdapter.cpp src/iec61850/mms/MmsServerAdapter.hpp)
+target_link_libraries(IedSimMmsCore PUBLIC IedSimCore)
+if(IEC61850_ENABLE_IED_SIM_MMS)
+    target_compile_definitions(IedSimMmsCore PRIVATE IEC61850_ENABLE_IED_SIM_MMS=1)
+    target_link_libraries(IedSimMmsCore PRIVATE ModelReadMmsDependency iphlpapi ws2_32)
+endif()
 
 add_library(ModelReadScl STATIC src/core/modelread/ModelReadSclComparison.cpp
     src/core/modelread/ModelReadSclComparison.hpp
@@ -306,6 +315,18 @@ option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction pr
 option(IEC61850_BUILD_SCL_EDIT_PROTOTYPE "Build the isolated T11.3 SCL unit edit prototype" OFF)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(IedSimMmsServiceTest tests/unit/IedSimMmsServiceTest.cpp)
+    target_link_libraries(IedSimMmsServiceTest PRIVATE IedSimMmsCore Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Network)
+    target_compile_definitions(IedSimMmsServiceTest PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
+    set_target_properties(IedSimMmsServiceTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME IedSimMmsServiceTest COMMAND IedSimMmsServiceTest -o -,txt)
+    set_tests_properties(IedSimMmsServiceTest PROPERTIES TIMEOUT 30)
+    if(IEC61850_ENABLE_IED_SIM_MMS)
+        add_executable(IedSimMmsInteropHost tests/unit/IedSimMmsInteropHost.cpp)
+        target_link_libraries(IedSimMmsInteropHost PRIVATE IedSimMmsCore)
+        target_compile_definitions(IedSimMmsInteropHost PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
+        set_target_properties(IedSimMmsInteropHost PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    endif()
     add_executable(IedSimCoreTest tests/unit/IedSimCoreTest.cpp)
     target_link_libraries(IedSimCoreTest PRIVATE IedSimCore Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(IedSimCoreTest PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")

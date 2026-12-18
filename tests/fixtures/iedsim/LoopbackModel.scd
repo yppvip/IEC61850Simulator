@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+  <Header id="Task42Loopback"/>
+  <IED name="LAB_IED">
+    <AccessPoint name="AP1"><Server><LDevice inst="LD0" ldName="LAB_DOMAIN">
+      <LN0 lnClass="LLN0" inst="" lnType="LLN0T">
+        <DataSet name="Events">
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" fc="ST"/>
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Set1" daName="setMag.f" fc="SP"/>
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="q" fc="ST"/>
+        </DataSet>
+        <DataSet name="Directory">
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Set1" daName="setMag" fc="SP"/>
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" fc="ST"/>
+          <FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" fc="ST"/>
+        </DataSet>
+        <ReportControl name="Events" rptID="LAB_EVENTS" datSet="Events" buffered="false" indexed="true" confRev="1" bufTime="0" intgPd="0">
+          <TrgOps dchg="true" qchg="true" gi="true"/>
+          <OptFields seqNum="true" reasonCode="true" dataSet="true" configRef="true"/>
+          <RptEnabled max="1"/>
+        </ReportControl>
+        <ReportControl name="Disabled" rptID="LAB_DISABLED" datSet="Events" buffered="false" indexed="true" confRev="1" bufTime="0" intgPd="0">
+          <TrgOps dchg="true" qchg="true" gi="true"/>
+          <OptFields seqNum="true" reasonCode="true" dataSet="true" configRef="true"/>
+          <RptEnabled max="1"/>
+        </ReportControl>
+      </LN0>
+      <LN lnClass="GGIO" inst="1" lnType="GGIOT"/>
+    </LDevice></Server></AccessPoint>
+  </IED>
+  <DataTypeTemplates>
+    <LNodeType id="LLN0T" lnClass="LLN0"><DO name="Mod" type="ModeT"/></LNodeType>
+    <LNodeType id="GGIOT" lnClass="GGIO">
+      <DO name="Ind1" type="SpsT"/>
+      <DO name="Set1" type="AsgT"/>
+      <DO name="Set2" type="AsgT"/>
+    </LNodeType>
+    <DOType id="ModeT" cdc="ENS"><DA name="stVal" fc="ST" bType="Enum" type="ModeEnum"><Val>on</Val></DA></DOType>
+    <DOType id="SpsT" cdc="SPS">
+      <DA name="stVal" fc="ST" bType="BOOLEAN" dchg="true"><Val>false</Val></DA>
+      <DA name="q" fc="ST" bType="Quality" qchg="true"><Val>0</Val></DA>
+      <DA name="t" fc="ST" bType="Timestamp"><Val>2026-12-17T08:00:00Z</Val></DA>
+      <DA name="label" fc="DC" bType="VisString32"><Val>LAB</Val></DA>
+    </DOType>
+    <DOType id="AsgT" cdc="ASG">
+      <DA name="setMag" fc="SP" bType="Struct" type="AnalogT" dchg="true"/>
+      <DA name="counter" fc="SP" bType="INT32"><Val>-42</Val></DA>
+      <DA name="enabled" fc="SP" bType="BOOLEAN"><Val>false</Val></DA>
+      <DA name="precise" fc="SP" bType="FLOAT64"><Val>1.25</Val></DA>
+      <DA name="unsigned" fc="SP" bType="INT32U"><Val>4294967295</Val></DA>
+      <DA name="longVal" fc="SP" bType="INT64"><Val>-9223372036854775808</Val></DA>
+      <DA name="small" fc="SP" bType="INT8"><Val>-128</Val></DA>
+      <DA name="mode" fc="SP" bType="Enum" type="ModeEnum"><Val>on</Val></DA>
+    </DOType>
+    <DAType id="AnalogT"><BDA name="f" bType="FLOAT32"><Val>1.5</Val></BDA></DAType>
+    <EnumType id="ModeEnum"><EnumVal ord="1">on</EnumVal><EnumVal ord="2">blocked</EnumVal></EnumType>
+  </DataTypeTemplates>
+</SCL>

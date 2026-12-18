@@ -42,7 +42,7 @@ struct Quality {
 };
 
 using Value = std::variant<std::monostate, bool, qint64, quint64, float, double, QString, Quality, QDateTime>;
-enum class ValueSource { Missing, Instance, Template, Scenario, Manual, Fixed };
+enum class ValueSource { Missing, Instance, Template, Scenario, Manual, Fixed, Mms };
 enum class ValueKind { Unsupported, Boolean, Signed, Unsigned, Float, Double, Enum, Visible, Quality, Timestamp };
 
 struct ValueType {

@@ -31,7 +31,8 @@ cmake -S "${source_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_AUTOGEN_PARALLEL=1 \
     -DCMAKE_PREFIX_PATH=/ucrt64 \
-    -DIEC61850_ENABLE_MODEL_READ_ONLINE:BOOL="${IEC61850_ENABLE_MODEL_READ_ONLINE:-ON}"
+    -DIEC61850_ENABLE_MODEL_READ_ONLINE:BOOL="${IEC61850_ENABLE_MODEL_READ_ONLINE:-ON}" \
+    -DIEC61850_ENABLE_IED_SIM_MMS:BOOL="${IEC61850_ENABLE_IED_SIM_MMS:-OFF}"
 cmake --build "${build_dir}" --parallel "${build_jobs}"
 
 echo "Build and Qt runtime deployment completed: ${build_dir}/bin/IEC61850Simulator.exe"

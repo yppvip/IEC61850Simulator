@@ -108,7 +108,37 @@ void Runtime::Publish(CommitResult& result, const CommitClock& clock)
     result.revision = revision();
 }
 
-CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edits, const CommitClock& clock)
+const ValueRecord* Runtime::Record(SlotId slot) const
+{
+    return slot >= 0 && slot < m_values.size() ? &m_values[slot] : nullptr;
+}
+
+CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edits, const CommitClock& clock,
+                             const ValueValidator& validator)
+{
+    return SubmitImpl(identity, edits, clock, ValueSource::Manual, validator);
+}
+
+CommitResult Runtime::SubmitMms(RuntimeIdentity identity, SlotId slot, const QString& text,
+                                const CommitClock& clock, const ValueValidator& validator)
+{
+    const auto* current = Record(slot);
+    if (!m_running || !(identity == m_identity) || !current)
+        return {revision(), QStringLiteral("stale-or-stopped"), {}, {}};
+    const auto& field = m_model->fields[slot];
+    if (field.fc != "SP" || !m_scenario.fields.value(field.key).allowWrite)
+        return {revision(), QStringLiteral("write-denied"), {}, {}};
+    Edit edit;
+    edit.key = field.key;
+    edit.expectedRevision = current->revision;
+    edit.value = text;
+    // The protocol decoder provided an already represented wire value.
+    edit.confirmPrecision = true;
+    return SubmitImpl(identity, {edit}, clock, ValueSource::Mms, validator);
+}
+
+CommitResult Runtime::SubmitImpl(RuntimeIdentity identity, const QVector<Edit>& edits, const CommitClock& clock,
+                                 ValueSource source, const ValueValidator& validator)
 {
     CommitResult result;
     result.revision = revision();
@@ -143,6 +173,7 @@ CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edit
             item.error = parsed.error;
             if (item.error.isEmpty() && parsed.precisionChanged && !edit.confirmPrecision)
                 item.error = QStringLiteral("precision-confirmation-required");
+            if (item.error.isEmpty() && validator) item.error = validator(slot, parsed.value);
             if (item.error.isEmpty()) next.value = std::move(parsed.value);
         }
         if (item.error.isEmpty()) {
@@ -150,7 +181,7 @@ CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edit
                 if (edit.quality) next.quality = edit.quality;
                 next.sourceUtc = edit.sourceTime.value_or(clock.utc).toUTC();
                 next.observedMonotonicMs = clock.monotonicMs;
-                next.source = ValueSource::Manual;
+                next.source = source;
             }
             if (edit.forced) next.forced = *edit.forced;
             ++next.revision;
@@ -165,7 +196,8 @@ CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edit
     return result;
 }
 
-FixedResult Runtime::ApplyFixed(RuntimeIdentity identity, int cursor, int limit, const CommitClock& clock)
+FixedResult Runtime::ApplyFixed(RuntimeIdentity identity, int cursor, int limit, const CommitClock& clock,
+                                const ValueValidator& validator)
 {
     FixedResult result;
     result.commit.revision = revision();
@@ -181,6 +213,13 @@ FixedResult Runtime::ApplyFixed(RuntimeIdentity identity, int cursor, int limit,
         const auto& action = m_fixed[result.next];
         const auto& current = m_values[action.slot];
         if (current.forced || current.value == *action.fixed) continue;
+        if (validator) {
+            const auto error = validator(action.slot, *action.fixed);
+            if (!error.isEmpty()) {
+                result.commit.items.push_back({m_model->fields[action.slot].key, error});
+                continue;
+            }
+        }
         auto next = current;
         next.value = *action.fixed;
         next.source = ValueSource::Fixed;

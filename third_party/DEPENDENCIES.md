@@ -11,7 +11,7 @@
 
 | 依赖 | 固定来源 | 许可证 | 当前用途 |
 | --- | --- | --- | --- |
-| libIEC61850 | `6e265c54af66ea686453b6d31c4dcce1cf7ad2bd`，`v1.6_develop` 开发提交。版本宏仍报 1.6.2 | GPLv3，见 [COPYING](libiec61850-6e265c5/COPYING)；归档内保留各子组件原始声明 | 内部实验用途。P1 通过 `IEC61850_ENABLE_MODEL_READ_ONLINE` 开启并静态链接，默认构建不解包该依赖。 |
+| libIEC61850 | `6e265c54af66ea686453b6d31c4dcce1cf7ad2bd`，`v1.6_develop` 开发提交。版本宏仍报 1.6.2 | GPLv3，见 [COPYING](libiec61850-6e265c5/COPYING)；归档内保留各子组件原始声明 | 内部实验用途。只读客户端 `IEC61850_ENABLE_MODEL_READ_ONLINE` 和回环仿真服务 `IEC61850_ENABLE_IED_SIM_MMS` 独立门控，任一启用即构建同一静态库；直接 CMake 默认两者关闭。 |
 
 源包存于 `third_party/libiec61850-6e265c5/`，拉取自官方仓库该提交的源码归档。SHA-256 为 `726FA46A8899705F18263658EB6BA534A653844838CB8F50C1F42DA2FC19AB2C`，备份与验证用归档一致。上游源码未作补丁。 [固定提交](https://github.com/mz-automation/libiec61850/tree/6e265c54af66ea686453b6d31c4dcce1cf7ad2bd) · [探针说明](../tests/prototypes/modelread_p0/README.md)
 
@@ -24,6 +24,8 @@ Task3 的本地术语查询使用选定 Qt 工具链的 QtSql 和 QSQLITE。UCRT
 ## Task4 T4.0 回环技术探针（2026-12-17）
 
 服务端复用已有 libIEC61850 归档、校验值及关闭二层和可路由 GOOSE/SV 的构建选项。独立客户端使用 IEC61850bean 1.9.0 和 ASN1bean 1.12.0（Apache-2.0），搭配 SLF4J API/NOP 1.7.25（MIT）。ECJ 4.6.1（EPL-1.0）只负责编译探针 Java 文件，验证使用现有 Java 8 和 Python 3。脚本从 Maven Central 获取这些固定版本，核验 SHA-256，或从本地目录读取并核验相同文件。JAR、库构建和产物存于各次本机 build 目录。探针无需安装驱动，也未将客户端、编译器或协议服务加入主程序构建。 [复跑脚本](../tests/prototypes/iedsim_p0/RunIedSimProbe.ps1) · [IEC61850bean](https://central.sonatype.com/artifact/com.beanit/iec61850bean/1.9.0) · [ASN1bean](https://central.sonatype.com/artifact/com.beanit/asn1bean/1.12.0) · [SLF4J 许可证](https://www.slf4j.org/license.html) · [ECJ](https://central.sonatype.com/artifact/org.eclipse.jdt.core.compiler/ecj/4.6.1)
+
+T4.2 的 `IedSimMmsCore` 服务端使用同一固定协议库和 Windows TCP 归属查询，独立客户端测试复用经 SHA-256 核验的 T4.0 JAR。无新增协议库或驱动依赖；Java、ECJ、Python 仅用于互操作测试。 [T4.2 复跑脚本](../tests/prototypes/iedsim_t42/RunInterop.ps1)
 
 ## Task12 T12.0 依赖核查（2026-12-01）
 

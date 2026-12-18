@@ -2,6 +2,7 @@
 
 #include "IedSimScenario.hpp"
 #include <QUuid>
+#include <functional>
 
 namespace iec61850sim::iedsim {
 
@@ -87,6 +88,7 @@ struct FixedResult {
 // paging and fixed steps are confined to the owner; outputs are value DTOs.
 class Runtime {
 public:
+    using ValueValidator = std::function<QString(SlotId, const Value&)>;
     QString Load(std::shared_ptr<const Model>, const Scenario&, Scl::TaskControl* = nullptr);
     bool Start();
     void Stop();
@@ -96,12 +98,15 @@ public:
     const Scenario& scenario() const { return m_scenario; }
 
     Page QueryValues(const Query&, Scl::TaskControl* = nullptr) const;
-    CommitResult Submit(RuntimeIdentity, const QVector<Edit>&, const CommitClock&);
-    FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit, const CommitClock&);
+    const ValueRecord* Record(SlotId slot) const;
+    CommitResult Submit(RuntimeIdentity, const QVector<Edit>&, const CommitClock&, const ValueValidator& = {});
+    CommitResult SubmitMms(RuntimeIdentity, SlotId, const QString&, const CommitClock&, const ValueValidator&);
+    FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit, const CommitClock&, const ValueValidator& = {});
 
 private:
     static constexpr int BatchLimit = 200;
     bool ClockValid(const CommitClock&) const;
+    CommitResult SubmitImpl(RuntimeIdentity, const QVector<Edit>&, const CommitClock&, ValueSource, const ValueValidator&);
     void Publish(CommitResult&, const CommitClock&);
     std::shared_ptr<const Model> m_model;
     Scenario m_scenario;

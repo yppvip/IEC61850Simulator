@@ -1,8 +1,9 @@
 option(IEC61850_ENABLE_MODEL_READ_ONLINE "Enable internal read-only MMS connection tests on Windows" OFF)
+option(IEC61850_ENABLE_IED_SIM_MMS "Enable internal loopback IED simulation server on Windows" OFF)
 
 function(AddModelReadMms)
     if(NOT WIN32 OR NOT MINGW)
-        message(FATAL_ERROR "Online model read is currently verified on Windows with the UCRT64 toolchain.")
+        message(FATAL_ERROR "Internal MMS client and server are currently verified on Windows with the UCRT64 toolchain.")
     endif()
 
     set(revision 6e265c54af66ea686453b6d31c4dcce1cf7ad2bd)
