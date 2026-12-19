@@ -13,11 +13,7 @@ namespace
 {
 const SclTaskIndex::Stream* Stream(const SclSnapshot& snapshot, NodeId control)
 {
-    const auto& list = snapshot.analysis.document->nodes[control].name == "GSEControl"
-        ? snapshot.tasks.goose : snapshot.tasks.sv;
-    const auto found = std::lower_bound(list.begin(), list.end(), control,
-        [](const auto& stream, NodeId id) { return stream.control < id; });
-    return found != list.end() && found->control == control ? &*found : nullptr;
+    return snapshot.tasks.FindStream(control);
 }
 
 QString Name(const SclSnapshot& snapshot, NodeId node)
@@ -76,8 +72,9 @@ QString SclStreamAddresses(const SclSnapshot& snapshot, NodeId control)
     return result.isEmpty() ? QStringLiteral("端点未解析，不能确认 APPID") : result.join('\n');
 }
 
-SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, NodeId scope,
-    const QString& service, const QString& text, Scl::TaskControl* task)
+namespace {
+SclConnectionList QueryConnections(const SclSnapshot& snapshot, NodeId scope,
+    const QString& service, const QString& text, int offset, int pageSize, Scl::TaskControl* task)
 {
     SclConnectionList result;
     const auto& index = snapshot.tasks;
@@ -87,22 +84,20 @@ SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, NodeId scope,
     const auto add = [&](SclConnection row) {
         Scl::checkpoint(task);
         if (scope != NoNode && row.sender != scope && row.receiver != scope)
-            return;
+            return false;
         if (!service.isEmpty() && row.service != service)
-            return;
+            return false;
         if (!text.isEmpty() && !(row.sourceName + ' ' + row.targetName + ' ' + row.controlName + ' '
             + row.identifier + ' ' + row.addresses).contains(text, Qt::CaseInsensitive))
-            return;
-        if (result.rows.size() >= 512)
-        {
-            result.limited = true;
-            return;
-        }
+            return false;
         if (row.receiver != NoNode)
             peers.insert(row.receiver);
         bound += row.bound;
         candidates += row.candidates;
-        result.rows.push_back(std::move(row));
+        if (result.totalRows >= offset && result.rows.size() < size_t(pageSize))
+            result.rows.push_back(std::move(row));
+        ++result.totalRows;
+        return true;
     };
     const auto streams = [&](const auto& list, const QString& type) {
         for (const auto& stream : list)
@@ -126,17 +121,16 @@ SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, NodeId scope,
                 row.receiver = receiver;
                 row.service = type;
                 row.sourceName = Name(snapshot, row.sender);
-                row.targetName = receiver == NoNode ? QStringLiteral("本文件未见接收声明") : Name(snapshot, receiver);
+                row.targetName = receiver != NoNode ? Name(snapshot, receiver)
+                    : index.relationsLimited || !stream.membersComplete ? QStringLiteral("接收声明覆盖受限")
+                    : QStringLiteral("本文件未见接收声明");
                 row.controlName = SclTaskPath(doc, stream.control);
                 row.identifier = doc.attribute(stream.control, type == "GOOSE" ? QStringLiteral("appID") : QStringLiteral("smvID")).left(512);
                 row.addresses = SclStreamAddresses(snapshot, stream.control);
                 row.links = std::move(links);
                 for (const auto link : row.links)
                     index.memberLinks[link].bound ? ++row.bound : ++row.candidates;
-                const auto before = result.rows.size();
-                add(std::move(row));
-                if (result.rows.size() != before)
-                    counted = true;
+                counted |= add(std::move(row));
             }
             totalStreams += counted;
         }
@@ -163,17 +157,34 @@ SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, NodeId scope,
         const auto declared = doc.attribute(input.node, QStringLiteral("serviceType"));
         row.service = declared == "SMV" ? QStringLiteral("SV") : declared.isEmpty() ? QStringLiteral("服务未确认") : declared;
         row.addresses = QStringLiteral("发布流未确认，APPID 未知");
-        const auto before = result.rows.size();
-        add(std::move(row));
-        declarations += result.rows.size() != before;
+        declarations += add(std::move(row));
     }
-    result.limited |= index.relationsLimited;
+    result.coverageLimited = index.relationsLimited;
+    if (offset < result.totalRows && result.rows.size() < size_t(result.totalRows - offset))
+        result.nextOffset = offset + int(result.rows.size());
+    result.limited = result.coverageLimited || result.nextOffset >= 0;
     result.statistics = QStringLiteral("%1 个 IED · %2 条发布流 · %3 个接收 IED · %4 条明确成员映射 · %5 条候选映射 · %6 条未定位发布流的输入")
         .arg(scope == NoNode ? snapshot.browse.ieds.size() : 1).arg(totalStreams).arg(peers.size())
         .arg(bound).arg(candidates).arg(declarations);
-    if (result.limited)
+    if (result.coverageLimited)
         result.statistics += QStringLiteral(" · 覆盖受限，请缩小 IED/筛选范围");
+    if (result.nextOffset >= 0 || offset > 0)
+        result.statistics += QStringLiteral(" · 当前页 %1 / 已知匹配 %2 行")
+            .arg(result.rows.size()).arg(result.totalRows);
     return result;
+}
+}
+
+SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, NodeId scope,
+    const QString& service, const QString& text, Scl::TaskControl* task)
+{
+    return QueryConnections(snapshot, scope, service, text, 0, 512, task);
+}
+
+SclConnectionList QuerySclConnectionsPage(const SclSnapshot& snapshot, NodeId scope,
+    const QString& service, const QString& text, int offset, int pageSize, Scl::TaskControl* task)
+{
+    return QueryConnections(snapshot, scope, service, text, qMax(0, offset), qBound(1, pageSize, 200), task);
 }
 
 SclConnectionDetail DescribeSclConnection(const SclSnapshot& snapshot, const SclConnection& connection,
@@ -197,6 +208,13 @@ SclConnectionDetail DescribeSclConnection(const SclSnapshot& snapshot, const Scl
         result.members.push_back({{QStringLiteral("—"), connection.controlName, {}, connection.targetName,
             doc.attribute(connection.unresolvedInput, QStringLiteral("intAddr")), QStringLiteral("发布流未确认")},
             {}, NoNode, connection.unresolvedInput, true});
+        const auto input = snapshot.tasks.inputByNode.constFind(connection.unresolvedInput);
+        if (input != snapshot.tasks.inputByNode.cend())
+        {
+            const auto& declaration = snapshot.tasks.inputs[*input];
+            result.members.back().cells[5] = SclVirtualStateText(declaration.state);
+            result.description += '\n' + SclVirtualReasonText(declaration.reason);
+        }
         result.total = 1;
         return result;
     }
@@ -289,7 +307,8 @@ SclConnectionDetail DescribeSclConnection(const SclSnapshot& snapshot, const Scl
         SclConnectionMember row;
         row.member = member;
         row.cells = {QString::number(ordinal), Object(doc, member), {}, connection.targetName, {},
-            QStringLiteral("本文件未见此成员的接收声明")};
+            snapshot.tasks.relationsLimited || !stream->membersComplete ? QStringLiteral("接收声明覆盖受限")
+                : QStringLiteral("本文件未见此成员的接收声明")};
         const auto references = snapshot.analysis.outgoing.equal_range(member);
         for (auto it = references.first; it != references.second; ++it)
         {
@@ -342,8 +361,12 @@ SclConnectionDetail DescribeSclConnection(const SclSnapshot& snapshot, const Scl
             row.input = snapshot.tasks.inputs[mapping.input].node;
             row.candidate = !mapping.bound;
             row.cells[4] = doc.attribute(row.input, QStringLiteral("intAddr"));
-            row.cells[5] = mapping.bound ? QStringLiteral("源控制块与成员绑定")
-                : mapping.aggregate ? QStringLiteral("对象包含候选 · 未确认绑定") : QStringLiteral("成员匹配候选 · 未确认绑定");
+            row.cells[5] = SclVirtualStateText(mapping.state);
+            if (mapping.aggregate)
+                row.cells[5] += QStringLiteral(" · 对象包含");
+            const auto reason = SclVirtualReasonText(mapping.reason);
+            if (!reason.isEmpty())
+                row.cells[5] += QStringLiteral(" · ") + reason;
         }
         if (!publication)
             row.cells[1] += QStringLiteral(" [FC %1]").arg(doc.attribute(member, QStringLiteral("fc")));
@@ -378,7 +401,8 @@ SclConnectionDetail DescribeSclPublication(const SclSnapshot& snapshot, NodeId c
     SclConnection publication;
     publication.control = control;
     const bool sv = doc.nodes[control].name == "SampledValueControl";
-    publication.service = sv ? QStringLiteral("SV") : QStringLiteral("GOOSE");
+    publication.service = sv ? QStringLiteral("SV") : stream->service == SclVirtualService::Goose
+        ? QStringLiteral("GOOSE") : QStringLiteral("服务未覆盖");
     publication.identifier = doc.attribute(control, sv ? QStringLiteral("smvID") : QStringLiteral("appID"));
     publication.controlName = doc.attribute(control, QStringLiteral("name"));
     publication.sourceName = Name(snapshot, snapshot.browse.iedOwners[control]);

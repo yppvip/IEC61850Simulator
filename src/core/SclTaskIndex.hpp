@@ -13,6 +13,23 @@ struct SclUnitPresentation;
 
 enum class SclTaskKind { Signal, Input, Goose, GooseInput, Sv, SvInput, Finding };
 
+enum class SclVirtualService { Unknown, Goose, Sv, Other };
+enum class SclVirtualState {
+    Confirmed, UniqueCandidate, CoverageCandidate, Ambiguous, Conflict,
+    Unbound, Partial, External, Missing, Unlocated, Unsupported, Limited
+};
+enum class SclVirtualReason {
+    None, Explicit, MissingService, MissingControl, UnconfirmedVersion, UnknownSourceFc,
+    Containment, MultipleControls, MultipleMembers, SourceReference, ControlReference,
+    ServerMismatch, FcMismatch, UnsupportedService, UnsupportedAccess, MissingDataSet, NoMatchingMember,
+    Budget
+};
+
+SclVirtualService SclPublicationService(const Scl::Document& document, Scl::NodeId control);
+SclVirtualService SclDeclaredService(const QString& serviceType);
+QString SclVirtualStateText(SclVirtualState state);
+QString SclVirtualReasonText(SclVirtualReason reason);
+
 struct SclTaskRow
 {
     SclTaskKind kind;
@@ -44,6 +61,9 @@ struct SclTaskIndex
         Scl::NodeId dataSet;
         std::vector<Scl::NodeId> endpoints;
         std::vector<Scl::NodeId> receivers;
+        int dataSetReference = -1;
+        SclVirtualService service = SclVirtualService::Unknown;
+        bool membersComplete = false;
     };
     struct Input
     {
@@ -54,6 +74,11 @@ struct SclTaskIndex
         bool inferred = false;
         bool ambiguousControl = false;
         std::vector<Scl::NodeId> publisherCandidates;
+        Scl::NodeId sourceControl = Scl::NoNode; // Unique explicit or inferred control evidence.
+        std::vector<Scl::NodeId> sourceControlCandidates;
+        SclVirtualState state = SclVirtualState::Unlocated;
+        SclVirtualReason reason = SclVirtualReason::None;
+        bool candidateSearchComplete = true;
     };
     struct MemberLink
     {
@@ -62,6 +87,8 @@ struct SclTaskIndex
         int input;
         bool bound = false; // Only existing control + member evidence establishes a binding.
         bool aggregate = false; // DO-level containment, rather than identical DA paths.
+        SclVirtualState state = SclVirtualState::UniqueCandidate;
+        SclVirtualReason reason = SclVirtualReason::None;
     };
 
     Scl::SignalCatalog catalog;
@@ -71,12 +98,22 @@ struct SclTaskIndex
     QHash<Scl::NodeId, std::vector<Scl::NodeId>> controlsByDataSet;
     std::vector<Stream> goose;
     std::vector<Stream> sv;
+    std::vector<Stream> unsupportedStreams;
     std::vector<Input> inputs;
     std::vector<MemberLink> memberLinks;
     QHash<Scl::NodeId, std::vector<int>> linksByControl;
     QHash<Scl::NodeId, std::vector<int>> linksByInput;
+    QHash<QPair<Scl::NodeId, Scl::NodeId>, std::vector<int>> linksByOutput;
+    QHash<Scl::NodeId, std::vector<int>> linksBySender;
+    QHash<Scl::NodeId, std::vector<int>> linksByReceiver;
+    QHash<Scl::NodeId, int> inputByNode;
     std::map<std::pair<Scl::NodeId, QString>, std::vector<int>> inputsBySignal;
+    int declaredInputs = 0;
+    bool declarationsLimited = false;
     bool relationsLimited = false;
+    static constexpr int RelationLimit = 250000;
+
+    const Stream* FindStream(Scl::NodeId control) const;
 
     static SclTaskIndex Build(const Scl::ReferenceAnalysis& analysis, const SclBrowseIndex& browse,
                               Scl::TaskControl* task);

@@ -96,6 +96,7 @@ add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAn
     src/core/SclReferenceValues.cpp src/core/SclReferenceValues.hpp
     src/core/SclReferenceTrace.cpp src/core/SclReferenceTrace.hpp
     src/core/SclConnections.cpp src/core/SclConnections.hpp
+    src/core/SclVirtualCircuitQuery.cpp src/core/SclVirtualCircuitQuery.hpp
     src/core/SclRelationGraph.cpp src/core/SclRelationGraph.hpp
     src/core/SclTaskIndex.cpp src/core/SclTaskIndex.hpp src/core/SclTaskQuery.cpp src/core/SclTaskDetails.cpp
     src/core/SclDescriptionResolver.cpp src/core/SclDescriptionResolver.hpp
@@ -381,6 +382,10 @@ if(BUILD_TESTING)
     target_link_libraries(SclTaskIndexTest PRIVATE SclApplication Qt${QT_VERSION_MAJOR}::Test)
     target_compile_definitions(SclTaskIndexTest PRIVATE SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
     add_test(NAME SclTaskIndexTest COMMAND SclTaskIndexTest)
+    add_executable(SclVirtualCircuitTest tests/unit/SclVirtualCircuitTest.cpp)
+    target_link_libraries(SclVirtualCircuitTest PRIVATE SclApplication Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME SclVirtualCircuitTest COMMAND SclVirtualCircuitTest -o -,txt)
+    set_tests_properties(SclVirtualCircuitTest PROPERTIES TIMEOUT 60)
 
     # Local performance/scale probe; CTest does not require an external SCD.
     add_executable(SclAnalysisProbe tests/integration/SclAnalysisProbe.cpp)

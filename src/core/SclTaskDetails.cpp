@@ -319,7 +319,11 @@ SclTaskDetail DescribeSclTaskRow(const SclSnapshot& snapshot, SclTaskRow row, Sc
         field(QStringLiteral("声明的源控制块"), attr(input.node, "srcCBName"));
         field(QStringLiteral("声明的源对象"), cells[2]);
         evidence(QStringLiteral("ExtRef 声明"), input.node);
-        evidence(QStringLiteral("已匹配的发布控制块"), input.matchedStream);
+        evidence(QStringLiteral("明确关联的发布控制块"), input.matchedStream);
+        if (input.sourceControl != input.matchedStream)
+            evidence(QStringLiteral("源控制字段的解析依据"), input.sourceControl);
+        if (!input.candidateSearchComplete)
+            lines << QStringLiteral("候选搜索覆盖不足，不能确认唯一或不存在。");
         const auto links = index.linksByInput.value(input.node);
         lines << QStringLiteral("成员匹配证据 %1 条；完整映射见「收发关系」。").arg(links.size());
         for (size_t i = 0; i < input.publisherCandidates.size(); ++i)
@@ -328,7 +332,8 @@ SclTaskDetail DescribeSclTaskRow(const SclSnapshot& snapshot, SclTaskRow row, Sc
             if (i >= displayLimit) { lines << QStringLiteral("其余候选见收发关系页"); break; }
             const auto control = input.publisherCandidates[i];
             lines << SclTaskPath(doc, control) << SclStreamAddresses(snapshot, control);
-            evidence(QStringLiteral("候选发布配置"), control);
+            evidence(control == input.matchedStream ? QStringLiteral("明确关联的发布配置")
+                : QStringLiteral("候选发布配置"), control);
         }
         break;
     }

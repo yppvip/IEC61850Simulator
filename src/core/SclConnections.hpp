@@ -21,6 +21,9 @@ struct SclConnectionList
     std::vector<SclConnection> rows;
     QString statistics;
     bool limited = false;
+    int totalRows = 0;
+    int nextOffset = -1;
+    bool coverageLimited = false;
 };
 
 struct SclConnectionMember
@@ -49,6 +52,8 @@ struct SclConnectionDetail
 
 SclConnectionList QuerySclConnections(const SclSnapshot& snapshot, Scl::NodeId scope,
     const QString& service, const QString& text, Scl::TaskControl* task);
+SclConnectionList QuerySclConnectionsPage(const SclSnapshot& snapshot, Scl::NodeId scope,
+    const QString& service, const QString& text, int offset, int pageSize, Scl::TaskControl* task);
 SclConnectionDetail DescribeSclConnection(const SclSnapshot& snapshot, const SclConnection& connection,
     int offset, bool mappedOnly, Scl::TaskControl* task, bool publication = false);
 SclConnectionDetail DescribeSclPublication(const SclSnapshot& snapshot, Scl::NodeId control,

@@ -366,6 +366,15 @@
       "counts": { "IED": 2, "AccessPoint": 3, "Server": 3, "LDevice": 3, "LN0": 3, "LN": 3, "DataSet": 2, "FCDA": 4, "ReportControl": 2, "DOI": 6, "SDI": 7, "DAI": 11, "Val": 9, "LNodeType": 2, "DOType": 5, "DAType": 4, "BDA": 8, "EnumType": 2, "EnumVal": 14 },
       "plannedRules": [],
       "validationStatus": "Self-authored existing unit DAI without Val, explicit local synthetic import contract; derived from Task11Units with no engineering content; not XSD or online validated"
+    },
+    {
+      "file": "Task2Settings.scd",
+      "wellFormed": true,
+      "root": "SCL",
+      "namespace": "http://www.iec.ch/61850/2003/SCL",
+      "counts": { "IED": 1, "AccessPoint": 1, "Server": 1, "LDevice": 1, "LN0": 1, "LN": 1, "DataSet": 1, "FCDA": 1, "DOI": 2, "DAI": 1, "Val": 1, "LNodeType": 2, "DOType": 3, "DAType": 3, "DA": 8, "BDA": 4, "EnumType": 3, "EnumVal": 4, "ConnectedAP": 1 },
+      "plannedRules": [],
+      "validationStatus": "Existing self-authored Task2 model/settings description fixture; XML inventory only; not XSD or online validated"
     }
   ]
 }

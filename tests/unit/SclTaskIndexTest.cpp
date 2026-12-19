@@ -222,11 +222,14 @@ void SclTaskIndexTest::SourceControlEvidence()
     const SclSnapshot snapshot{{}, std::move(analysis), std::move(browse), std::move(tasks)};
     const auto& index = snapshot.tasks;
     QCOMPARE(index.goose.size(), 1);
-    QCOMPARE(index.goose.front().receivers.size(), 2);
+    QCOMPARE(index.goose.front().receivers.size(), 0);
     QCOMPARE(index.inputs.size(), 3);
-    QCOMPARE(index.inputs[0].matchedStream, index.goose.front().control);
+    QCOMPARE(index.inputs[0].sourceControl, index.goose.front().control);
+    QCOMPARE(index.inputs[0].matchedStream, NoNode);
+    QCOMPARE(index.inputs[0].state, SclVirtualState::Ambiguous);
     QVERIFY(!index.inputs[0].inferred);
-    QCOMPARE(index.inputs[1].matchedStream, index.goose.front().control);
+    QCOMPARE(index.inputs[1].sourceControl, index.goose.front().control);
+    QCOMPARE(index.inputs[1].matchedStream, NoNode);
     QVERIFY(index.inputs[1].inferred);
     QCOMPARE(index.inputs[2].matchedStream, NoNode);
     QCOMPARE(FilterSclTaskRows(snapshot, SclTaskKind::GooseInput, NoNode, {}, nullptr).size(), 3);
@@ -340,7 +343,7 @@ void SclTaskIndexTest::MemberConnections()
     QVERIFY_EXCEPTION_THROWN(ProjectSclRelation(snapshot, candidates.rows.front(), root, 1, &cancelled), TaskCancelled);
     QVERIFY_EXCEPTION_THROWN(QuerySclConnections(snapshot, sink, {}, {}, &cancelled), TaskCancelled);
     // Adding a second publisher preserves both candidates rather than picking the first.
-    xml.replace("<GSEControl name=\"gcb1\"", "<GSEControl name='other' datSet='dsEvents'/><GSEControl name=\"gcb1\"");
+    xml.replace("<GSEControl name=\"gcb1\"", "<GSEControl name='other' type='GOOSE' datSet='dsEvents'/><GSEControl name=\"gcb1\"");
     const auto ambiguous = Reader::readBytes(xml);
     const auto refs = ReferenceResolver::analyze(ambiguous);
     SclBrowseIndex ambiguousBrowse(*ambiguous.document, nullptr);

@@ -37,6 +37,11 @@ struct Reference {
     QString mmsComponent; // Alternate access component following the indexed member.
     NodeId instanceNode = NoNode;
     NodeId instanceDescription = NoNode; // Val of the owning DO instance's dU.
+    // Resolved SCL path, independent of MMS domain naming. The array dimension
+    // is zero-based along DO + DA components; whole arrays remain distinct.
+    QString doPath, daPath, functionalConstraint;
+    int arrayDimension = -1;
+    bool wholeArray = false;
 };
 
 struct ReportMapping {

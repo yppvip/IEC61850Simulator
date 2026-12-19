@@ -86,22 +86,15 @@ QStringList SclTaskCells(const SclSnapshot& snapshot, SclTaskRow row, bool fullS
     {
         const auto& input = task.inputs[row.index];
         const auto* reference = input.dataReference < 0 ? nullptr : &snapshot.analysis.references[input.dataReference];
-        QString state = QStringLiteral("来源未确认");
-        if (input.matchedStream != NoNode)
-            state = input.inferred ? QStringLiteral("发布流由源控制块字段推导") : QStringLiteral("发布流已关联");
-        else if (input.ambiguousControl)
-            state = QStringLiteral("发布控制块有歧义");
-        else if (reference && reference->state == Scl::LinkState::Resolved)
-            state = QStringLiteral("仅数据对象已关联");
-        else if (reference && reference->state == Scl::LinkState::External)
-            state = QStringLiteral("工程外来源");
-        else if (reference && reference->state == Scl::LinkState::Ambiguous)
-            state = QStringLiteral("来源有歧义");
+        auto state = SclVirtualStateText(input.state);
+        const auto reason = SclVirtualReasonText(input.reason);
+        if (!reason.isEmpty())
+            state += QStringLiteral(" · ") + reason;
         QStringList publishers;
         for (size_t i = 0; i < input.publisherCandidates.size() && i < 8; ++i)
             publishers << SclStreamAddresses(snapshot, input.publisherCandidates[i]);
         if (input.matchedStream == NoNode && !input.publisherCandidates.empty())
-            state = QStringLiteral("%1 个成员匹配候选发布流 · 绑定未确认").arg(input.publisherCandidates.size());
+            state += QStringLiteral(" · %1 个候选发布流").arg(input.publisherCandidates.size());
         return {attr(input.node, "intAddr"), state, reference ? reference->declared : QString{},
                 attr(input.node, "serviceType"), SclTaskPath(doc, input.node), publishers.join('\n')};
     }

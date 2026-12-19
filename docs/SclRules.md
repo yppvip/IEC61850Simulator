@@ -63,3 +63,23 @@ P2 的 `ReferenceResolver` 执行 XML001～004、STR001、KEY001、TYP001～003�
 缺省/原始字段的状态至少区分 Missing、Empty、Explicit、Invalid、Limited；Derived 只用于有证据的派生映射。自定义 rptID 不追加实例后缀；缺失/空 rptID 即使能推导实例也不给伪造的有效默认值。报告定义映射与实例分别存储，数据集 NodeId、原始 FCDA 数量共享，不按实例复制成员。FCDA 类型/数组/FC 仍由 REF002 提供，不另写解析器。
 
 正反例由 `tests/fixtures/scl/` 中的 `Task6Mms.scd`、`Task6MmsLimited.scd` 与 `SclMmsProjectionTest` 自建内存变体覆盖。正式查询/搜索与 UI 按需消费这些结果；验证缺口集中见 [VALIDATION](VALIDATION.md)。
+
+## 虚回路规则集 virtual-circuit-0.1
+
+T5.3 使用 `SclTaskIndex` 的统一关系证据进行查询时校核，结果与基础 REF/VER 规则各自保留覆盖和源节点。明确关联限显式 2007/B/4、明确服务及源控制、同源 Server、唯一且精确的成员出现项、确定 FC/访问形态以及完整候选搜索。旧版缺字段、FCD/DA 层级包含、未知源 FC 或多候选保持候选。GSSE、未知 GSE 类型以及未覆盖的数组访问不产生明确关系；不根据网络 APPID 或 intAddr 建立关联。
+
+| 规则 | T5.3 实施范围及级别 |
+| --- | --- |
+| VC001 | REF004 源数据缺失/歧义为 Warning，外部、部分或阻断为 Unknown；未绑定预留归 VC009。 |
+| VC002 | 尚未唯一解析的发布数据集为 Unknown，关联 REF001；原始声明和已有基础诊断可继续查阅。 |
+| VC003 | REF002 发送成员缺失为 Warning，其余未解析为 Unknown。 |
+| VC004 | 明确服务、源控制、Server 或完整数据集成员冲突为 Error，未经规范确认的 ExtRef FC 字段矛盾为 Warning；缺失为 Warning，部分覆盖为 Unknown。 |
+| VC005 | 唯一或包含候选为 Info，多候选为 Warning。 |
+| VC006 | 本文件未见发布流网络映射为 Info；索引受限为 Unknown。 |
+| VC007 | 重复数据集成员出现项及同接收 LN 非空重复 intAddr 为 Info，保留原始出现位置及对应节点。 |
+| VC008 | NotImplemented，接收端期望类型未知，未执行兼容性比较。 |
+| VC009 | 未绑定、当前文件未见明确接收声明或可关联发布成员为 Info；受限搜索不报告确定缺失。 |
+| VC010 | 非确认绑定档案为 Info；未知服务、复杂访问或候选覆盖受限为 Unknown。 |
+| VC011 | NotImplemented，网络值域和重复风险待适用档案确认。 |
+
+以上为项目内文件证据规则子集。`RuleCoverage` 保留执行、前置限制、适用性与未实现状态；工作预算或声明/关系索引受限时标明已观察范围。规则主节点及关联节点、输入及成员键、行号、影响和复核建议随查询返回。正式回归及真实文件核对见 [Task5 T5.3](Tasks/Task5.md#t53-核心开发与内部验收)。

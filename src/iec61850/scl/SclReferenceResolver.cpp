@@ -123,6 +123,7 @@ private:
     Match serverFor(NodeId ap) const;
     Match sourceLn(NodeId ied, const QString &ld, const QString &ln) const;
     Match hasFc(NodeId type, const QString &fc, FcdaTrace *trace) const;
+    QString uniqueFc(NodeId type) const;
     NodeId instanceChild(NodeId parent, const char *element, const QString &name, int index = -1) const;
     Match object(NodeId ln, const QString &doName, const QString &daName, const QString &fc,
                  const QString &ix, Reference &ref, QString &detail, FcdaTrace *trace = nullptr) const;
@@ -494,6 +495,40 @@ Match Analysis::hasFc(NodeId type, const QString &fc, FcdaTrace *trace) const
     return {blocked ? LinkState::Blocked : LinkState::Missing};
 }
 
+QString Analysis::uniqueFc(NodeId type) const
+{
+    if (type == NoNode)
+        return {};
+    QSet<NodeId> seen;
+    std::vector<NodeId> pending{type};
+    QString fc;
+    while (!pending.empty()) {
+        checkpoint(m_task);
+        const auto current = pending.back();
+        pending.pop_back();
+        if (seen.contains(current))
+            continue;
+        if (seen.size() >= 4096 || cyclicTypes.contains(current))
+            return {};
+        seen.insert(current);
+        for (auto child = node(current).firstChild; child != NoNode; child = node(child).nextSibling) {
+            checkpoint(m_task);
+            if (kind(child, "DA")) {
+                const auto value = attr(child, "fc");
+                if (value.isEmpty() || (!fc.isEmpty() && fc != value))
+                    return {};
+                fc = value;
+            } else if (kind(child, "SDO")) {
+                const auto target = typeTargets.value(child, {LinkState::Blocked}).target();
+                if (target == NoNode)
+                    return {};
+                pending.push_back(target);
+            }
+        }
+    }
+    return fc;
+}
+
 NodeId Analysis::instanceChild(NodeId parent, const char *element, const QString &name, int index) const
 {
     if (parent == NoNode)
@@ -655,6 +690,15 @@ Match Analysis::object(NodeId ln, const QString &doName, const QString &daName, 
 
     ref.logicalNode = ln;
     ref.arrayIndex = index;
+    ref.arrayDimension = selected;
+    ref.wholeArray = std::any_of(arrays.begin(), arrays.end(), [selected](const auto &array) {
+        return array.first != selected;
+    });
+    ref.doPath = parts.mid(0, doParts.size()).join('.');
+    ref.daPath = parts.mid(doParts.size()).join('.');
+    ref.functionalConstraint = actualFc;
+    if (daParts.isEmpty() && actualFc.isEmpty())
+        ref.functionalConstraint = uniqueFc(typeTargets.value(member, {LinkState::Blocked}).target());
     if (trace && kind(ref.source, "FCDA")) {
         auto instance = ln;
         for (int i = 0; i < parts.size() && instance != NoNode; ++i) {
