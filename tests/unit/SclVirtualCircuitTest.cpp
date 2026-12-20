@@ -3,7 +3,10 @@
 #include "SclConnections.hpp"
 
 #include <QtTest>
+#include <future>
+#include <map>
 #include <set>
+#include <tuple>
 
 using namespace Scl;
 using namespace iec61850sim;
@@ -78,6 +81,8 @@ private slots:
     void StablePaginationAndBudget();
     void ScaledQuery();
     void PresentationAndExport();
+    void CompatibilityAndRules();
+    void ConcurrentExport();
     void LocalScd();
 };
 
@@ -283,6 +288,7 @@ void SclVirtualCircuitTest::ScopeAndTrace()
     request.receiver.ied = Named(snapshot, "IED", "R1");
     request.text = QStringLiteral("Receiver description");
     QCOMPARE(QuerySclVirtualCircuits(snapshot, request).totalMatches, 1);
+
     request.kind = SclVirtualPageKind::Devices;
     QCOMPARE(QuerySclVirtualCircuits(snapshot, request).devices.size(), 1);
     request.sender.ied = request.receiver.ied;
@@ -464,6 +470,149 @@ void SclVirtualCircuitTest::PresentationAndExport()
     QCOMPARE(QDir(temp.path()).entryList(QDir::Files|QDir::Hidden).size(),2);
 }
 
+void SclVirtualCircuitTest::CompatibilityAndRules()
+{
+    const auto explicitGoose = ExtRef(Source + Da + Goose + Control);
+    auto svControl = Control;
+    svControl.replace("srcCBName='CB'", "srcCBName='SV'");
+    const auto explicitSv = ExtRef(Source + Da + " serviceType='SMV'" + svControl);
+    auto xml = Xml(Member, Gse + Sv, Receiver(1, explicitGoose + explicitSv));
+    xml.replace("</LN0><LN", "<Inputs>" + explicitGoose + "</Inputs></LN0><LN");
+    const QByteArray endpoints = "<Communication>"
+        "<SubNetwork name='N1'><ConnectedAP iedName='P' apName='A'>"
+        "<GSE ldInst='LD' cbName='CB'><Address><P type='APPID'>0001</P></Address></GSE>"
+        "<SMV ldInst='LD' cbName='SV'><Address><P type='APPID'>4001</P></Address></SMV>"
+        "</ConnectedAP></SubNetwork><SubNetwork name='N2'><ConnectedAP iedName='P' apName='A'>"
+        "<GSE ldInst='LD' cbName='CB'><Address><P type='APPID'>0002</P></Address></GSE>"
+        "</ConnectedAP></SubNetwork></Communication>";
+    xml.replace("<IED name='P'>", endpoints + "<IED name='P'>");
+    xml.replace("<Inputs>", "<Inputs><Private type='vendor'><v:ExtRef xmlns:v='urn:synthetic-vendor' intAddr='ignored'/></Private>");
+    const auto snapshot = Snapshot(xml);
+    const auto summary = SummarizeSclVirtualCircuits(snapshot);
+    QCOMPARE(summary.declaredInputs, 3);
+    QCOMPARE(summary.confirmedInputs, 3);
+    QCOMPARE(summary.outputOccurrences, 2);
+    QCOMPARE(summary.confirmedRelations, 3);
+    SclVirtualRequest request;
+    request.kind = SclVirtualPageKind::Outputs;
+    const auto outputs = QuerySclVirtualCircuits(snapshot, request);
+    QCOMPARE(outputs.totalMatches, 2);
+    QCOMPARE(outputs.outputs[0].endpointCount, 2);
+    QCOMPARE(outputs.outputs[1].endpointCount, 1);
+    QCOMPARE(outputs.outputs[0].confirmedInputs, 2);
+    QCOMPARE(outputs.outputs[1].confirmedInputs, 1);
+    request.kind = SclVirtualPageKind::Relations;
+    request.focus.ied = Named(snapshot, "IED", "P");
+    request.direction = SclVirtualDirection::Outgoing;
+    QCOMPARE(QuerySclVirtualCircuits(snapshot, request).totalMatches, 3);
+    request.includeSelf = false;
+    QCOMPARE(QuerySclVirtualCircuits(snapshot, request).totalMatches, 2);
+    request.direction = SclVirtualDirection::Incoming;
+    QCOMPARE(QuerySclVirtualCircuits(snapshot, request).totalMatches, 0);
+    request.includeSelf = true;
+    QCOMPARE(QuerySclVirtualCircuits(snapshot, request).totalMatches, 1);
+
+    auto prefixed = QString::fromUtf8(xml);
+    prefixed.replace("xmlns='http://www.iec.ch/61850/2003/SCL'", "xmlns:s='http://www.iec.ch/61850/2003/SCL'");
+    prefixed.replace(QRegularExpression(QStringLiteral(R"((</?)([A-Z][A-Za-z0-9]*)(?=[\s>/]))")), QStringLiteral("\\1s:\\2"));
+    const auto prefixedSnapshot = Snapshot(prefixed.toUtf8());
+    QCOMPARE(SummarizeSclVirtualCircuits(prefixedSnapshot).confirmedRelations, 3);
+
+    const auto cyclic = Snapshot(Xml(Member, Gse, Receiver(1, explicitGoose), false, false,
+        "<AccessPoint name='CycleA'><ServerAt apName='CycleB'/></AccessPoint>"
+        "<AccessPoint name='CycleB'><ServerAt apName='CycleA'/></AccessPoint>"));
+    QCOMPARE(SummarizeSclVirtualCircuits(cyclic).confirmedRelations, 0);
+    QVERIFY(cyclic.tasks.memberLinks.empty());
+    QCOMPARE(cyclic.tasks.inputs.front().state, SclVirtualState::Unsupported);
+    QVERIFY(!cyclic.tasks.inputs.front().candidateSearchComplete);
+    QCOMPARE(cyclic.analysis.references[cyclic.tasks.inputs.front().dataReference].state, LinkState::Blocked);
+    request = {};
+    request.kind = SclVirtualPageKind::Outputs;
+    request.focus.ied = Named(cyclic, "IED", "P");
+    request.focus.accessPoint = Named(cyclic, "AccessPoint", "CycleA");
+    QCOMPARE(QuerySclVirtualCircuits(cyclic, request).totalMatches, 0);
+    QVERIFY(std::any_of(cyclic.mms.servers.begin(), cyclic.mms.servers.end(), [&](const auto& server) {
+        return server.accessPoint == request.focus.accessPoint && server.model.target() == NoNode;
+    }));
+
+    QTemporaryDir files;
+    QVERIFY(files.isValid());
+    for (const auto* suffix : {"scd", "icd", "cid", "ccd", "ssd", "iid", "sed"}) {
+        QFile source(files.filePath(QStringLiteral("synthetic.") + QLatin1String(suffix)));
+        QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write(xml), xml.size());
+        source.close();
+        const auto loaded = Snapshot(Reader::readFile(source.fileName()));
+        QCOMPARE(SummarizeSclVirtualCircuits(loaded).confirmedRelations, 3);
+    }
+    request = {};
+    request.kind = SclVirtualPageKind::Issues;
+    const auto clean = QuerySclVirtualCircuits(snapshot, request);
+    QVERIFY(clean.totalKnown());
+    QVERIFY(clean.issues.empty());
+    QCOMPARE(clean.ruleCoverage[7].state, Coverage::NotImplemented);
+    QCOMPARE(clean.ruleCoverage[10].state, Coverage::NotImplemented);
+
+    auto external = Source; external.replace("iedName='P'", "iedName='Outside'");
+    auto missingMember = Member; missingMember.replace("doName='Ind'", "doName='Missing'");
+    auto candidateControl = Control; candidateControl.replace("srcCBName='CB'", "srcCBName='Clean'");
+    auto broken = Xml(Member + Member + missingMember, Gse +
+        "<GSEControl name='MissingDataSet' type='GOOSE' datSet='Missing'/>"
+        "<GSEControl name='Clean' type='GOOSE' datSet='Clean'/>",
+        Receiver(1, ExtRef(external + Da) + ExtRef(Source + Da + Control + " intAddr='repeat'") +
+            ExtRef(Source + Da + " serviceType='SMV'" + Control + " intAddr='repeat'") +
+            ExtRef(Source + Da + candidateControl) + ExtRef("intAddr='reserved'")));
+    broken.replace("</DataSet>", "</DataSet><DataSet name='Clean'>" + Member + "</DataSet>");
+    broken.replace("release='4'", "release='3'");
+    const auto invalid = Snapshot(broken);
+    const auto findings = QuerySclVirtualCircuits(invalid, request);
+    QVERIFY(findings.totalKnown());
+    const QSet<QString> expected{"VC001", "VC002", "VC003", "VC004", "VC005", "VC006", "VC007", "VC009", "VC010"};
+    QSet<QString> observed;
+    for (const auto& finding : findings.issues) {
+        observed.insert(finding.rule);
+        QVERIFY(finding.node != NoNode);
+        QVERIFY(finding.line > 0);
+        QVERIFY(!finding.impact.isEmpty() && !finding.suggestion.isEmpty());
+    }
+    QCOMPARE(observed, expected);
+    for (const auto& coverage : findings.ruleCoverage) {
+        if (expected.contains(coverage.id)) QCOMPARE(coverage.state, Coverage::Executed);
+        else QCOMPARE(coverage.state, Coverage::NotImplemented);
+    }
+    request.workLimit = 1;
+    const auto limited = QuerySclVirtualCircuits(invalid, request);
+    QVERIFY(limited.workLimited && !limited.totalKnown());
+    for (const auto& coverage : limited.ruleCoverage)
+        if (expected.contains(coverage.id)) QVERIFY(coverage.limited > 0);
+}
+
+void SclVirtualCircuitTest::ConcurrentExport()
+{
+    const auto snapshot = Snapshot(Xml(Member, Gse, Receiver(1, ExtRef(Source + Da + Goose + Control +
+        QStringLiteral(" intAddr='＠公式' desc='说明, &quot;原值&quot;&#10;二行'").toUtf8()))));
+    SclVirtualRequest request;
+    const auto page = QuerySclVirtualCircuits(snapshot, request);
+    QCOMPARE(page.totalMatches, 1);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath("race.csv");
+    const auto exportFile = [&] { return ExportSclVirtualCsv(snapshot, page, path, true); };
+    auto first = std::async(std::launch::async, exportFile);
+    auto second = std::async(std::launch::async, exportFile);
+    QCOMPARE(int(first.get().isEmpty()) + int(second.get().isEmpty()), 1);
+    QFile exported(path);
+    QVERIFY(exported.open(QIODevice::ReadOnly));
+    const auto bytes = exported.readAll();
+    QVERIFY(bytes.contains(QStringLiteral("'＠公式").toUtf8()));
+    QVERIFY(bytes.contains(QStringLiteral("\"说明, \"\"原值\"\"\n二行\"").toUtf8()));
+    QCOMPARE(QDir(directory.path()).entryList(QDir::Files | QDir::Hidden), QStringList{"race.csv"});
+    const auto other = Snapshot(Xml(Member, Gse, Receiver(2, ExtRef(Source + Da))));
+    const auto stalePath = directory.filePath("stale.csv");
+    QVERIFY(!ExportSclVirtualCsv(other, page, stalePath, false).isEmpty());
+    QVERIFY(!QFileInfo::exists(stalePath));
+}
+
 void SclVirtualCircuitTest::LocalScd()
 {
     const auto path = qEnvironmentVariable("IEC61850_RELATION_SCL");
@@ -486,10 +635,12 @@ void SclVirtualCircuitTest::LocalScd()
     QCOMPARE(page.totalMatches, 190);
     int goose = 0, sv = 0, representative = 0;
     SclVirtualKey svKey;
+    std::map<std::tuple<NodeId, NodeId, int>, std::set<NodeId>> byMember;
     for (const auto& row : page.relations)
     {
         QCOMPARE(row.state, SclVirtualState::UniqueCandidate);
         QVERIFY(row.output);
+        byMember[{row.key.control, row.key.member, row.key.ordinal}].insert(row.key.input);
         if (qEnvironmentVariableIsSet("IEC61850_VIRTUAL_TRACE_EVIDENCE"))
             qInfo().noquote() << "virtual trace" << row.input.receiver.line << row.output->memberLine
                 << row.output->publisher.line << row.key.ordinal
@@ -517,6 +668,29 @@ void SclVirtualCircuitTest::LocalScd()
     QCOMPARE(goose, 67);
     QCOMPARE(sv, 123);
     QCOMPARE(representative, 3);
+    int fanout = 0;
+    for (const auto& [key, inputs] : byMember) {
+        if (inputs.size() > 1) ++fanout;
+        SclVirtualRequest outgoing;
+        outgoing.kind = SclVirtualPageKind::Relations;
+        outgoing.key = {std::get<0>(key), std::get<1>(key), NoNode, std::get<2>(key)};
+        const auto matched = QuerySclVirtualCircuits(snapshot, outgoing);
+        QCOMPARE(matched.totalMatches, int(inputs.size()));
+        QVERIFY(matched.totalKnown());
+        for (const auto& relation : matched.relations) {
+            QVERIFY(inputs.count(relation.key.input));
+            SclVirtualRequest incoming;
+            incoming.kind = SclVirtualPageKind::Relations;
+            incoming.key.input = relation.key.input;
+            const auto reversed = QuerySclVirtualCircuits(snapshot, incoming);
+            QCOMPARE(reversed.totalMatches, 1);
+            QCOMPARE(reversed.relations.front().key.control, relation.key.control);
+            QCOMPARE(reversed.relations.front().key.member, relation.key.member);
+            QCOMPARE(reversed.relations.front().key.ordinal, relation.key.ordinal);
+        }
+    }
+    QCOMPARE(byMember.size(), 144);
+    QCOMPARE(fanout, 29);
     SclVirtualRequest reverse;
     reverse.kind = SclVirtualPageKind::Relations;
     reverse.key.control = svKey.control;
@@ -539,14 +713,18 @@ void SclVirtualCircuitTest::LocalScd()
     request.kind = SclVirtualPageKind::Issues;
     request.workLimit = 200000;
     request.pageSize = 200;
-    int missingEndpoints = 0;
+    std::set<int> missingEndpointLines;
     do {
         const auto issues = QuerySclVirtualCircuits(snapshot, request);
         QVERIFY(issues.totalKnown());
-        for (const auto& issue : issues.issues) missingEndpoints += issue.rule == "VC006";
+        for (const auto& issue : issues.issues) if (issue.rule == "VC006") {
+            missingEndpointLines.insert(issue.line);
+            if (qEnvironmentVariableIsSet("IEC61850_VIRTUAL_TRACE_EVIDENCE"))
+                qInfo().noquote() << "virtual missing endpoint" << issue.line;
+        }
         request.offset = issues.nextOffset;
     } while (request.offset >= 0);
-    QCOMPARE(missingEndpoints, 5);
+    QVERIFY(missingEndpointLines == (std::set<int>{131329,134135,136941,139747,191776}));
 
     QElapsedTimer timer;
     for (const auto kind : {SclVirtualPageKind::Inputs, SclVirtualPageKind::Outputs,

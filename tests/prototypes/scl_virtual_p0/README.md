@@ -22,3 +22,13 @@
 - `timings.json` 记录加载、峰值工作集及固定关联行的反复查询/详情/图 DTO 性能；图时间不含 GUI 绘制与实际显示。`native.txt` 在显式启用时记录旧 UI 流程。
 
 `--synthetic` 中的 `expectedOldLinks`/`expectedOldBound` 是旧算法的技术基线，部分观察结果正是 Task 5 要修复的缺陷。它的通过仅表明旧行为可复现；T5.3 的正式回归应按 [Task 5](../../../docs/Tasks/Task5.md) 的证据分级另行断言。探针本身不提供新的产品关联算法。
+
+## T5.5 独立文件对账
+
+将本探针重新链接当前静态库后，使用 `--file` 和 `--staged` 各独立运行五次，可与 T5.0 同口径比较。不要用 `--synthetic` 的旧行为断言验收新算法。正式 `SclVirtualCircuitTest` 通过显式环境变量 `IEC61850_RELATION_SCL` 和 `IEC61850_VIRTUAL_TRACE_EVIDENCE=1` 输出指定文件的本地候选及缺网络端点行号。
+
+```powershell
+python tests/prototypes/scl_virtual_p0/VerifyLocalScd.py <指定SCD> <正式测试txt> <新建本地结果json>
+```
+
+该脚本使用 Python 标准库 Expat 独立比对 XML 来源、控制、FCDA 序号、FC 和网络声明，同时生成包含至少 12 个输入、两个扇出组及五个缺端点控制的复核清单。真实工程明细及文件仅保存在本地 `build/`，清单中的人工项保持待验，须由独立工程师核对后另行记录。

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <QMimeData>
+#include <QContextMenuEvent>
+#include <QWheelEvent>
+
 namespace {
 QByteArray VirtualFixture()
 {
@@ -168,4 +172,245 @@ void MainWindowBaselineTest::SclVirtualLocal()
     tree->setCurrentItem(Task12Navigation::Entry(tree,"virtual-devices"));QTRY_VERIFY(VirtualListed(view,SclVirtualPageKind::Devices));QCOMPARE(view->Result()->totalMatches,42);
     tree->setCurrentItem(Task12Navigation::Entry(tree,"virtual-issues"));QTRY_VERIFY(VirtualListed(view,SclVirtualPageKind::Issues));QVERIFY(view->Result()->totalMatches>=190);
     CaptureVirtual(window,"local-scd-issues");
+}
+
+namespace {
+QByteArray VirtualCapacityFixture()
+{
+    QByteArray xml = VirtualFixture(), peers;
+    xml.replace("intAddr='=SUM(1,2)'", "intAddr='=SUM(1,2)' desc='" + QByteArray(4200, 'x') + "'");
+    for (int i = 0; i < 130; ++i) {
+        peers += "<IED name='Capacity" + QByteArray::number(i) + "'><AccessPoint name='AP1'><Server>"
+            "<LDevice inst='RX'><LN0 lnClass='LLN0' inst='' lnType='Z'><Inputs>";
+        for (int member = 0; member < 10; ++member)
+            peers += "<ExtRef intAddr='capacity-" + QByteArray::number(member) +
+                "' iedName='DemoP' ldInst='LD1' lnClass='GGIO' lnInst='1' doName='Ind' daName='stVal'"
+                " serviceType='GOOSE' srcLDInst='LD1' srcLNClass='LLN0' srcCBName='C1'/>";
+        peers += "</Inputs></LN0></LDevice></Server></AccessPoint></IED>";
+    }
+    xml.insert(xml.indexOf("<DataTypeTemplates>"), peers);
+    return xml;
+}
+
+class VirtualPaintProbe final : public QObject {
+public:
+    iec61850sim::SclVirtualCircuitView* view = nullptr;
+    QGraphicsView* graph = nullptr;
+    quint64 generation = 0;
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Paint && view && view->isVisible() && view->Result() &&
+            ((view->Table() && watched == view->Table()->viewport()) || (graph && watched == graph->viewport())))
+            generation = view->Result()->request.generation;
+        return false;
+    }
+};
+
+double VirtualP95(std::vector<double> values)
+{
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    return values[(95 * values.size() + 99) / 100 - 1];
+}
+}
+
+void MainWindowBaselineTest::SclVirtualQuality()
+{
+    using namespace iec61850sim;
+    if (!QCoreApplication::arguments().contains("SclVirtualQuality")) QSKIP("Dedicated T5.5 timing and capacity workflow");
+    QTemporaryDir temporary; QVERIFY(temporary.isValid()); IsolateSettings(temporary.path());
+    const auto local = qEnvironmentVariable("IEC61850_T55_PERF_SCL");
+    const auto fixture = local.isEmpty() ? temporary.filePath("capacity.scd") : local;
+    if (local.isEmpty()) QVERIFY(WriteFile(fixture, VirtualCapacityFixture()));
+    MainWindow window; window.resize(1280, 800); window.show();
+    if (QGuiApplication::platformName() == "windows") QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* service = window.findChild<SclAnalysisService*>();
+    auto* view = window.findChild<SclVirtualCircuitView*>();
+    auto* tree = window.findChild<QTreeWidget*>("SclTaskTree");
+    auto* scope = window.findChild<QComboBox*>("SclTaskIed");
+    QVERIFY(service && view && tree && scope);
+    VirtualPaintProbe painted; painted.view = view; qApp->installEventFilter(&painted);
+    const auto removeProbe = qScopeGuard([&]{ qApp->removeEventFilter(&painted); });
+    QElapsedTimer tick; tick.start(); QTimer heartbeat; heartbeat.setTimerType(Qt::PreciseTimer);
+    std::vector<double> gaps;
+    connect(&heartbeat, &QTimer::timeout, &window, [&] {
+        gaps.push_back(tick.nsecsElapsed() / 1000000.0); tick.restart();
+    });
+    heartbeat.start(10);
+    const auto wait = [](const auto& predicate, int timeout = 5000) {
+        QElapsedTimer timer; timer.start();
+        while (!predicate() && timer.elapsed() < timeout) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            QThread::msleep(1);
+        }
+        return predicate();
+    };
+    const auto readyPaint = [&](SclVirtualPageKind kind) {
+        return VirtualListed(view, kind) && painted.generation == view->Result()->request.generation;
+    };
+    const auto open = [&](const char* route) {
+        auto* item = Task12Navigation::Entry(tree, QString::fromLatin1(route));
+        QVERIFY(item); tree->setCurrentItem(item);
+    };
+    QElapsedTimer operation; operation.start(); service->Open(fixture);
+    QVERIFY(wait([&]{ return service->state() == SclAnalysisService::State::Ready; }, 30000));
+    const auto ready = operation.nsecsElapsed() / 1000000.0;
+    const auto snapshot = service->snapshot();
+    QVERIFY(!view->Table());
+    operation.restart(); open("virtual-inputs");
+    QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs); }));
+    const auto firstFrame = operation.nsecsElapsed() / 1000000.0;
+    QCOMPARE(view->Result()->totalMatches, local.isEmpty() ? 1408 : 190);
+    auto* table = view->Table();
+    auto* filter = view->findChild<QLineEdit*>("SclVirtualFilter");
+    auto* next = view->findChild<QPushButton*>("SclVirtualNext");
+    auto* previous = view->findChild<QPushButton*>("SclVirtualPrevious");
+    auto* trace = view->findChild<QPushButton*>("SclVirtualTrace");
+    auto* cancel = view->findChild<QPushButton*>("SclVirtualCancel");
+    painted.graph = view->findChild<QGraphicsView*>("SclVirtualGraph");
+    QVERIFY(table && filter && next && previous && trace && cancel && painted.graph);
+    const auto initial = view->Result()->inputs.front();
+    const auto address = initial.intAddr;
+    QVERIFY(!address.isEmpty());
+    if (local.isEmpty()) {
+        const auto longValue = table->model()->index(0, 4);
+        QCOMPARE(longValue.data(SclTableInteraction::FullValueRole).toString(), QString(4200, 'x'));
+        QVERIFY(longValue.data().toString().size() < 4200);
+        if (QGuiApplication::platformName() == "windows") {
+            auto savedClipboard = std::make_unique<QMimeData>();
+            if (const auto* previousMime = QApplication::clipboard()->mimeData())
+                for (const auto& format : previousMime->formats()) savedClipboard->setData(format, previousMime->data(format));
+            const auto restoreClipboard = qScopeGuard([&]{ QApplication::clipboard()->setMimeData(savedClipboard.release()); });
+            table->setCurrentIndex(longValue); table->scrollTo(longValue);
+            table->setFocus(); QTest::keyClick(table, Qt::Key_C, Qt::ControlModifier);
+            QCOMPARE(QApplication::clipboard()->text(), QString(4200, 'x'));
+            const auto addressCell = table->model()->index(0, 1);
+            table->setCurrentIndex(addressCell); table->scrollTo(addressCell);
+            QTest::keyClick(table, Qt::Key_C, Qt::ControlModifier);
+            QCOMPARE(QApplication::clipboard()->text(), address);
+        }
+        table->setCurrentIndex(table->model()->index(0, 0));
+        const auto otherRow = table->model()->index(1, 0); table->scrollTo(otherRow);
+        QCoreApplication::processEvents();
+        const auto hit = table->visualRect(otherRow).center();
+        QVERIFY(table->viewport()->rect().contains(hit));
+        bool menuSeen = false;
+        QTimer::singleShot(0, &window, [&]{
+            for (auto* widget : QApplication::topLevelWidgets())
+                if (auto* menu = qobject_cast<QMenu*>(widget); menu && menu->isVisible()) {
+                    menuSeen = true; menu->close();
+                }
+        });
+        QContextMenuEvent context(QContextMenuEvent::Mouse, hit, table->viewport()->mapToGlobal(hit));
+        QCoreApplication::sendEvent(table->viewport(), &context);
+        QVERIFY(menuSeen);
+        QCOMPARE(table->currentIndex().row(), 1);
+    }
+    std::vector<double> filters, pages, traces, graphClicks, graphLayouts, scrolling;
+    for (int i = 0; i < 20; ++i) {
+        const auto text = i % 2 ? address : QStringLiteral("__T55_absent_filter__");
+        operation.restart(); filter->setText(text);
+        QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs) && view->Result()->request.text == text; }));
+        filters.push_back(operation.nsecsElapsed() / 1000000.0);
+        QCOMPARE(view->Result()->totalMatches > 0, bool(i % 2));
+    }
+    filter->clear(); QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs) && view->Result()->request.text.isEmpty(); }));
+    for (int i = 0; i < 20; ++i) {
+        operation.restart(); (i % 2 ? previous : next)->click();
+        const int expected = i % 2 ? 0 : 100;
+        QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs) && view->Result()->request.offset == expected; }));
+        pages.push_back(operation.nsecsElapsed() / 1000000.0);
+    }
+    for (int i = 0; i < 20; ++i) {
+        operation.restart(); table->scrollTo(table->model()->index(i * 5, 0), QAbstractItemView::PositionAtTop);
+        QCoreApplication::processEvents(); scrolling.push_back(operation.nsecsElapsed() / 1000000.0);
+    }
+    auto* back = window.findChild<QPushButton*>("SclBack"); QVERIFY(back);
+    for (int i = 0; i < 10; ++i) {
+        table->setCurrentIndex(table->model()->index(0, 0));
+        operation.restart(); trace->click();
+        QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Relations); }));
+        traces.push_back(operation.nsecsElapsed() / 1000000.0);
+        QCOMPARE(view->Result()->relations.front().key.input, initial.key.input);
+        back->click(); QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs) && view->HasSelection(); }));
+    }
+    const int sender = scope->findData(initial.source.ied);
+    QVERIFY(sender >= 0); scope->setCurrentIndex(sender);
+    QVERIFY(QMetaObject::invokeMethod(scope, "activated", Q_ARG(int, sender)));
+    operation.restart(); open("virtual-graph");
+    QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Devices) && !painted.graph->scene()->items().isEmpty(); }));
+    graphLayouts.push_back(operation.nsecsElapsed() / 1000000.0);
+    const auto bounded = BuildSclVirtualGraph(*snapshot, *view->Result());
+    QVERIFY(bounded.nodes.size() <= 64 && bounded.edges.size() <= 128);
+    if (local.isEmpty()) {
+        QCOMPARE(bounded.nodes.size(), 64); QVERIFY(bounded.drawnRows < bounded.pageRows);
+        QVERIFY(painted.graph->transform().m11() >= 0.75);
+    }
+    CaptureVirtual(window, local.isEmpty() ? "capacity-graph" : "local-focus-graph");
+    if (local.isEmpty()) {
+        auto* fit = view->findChild<QPushButton*>("SclVirtualFit"); QVERIFY(fit);
+        fit->click(); const auto fitted = painted.graph->transform().m11(); QVERIFY(fitted < 0.12);
+        const auto position = painted.graph->viewport()->rect().center();
+        QWheelEvent wheel(position, painted.graph->viewport()->mapToGlobal(position), QPoint{}, QPoint(0,120),
+            Qt::NoButton, Qt::ControlModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(painted.graph->viewport(), &wheel);
+        QVERIFY(painted.graph->transform().m11() > fitted);
+    }
+    const int receiver = scope->findData(initial.receiver.ied);
+    QVERIFY(receiver >= 0); scope->setCurrentIndex(receiver);
+    operation.restart(); QVERIFY(QMetaObject::invokeMethod(scope, "activated", Q_ARG(int, receiver)));
+    QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Devices) && view->Result()->request.focus.ied == initial.receiver.ied
+        && !painted.graph->scene()->items().isEmpty(); }));
+    graphLayouts.push_back(operation.nsecsElapsed() / 1000000.0);
+    for (int i = 0; i < 20; ++i) {
+        table->setCurrentIndex({}); painted.graph->scene()->clearSelection(); QCoreApplication::processEvents();
+        QPoint point; int row = -1;
+        for (auto* item : painted.graph->scene()->items()) {
+            if (!item->data(0).isValid() || !item->flags().testFlag(QGraphicsItem::ItemIsSelectable)) continue;
+            const auto candidate = painted.graph->mapFromScene(item->sceneBoundingRect().center());
+            if (painted.graph->viewport()->rect().contains(candidate) && painted.graph->itemAt(candidate) == item) {
+                point = candidate; row = item->data(0).toInt(); break;
+            }
+        }
+        QVERIFY(row >= 0);
+        operation.restart(); QTest::mouseClick(painted.graph->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        QVERIFY(wait([&]{ return view->HasSelection() && table->currentIndex().row() == row; }));
+        graphClicks.push_back(operation.nsecsElapsed() / 1000000.0);
+    }
+    const auto wrong = temporary.filePath("broken.scd"); QVERIFY(WriteFile(wrong, "<SCL><IED>"));
+    service->Open(wrong); QVERIFY(wait([&]{ return service->state() == SclAnalysisService::State::Failed; }));
+    QCOMPARE(service->snapshot(), snapshot);
+    const auto unsupported = temporary.filePath("unsupported.ssd"); QVERIFY(WriteFile(unsupported, VirtualFixture()));
+    service->Open(unsupported); QCOMPARE(service->state(), SclAnalysisService::State::Failed);
+    QCOMPARE(service->snapshot(), snapshot);
+    open("virtual-inputs"); QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs); }));
+    QVERIFY(view->Result()->document == snapshot->analysis.document);
+    filter->setText("cancel-new-range"); operation.restart(); cancel->click();
+    QVERIFY(wait([&]{ return QThreadPool::globalInstance()->activeThreadCount() == 0; }));
+    const auto pendingCancelMs = operation.nsecsElapsed() / 1000000.0;
+    QVERIFY(!view->Result());
+    open("virtual-outputs"); QVERIFY(cancel->isEnabled());
+    operation.restart(); cancel->click();
+    QVERIFY(wait([&]{ return QThreadPool::globalInstance()->activeThreadCount() == 0 && !cancel->isEnabled(); }));
+    const auto activeCancelMs = operation.nsecsElapsed() / 1000000.0;
+    QVERIFY(!view->Result());
+    if (local.isEmpty()) {
+        QVERIFY(WriteFile(fixture, VirtualCapacityFixture() + "\n"));
+        QVERIFY(wait([&]{ return service->sourceChanged(); }));
+        service->Reload();
+        QVERIFY(wait([&]{ return service->state() == SclAnalysisService::State::Ready && service->snapshot() != snapshot; }));
+        QVERIFY(service->snapshot()->analysis.sha256 != snapshot->analysis.sha256);
+        open("virtual-inputs"); QVERIFY(wait([&]{ return readyPaint(SclVirtualPageKind::Inputs); }));
+        QCOMPARE(view->Result()->document, service->snapshot()->analysis.document);
+        QVERIFY(!view->HasSelection());
+    }
+    service->Close(); QVERIFY(wait([&]{ return service->state() == SclAnalysisService::State::Idle && !view->Result(); }));
+    heartbeat.stop(); QVERIFY(!gaps.empty());
+    qInfo().noquote() << "T5.5 GUI" << (local.isEmpty() ? "capacity" : "local") << QGuiApplication::platformName()
+        << "ReadyMs" << ready << "firstPaintMs" << firstFrame << "filterP95Ms" << VirtualP95(filters)
+        << "pageP95Ms" << VirtualP95(pages) << "traceP95Ms" << VirtualP95(traces) << "scrollP95Ms" << VirtualP95(scrolling)
+        << "graphLayoutMs" << graphLayouts[0] << graphLayouts[1] << "graphClickP95Ms" << VirtualP95(graphClicks)
+        << "pendingCancelMs" << pendingCancelMs << "activeCancelMs" << activeCancelMs
+        << "heartbeatP95Ms" << VirtualP95(gaps) << "heartbeatMaxMs" << *std::max_element(gaps.begin(), gaps.end())
+        << "heartbeatSamples" << gaps.size() << "peakWorkingSetBytes" << Memory().peakWorkingSet;
 }

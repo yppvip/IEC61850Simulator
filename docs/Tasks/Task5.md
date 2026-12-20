@@ -1,6 +1,6 @@
 # Task 5 · SCL 虚端子与虚回路分析设计及开发规划
 
-2026-12-19 · 设计方案已获用户批准。调研基线 `8ade3f0`，T5.0 开发前技术基线 `ea31f3c`。T5.1、T5.2 设计阶段和 T5.0 技术探针已完成，用户已确认 T5.0 验收。T5.3、T5.4 实施与验证记录见本篇末尾。下文的 P0/P1/P2 为产品优先级。
+2026-12-19 · 设计方案已获用户批准。调研基线 `8ade3f0`，T5.0 开发前技术基线 `ea31f3c`。T5.1、T5.2 设计阶段和 T5.0 技术探针已完成，用户已确认 T5.0 验收。T5.3、T5.4、T5.5 实施与验证记录见本篇末尾。下文的 P0/P1/P2 为产品优先级。
 
 ## 1. 背景与目标
 
@@ -563,7 +563,7 @@ T5.0 已记录 CPU、RAM、OS、Qt/GCC、构建类型、Git SHA、SCD SHA、构�
 | 2026-12-19 T5.0 | 已执行 | 独立技术探针、真实文件候选对账、15 项脱敏边界观察、同机性能基线及相关回归。详见第 17 节。 |
 | 2026-12-19 T5.3 | 已执行，内部验收通过 | 共享关联、端子/关系/聚合/诊断查询与稳定分页；真实文件 190/190 原文位置对账、34/34 相关回归及同机性能门槛通过，见下节。 |
 | 2026-12-20 T5.4 | 已执行，内部功能验证通过 | 端子、回路、图、规则和 CSV 闭环，37 项相关 CTest 分批通过，见下节。 |
-| T5.5 | 待实施 | 综合回归、独立人工核对与交付验证。 |
+| 2026-12-20 T5.5 | 内部验证与本机交付通过，人工复核待验 | 全量 CTest 47/47、最终专项 7/7、同机性能、原生 Qt、独立 XML 对账及运行包通过。独立人工工程复核由本轮用户明确保留待验。 |
 
 T5.0 的完成定义为既有关系算法的技术行为可复现、实际 SCD 与独立调查一致、关键风险有可执行合成用例、性能与回归证据保留且正式关联代码未修改。用户已确认上述门槛通过。
 
@@ -639,3 +639,62 @@ T5.3a–T5.3d 核心内部验收通过，可作为 T5.4 的实现基线。T5.4 �
 既有 `SclTaskLocal` 最终批次因环境变量未传入而跳过，补齐显式文件参数后 3 通过、0 失败、0 跳过，Ready 3,462 ms（`native-lazy-local-existing-explicit.txt`）。两次真实工程批次的 SHA-256 读取前后均一致（`acceptance-lazy-status.json`、`local-existing-explicit-status.json`）。本轮最终构建及源码证据归档见 `final-manifest.json`。
 
 T5.4a–T5.4d 开发及内部功能验证通过，可进入 T5.5 综合质量验证与交付。完整 GUI 首帧、过滤反馈、心跳及容量同机复测、独立人工工程走查、实际跨屏和交付验证纳入 T5.5。VC008/VC011 保留未实施状态；真实工程关联仍为文件证据中的候选，待取得相应额外映射再验证。
+
+## T5.5 综合质量验证与交付
+
+本轮以提交 `7fd3984` 的 T5.4 实现为起点，沿用第 18 节门槛与 T5.0 冻结复跑基线。证据目录为 `build/task5-t55/acceptance-20261220/`。用户确认本轮无人进行独立人工工程核对，该门槛保留待验；真实文件及复核明细仅留本地。正式规则版本维持 `virtual-circuit-0.1`；VC008/VC011 仍为 NotImplemented。
+
+### 规则、兼容与文件证据
+
+`SclVirtualCircuitTest` 新增兼容和规则覆盖矩阵、排他并发 CSV、原始多行/Unicode/公式形态字段及另一快照拒绝。合成样本覆盖同 IED 入/出方向、GOOSE/SV 明确路径、双 SubNetwork 端点去重语义、私有命名空间、重复 intAddr、缺数据集及成员、全部当前执行的九项规则和受限/未实施覆盖。Reader 与 GUI 文件类型能力分别核对，GUI 仍支持 ICD/SCD/CID/CCD；其他后缀只有 Reader 直接解析证据。
+
+真实 SCD 使用项目正式查询及独立 Expat XML 结构对账。24 IED、44 AP、44 Server、190 ExtRef、36/11 个 GOOSE/SV 控制、1,495/264 个发布成员出现项、42 个网络声明及 42 个设备关系与基线一致。全部 190 条关系的 ExtRef/FCDA/控制行、FCDA 原始序号、服务及发布 FC 相符（67 GOOSE、123 SV）；0 明确，190 唯一候选，144 个不同输出成员，其中 29 个具多接收声明，全部成员前向及各输入反向集合一致。5 个 GOOSE 缺端点控制的原文位置全部一致。SHA-256 为 `1e46b6fc5255407e0663d63d7f9ccb8bc07ccfa457906157bf125c7c6b0fd7fe`，独立核对前后一致。独立脚本 `tests/prototypes/scl_virtual_p0/VerifyLocalScd.py` 输出 `independent-xml-and-review.json`，含至少 12 个输入、两个扇出组及 5 个缺端点控制的人工复核清单（状态均为 pending）。程序对账与独立人工确认分别记录。
+
+人工操作表为本地 `manual-review-checklist.md`，12 个样项覆盖 8 GOOSE、4 SV、4 FCD、8 个 DA 引用及收发各两个不同 AP，连同 5 个未见端点控制均标待验。
+
+### 同机性能
+
+五次独立进程重新链接当前 `SclAnalysis/SclApplication` 的原 T5.0 探针，Debug、Qt 6.12.1 / GCC 16.2.0，源文件相同、无主动清理系统文件缓存。按原 Ready +15% 与峰值工作集 +20% 工程门槛复核。
+
+| 指标 | T5.0 冻结复跑 | T5.5 | 增量 |
+| --- | ---: | ---: | ---: |
+| 服务 Ready 中位（ms） | 3,290.38 | 3,391.15 | +3.06% |
+| 服务峰值工作集最大（MiB） | 100.88 | 102.91 | +2.02% |
+| 分阶段构建中位（ms） | 3,261.94 | 3,380.56 | +3.64% |
+| 分阶段峰值工作集最大（MiB） | 98.79 | 101.13 | +2.37% |
+
+加载及内存两项通过。五个服务进程均解析 190 条候选、0 明确，逐次 `file-*.json`、`staged-*.json` 及 `timings.json` 保留。核心 10 倍规模合成 17,760 个成员、1,920 个输入、480 个流，四类查询 P95 最大 8.75 ms；真实文件五类查询 P95 最大 12.94 ms，低于后台查询 300 ms 工程目标。Qt 计时采用表格或图 viewport 的实际绘制事件和请求代次，过滤包含 160 ms 防抖，分页/追踪从动作到当前结果绘制，点选以实际 QTest 鼠标点击及选中键为反馈，10 ms Qt 定时心跳独立记录。
+
+第一轮 Qt 原生真实文件五次进程（1280×800/DPR 1）结果如下，每轮过滤、分页、滚动、图边点选各 20 次，追踪 10 次。表中为各轮 P95 或单次项目的最大值，保留每轮原始日志 `ui-quality-local-1.txt` 至 `ui-quality-local-5.txt`。
+
+| 项目 | 实测最大值（ms） |
+| --- | ---: |
+| 首个输入页绘制 | 212.54 |
+| 过滤反馈 P95（含防抖） | 234.24 |
+| 翻页 P95 / 追踪 P95 | 63.52 / 24.51 |
+| 可见行滚动 P95 | 20.41 |
+| 两次焦点图布局与绘制 | 47.98 |
+| 图边点选 P95 | 13.14 |
+| 10 ms 定时器心跳 P95 / 最大实测间隔 | 25.26 / 160.92 |
+
+点选反馈低于 150 ms 工程目标，过滤、分页及追踪连同绘制的实测时间低于 300 ms。心跳完整记录，包括打开、截图、页面切换和取消阶段的长间隔，主要时延仍以同口径实际测量为准。容量原生样本为 133 IED、1,408 个输入、133 条设备关系，单页 100 条，设备图 64 节点和 65 条线，余量明确计数；长字段查看及原值复制在 Windows 原生进行，右键菜单命中和图边实际点击通过（`ui-quality-native-capacity.txt`）。
+
+### 关联回归
+
+首轮新增规则矩阵曾少覆盖 VC005，调整合成工程增加独立完整发布数据集，复测覆盖九项执行规则，全核心 11 通过、0 失败、0 跳过（`core-quality-first.txt`、`core-quality-retry.txt`）。新增 `SclVirtualQualityWorkflow` 后默认全量串行 CTest 47/47 通过，总 266.56 秒，历史旧主窗聚合 27.49 秒、设置 29.81 秒，均在原 30 秒门槛内（`full-regression.xml`、`full-regression.log`）。该两项余量较小，历史失败日志保留。正式应用及测试构建、Qt 插件递归部署通过（`build-quality.log`）。
+
+原生 Windows 100%/150%/200% 缩放各三档业务场景 9/9 通过，实际 DPR 为 1/1.5/2，200% 受本机可用桌面限制，窗口为 962×531 逻辑像素。既有及新虚回路真实文件工作台只读流程均 3 通过（含初始化及清理），既有工作台 Ready 3,494 ms。`native-*.txt`、`screens-native-*` 及 `acceptance-status.json` 保留证据。程序图像抽查包括浅/深色、英文长表头、短窗抽屉和容量图，实体跨屏与独立人工走查缺证据。
+
+后续补充断言覆盖前缀 namespace、ServerAt 环、CCD、GUI 不支持的文件后缀、活动查询取消及关闭前重载。ServerAt 环的初次测试曾错误期待确认关系，经核对 `ReferenceResolver::sourceLn` 的完整 Server 搜索契约，更正为 Blocked/Unsupported、无确定关系且搜索未完整；未修改原领域判定。活动取消过程在原生容量与真实文件分别 10.57/18.90 ms 排空，原始日志 `ui-quality-native-capacity-final.txt`、`ui-quality-native-local-final.txt`。离线 SVG 拓扑脚本通过（`topology-test.log`）。该轮启动测试新增显式隔离 QSettings 路径，`RedisStartupTest` 以 7.08 秒通过原限制（`final-targeted.xml`）。
+
+大容量图视觉复核发现整体适应后字体过小，最终调整为较大图在适应缩放低于 0.75 时默认聚焦可读局部；显式适应及全图滚动不受限，修复从小于 0.12 的全图缩放继续 Ctrl+滚轮放大。最终容量测试断言默认视角、适应及滚轮实际缩放，离屏截图 `screens-delivery-offscreen/capacity-graph.png`。最终核心 11/11 通过，十倍合成、真实文件查询 P95 最大分别 11.02 ms、15.43 ms（`core-delivery.txt`），与前轮同样通过后台 300 ms 目标。原生程序和最终全量构建均成功（`build-delivery.log`）。
+
+最终构建的 7 项受补丁影响的 CTest 7/7 通过，含原主窗聚合 27.44 秒、虚回路工作流 14.72 秒、容量工作流 7.24 秒及 Redis 启动 7.03 秒（`delivery-regression.xml`、`delivery-regression.log`）。最终原生三档 DPI 再次 9/9 通过，容量/真实 GUI 各 3 通过、0 失败、0 跳过。终轮容量的过滤、翻页、追踪、图点选 P95 分别为 245.90/58.06/21.99/11.81 ms，图两次布局及绘制最大 61.46 ms，活动取消排空 9.64 ms，心跳最大间隔 149.57 ms。终轮真实文件的首帧 199.24 ms，过滤、翻页、追踪、图点选 P95 分别为 224.97/61.08/23.99/12.66 ms，活动取消排空 20.30 ms，心跳最大间隔 151.01 ms。见 `ui-quality-delivery-native-capacity.txt`、`ui-quality-delivery-native-local.txt`、`delivery-native-*.txt`、`delivery-regression-status.json`。最终容量截图 `screens-delivery-capacity/capacity-graph.png` 已抽查可读局部，密集扇出仍可滚动、缩放及转列表查阅。
+
+### 运行包与验收结论
+
+最终 Debug Windows x64 内部运行包 `delivery-final/IEC61850Simulator-Task5-Windows-x64.zip`，在线模型读取 ON、实验 MMS 仿真及单位副本导出 OFF。清单记录 138 个文件（50 个 EXE/DLL），包含 `modelread/Terminology.sqlite`、QSQLITE、Qt 与递归 DLL、依赖许可证及便携 Redis 配置。包内不含真实工程、测试程序、QtTest 或 Redis 可执行服务，Redis `autoStart=false`。全部所需工具链许可证目录均已取得（ICU 独立许可证亦已复制）；依赖来源见 `licenses/DEPENDENCIES.md` 及 `package.json`。首轮打包误沿用清洁 PATH，缺 Git 而中止，保留 `package.log` 和该目录；使用正常开发 PATH 在新目录打包成功（`package-final.log`）。
+
+`VerifyTask5Package.ps1` 将 ZIP 解压至独立 `deployment-smoke-final/`，核验逐文件散列、配置与依赖，PATH 仅为 `C:\WINDOWS\System32;C:\WINDOWS`。隐藏启动真实 Windows 应用进程，确认原生 HWND、包内 Qt/ADS/qwindows 等 33 个运行模块、无 MSYS2 开发路径 DLL，Redis 现有实例健康检查可用，正常退出码 0，隔离 INI 设置落盘。`deployment-smoke-final/result.json` 记录全部证据。ZIP SHA-256 为 `B0321D38B726ABE2AC721547DCE27B3A350A646C6DED18C1F48096E23D722181`。
+
+T5.5 的内部自动化、同机性能、真实文件程序对账、原生界面及本机运行包交付门槛已通过。最终核心 195 条候选/缺端点原始行证据与独立对账使用的日志逐条一致，各轮真实 SCD SHA 均未改变。用户确认的独立人工工程复核、实际跨屏设备验证、VC008/VC011 及完整 XSD/现场协议验证按 [VALIDATION](../VALIDATION.md) 保留。最终源码、构建、测试、性能和交付散列见本轮 `final-manifest.json`。

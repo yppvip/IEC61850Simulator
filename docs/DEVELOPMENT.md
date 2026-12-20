@@ -36,6 +36,8 @@ SclObjectEvidence、MMS/单位查询共用原解析证据；声明、实例配�
 
 [T5.4 工作台](Tasks/Task5.md#t54-qt-工作台与可视化) 由 `SclVirtualCircuitView` 接入 `SclTaskPages` 和 `SclTaskBrowser::Location`；`SclWorkspace` 统一管理六组路由、四页检查器、历史和原文。虚回路中央控件首次进入时创建。后台采用 QtConcurrent 单活动及最新待处理请求，独立取消、逐代匹配文档及 SHA；表格用 QAbstractTableModel 和 `SclTableInteraction` 保留原值、测高和稳定行键。AP/Server/LD/LN 及收发装置、方向、服务、状态、规则级别均为快照键过滤；同源信号只以已解析完整访问形态查多个 FCDA 出现项。`SclVirtualCircuitPresentation` 被列表和 CSV 共用，设备/信号图后台生成有界坐标，Qt 创建可选择的实线/虚线及标签。CSV 当前页/所有匹配由同一冻结结果或查询重放，最多 20,000,000 查询工作量，超限不发布全匹配文件；文件采用同目录临时文件及排他发布，`CsvRecord` 处理每个文本单元格，记录结构路径和行号、原始序号、SHA、筛选及规则覆盖。SCL ADS v3、协议库与依赖保持原版本。
 
+[T5.5 验证与交付](Tasks/Task5.md#t55-综合质量验证与交付) 中，较大图初始缩放过小时，以 0.75 倍局部视角围绕焦点显示，显式适应全图后仍可继续放大；原有图坐标、分页预算和关系键不变。`SclVirtualCircuitTest` 增加执行规则及覆盖、文件兼容、安全并发导出和真实正反向对账；`SclVirtualQualityWorkflow` 增加真实绘制、容量、长值、菜单、取消和重载断言。真实 XML 对账由 `tests/prototypes/scl_virtual_p0/VerifyLocalScd.py` 独立执行，仅生成本地明细。内部 Windows Debug 运行包使用 `scripts/PackageTask12.ps1 -Task5` 及 `scripts/VerifyTask5Package.ps1` 验证，应用启动测试通过 `IEC61850_TEST_SETTINGS_DIR` 隔离 INI 设置。
+
 规则目录为 [SCL / MMS](SclRules.md) 和 [单位](SclUnitRules.md)。完整 XSD、CDC/NSD 和在线符合性是独立后续门槛。
 
 ## UI 所有权与状态

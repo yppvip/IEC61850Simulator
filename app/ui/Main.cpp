@@ -3,6 +3,7 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QLabel>
+#include <QSettings>
 
 #include "ApplicationLogger.hpp"
 #include "MainWindow.hpp"
@@ -14,6 +15,12 @@
 int main(int argc, char* argv[])
 {
     QApplication application(argc, argv);
+    const auto testSettings = qEnvironmentVariable("IEC61850_TEST_SETTINGS_DIR");
+    if (!testSettings.isEmpty()) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, testSettings);
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, testSettings);
+    }
     iec61850sim::InstallApplicationLogger();
     iec61850sim::AppSettings settings(&application);
     iec61850sim::ThemeManager theme(settings,&application);

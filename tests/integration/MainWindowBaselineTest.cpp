@@ -416,6 +416,7 @@ private slots:
     void SclVirtualWorkflow_data();
     void SclVirtualWorkflow();
     void SclVirtualLocal();
+    void SclVirtualQuality();
     void SclConnectionsFlow();
     void SclMmsWorkbench();
     void SclTask8VoltageBaseline();

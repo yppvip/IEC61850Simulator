@@ -99,7 +99,8 @@ protected:
     void wheelEvent(QWheelEvent* event) override {
         if(event->modifiers().testFlag(Qt::ControlModifier)) {
             const double factor=event->angleDelta().y()>0?1.25:0.8;
-            if(transform().m11()*factor>=0.12 && transform().m11()*factor<=6) {
+            const double next=transform().m11()*factor;
+            if((factor>1 && next<=6) || (factor<1 && next>=0.12)) {
                 setTransformationAnchor(AnchorUnderMouse);scale(factor,factor);
             }
             event->accept();return;
@@ -765,7 +766,17 @@ void SclVirtualCircuitView::DrawGraph()
     else m_graphStatus->setText(UiText("已绘制 %1 / 当前页 %2 · 未绘制 %3 · 边 %4 · 实线明确 / 虚线候选").arg(drawn).arg(shown).arg(shown-drawn).arg(drawnEdges)
         +(m_request.kind==SclVirtualPageKind::Devices?UiText(" · 输入数 / 关系数"):QString{}));
     m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-20,-20,20,20)); m_graph->resetTransform();
-    if(drawn) m_graph->fitInView(m_scene->sceneRect(),Qt::KeepAspectRatio);
+    if(drawn) {
+        m_graph->fitInView(m_scene->sceneRect(),Qt::KeepAspectRatio);
+        // For a tall fan-out, fitting the entire scene makes node labels and
+        // edge hit areas unusably small. Start at a readable local view; the
+        // explicit Fit action remains available for an overview.
+        if(plan.nodes.size()>8 && m_graph->transform().m11()<0.75) {
+            m_graph->resetTransform();
+            m_graph->scale(0.75,0.75);
+            m_graph->centerOn(plan.nodes.front().position+QPointF(82,26));
+        }
+    }
 }
 void SclVirtualCircuitView::RequestExport(bool allMatches)
 {

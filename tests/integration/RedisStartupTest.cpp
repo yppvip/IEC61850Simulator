@@ -98,6 +98,7 @@ void RedisStartupTest::Startup()
     {
         QProcess application;
         auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(QStringLiteral("IEC61850_TEST_SETTINGS_DIR"), directory.filePath(QStringLiteral("settings")));
         environment.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         environment.insert(QStringLiteral("QT_QPA_PLATFORM_PLUGIN_PATH"), runtimeDirectory.filePath(QStringLiteral("platforms")));
         environment.insert(QStringLiteral("PATH"), QFileInfo(ApplicationPath).absolutePath()

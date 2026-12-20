@@ -21,6 +21,8 @@ P4 内部验收使用此固定提交的静态链接构建，运行包依赖和�
 
 Task3 的本地术语查询使用选定 Qt 工具链的 QtSql 和 QSQLITE。UCRT64 验证使用 Qt 6.12.1，`sqldrivers/qsqlite.dll` 由 DeployRuntime 部署，`libsqlite3-0.dll` 由递归依赖检查纳入。构建数据库使用 Python 3.8+ 标准库 `sqlite3`，术语源数据随仓库维护。 [Task3 P2](../docs/Tasks/Task3.md#9-p2-采集与证据)
 
+Task5 T5.5 内部运行包沿用既有依赖及在线只读 MMS 构建配置；包内保留 QSQLITE 插件、术语数据库、实际运行 DLL、Qt/ADS/hiredis/libIEC61850 及工具链依赖许可证。独立 XML 验收脚本仅使用 Python 标准库，未进入应用运行包。综合交付与证据见 [Task5 T5.5](../docs/Tasks/Task5.md#t55-综合质量验证与交付)。
+
 ## Task4 T4.0 回环技术探针（2026-12-17）
 
 服务端复用已有 libIEC61850 归档、校验值及关闭二层和可路由 GOOSE/SV 的构建选项。独立客户端使用 IEC61850bean 1.9.0 和 ASN1bean 1.12.0（Apache-2.0），搭配 SLF4J API/NOP 1.7.25（MIT）。ECJ 4.6.1（EPL-1.0）只负责编译探针 Java 文件，验证使用现有 Java 8 和 Python 3。脚本从 Maven Central 获取这些固定版本，核验 SHA-256，或从本地目录读取并核验相同文件。JAR、库构建和产物存于各次本机 build 目录。探针无需安装驱动，也未将客户端、编译器或协议服务加入主程序构建。 [复跑脚本](../tests/prototypes/iedsim_p0/RunIedSimProbe.ps1) · [IEC61850bean](https://central.sonatype.com/artifact/com.beanit/iec61850bean/1.9.0) · [ASN1bean](https://central.sonatype.com/artifact/com.beanit/asn1bean/1.12.0) · [SLF4J 许可证](https://www.slf4j.org/license.html) · [ECJ](https://central.sonatype.com/artifact/org.eclipse.jdt.core.compiler/ecj/4.6.1)
