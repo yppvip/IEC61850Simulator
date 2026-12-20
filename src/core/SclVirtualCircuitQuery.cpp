@@ -43,6 +43,13 @@ bool OutputKeyActive(const SclVirtualKey& key)
     return key.control != NoNode || key.member != NoNode || key.ordinal != 0;
 }
 
+bool SignalMatches(const std::optional<SclVirtualSignalKey>& key,const Reference* ref)
+{
+    return !key || (ref && ref->state==LinkState::Resolved && ref->logicalNode==key->logicalNode
+        && ref->doPath==key->doPath && ref->daPath==key->daPath && ref->functionalConstraint==key->fc
+        && ref->arrayDimension==key->arrayDimension && ref->arrayIndex==key->arrayIndex && ref->wholeArray==key->wholeArray);
+}
+
 const Reference* ReferenceAt(const SclSnapshot& snapshot, int index)
 {
     return index >= 0 && index < int(snapshot.analysis.references.size())
@@ -356,6 +363,7 @@ bool Query::MatchLink(const SclTaskIndex::MemberLink& link)
         || (request.key.control != NoNode && request.key.control != link.control)
         || (request.key.member != NoNode && request.key.member != ref.source)
         || (request.key.ordinal != 0 && request.key.ordinal != ref.memberOrdinal)
+        || !SignalMatches(request.signal,&ref)
         || (request.state && *request.state != link.state)
         || (request.service && *request.service != SclPublicationService(doc, link.control))
         || (request.declaredService && *request.declaredService != Attr(input.node, "serviceType"))
@@ -369,6 +377,11 @@ bool Query::MatchLink(const SclTaskIndex::MemberLink& link)
 bool Query::MatchInput(const SclTaskIndex::Input& input)
 {
     const auto& request = result.request;
+    if(request.inputGroup) {
+        const auto group=input.state==SclVirtualState::Confirmed?SclVirtualInputGroup::Confirmed:
+            InputLinks(index,input.node).empty()?SclVirtualInputGroup::Other:SclVirtualInputGroup::Candidates;
+        if(*request.inputGroup!=group) return false;
+    }
     if ((request.key.input != NoNode && request.key.input != input.node)
         || (request.state && *request.state != input.state)
         || (request.declaredService && *request.declaredService != Attr(input.node, "serviceType")))
@@ -376,7 +389,7 @@ bool Query::MatchInput(const SclTaskIndex::Input& input)
     const auto* ref = ReferenceAt(snapshot, input.dataReference);
     const auto sender = ref && ref->state == LinkState::Resolved ? ref->logicalNode : NoNode;
     if (!ScopePair(sender, input.node)) return false;
-    if (!OutputKeyActive(request.key) && (!request.service || *request.service == InputService(input))
+    if (!OutputKeyActive(request.key) && !request.signal && (!request.service || *request.service == InputService(input))
         && InputText(input, ref)) return true;
     for (const auto link : InputLinks(index, input.node))
     {
@@ -423,6 +436,7 @@ bool Query::MatchOutput(const SclTaskIndex::Stream& stream, NodeId member, int o
     if ((request.key.control != NoNode && request.key.control != stream.control)
         || (request.key.member != NoNode && request.key.member != member)
         || (request.key.ordinal != 0 && request.key.ordinal != ordinal)
+        || !SignalMatches(request.signal,ref)
         || (request.service && *request.service != stream.service)
         || (request.state && *request.state != OutputReception(stream, member, ref, true).state)) return false;
     const auto sender = ref && ref->state == LinkState::Resolved ? ref->logicalNode : stream.control;
@@ -649,7 +663,7 @@ void Query::EmitLink(int linkIndex, bool devices)
 
 void Query::EmitUnresolved(const SclTaskIndex::Input& input, bool devices)
 {
-    if (OutputKeyActive(result.request.key) || !MatchInput(input)) return;
+    if (OutputKeyActive(result.request.key) || result.request.signal || !MatchInput(input)) return;
     ++result.unresolvedInputs;
     if (!devices && Accept())
     {
@@ -725,7 +739,7 @@ void Query::EmitIssue(int rule, SclVirtualSeverity severity, SclVirtualState sta
         || (request.declaredService && *request.declaredService != declaredService)
         || !ScopePair(sender, receiver)) return;
     const auto id = result.ruleCoverage.at(rule - 1).id;
-    if (!request.text.isEmpty() && !Text(id) && !Text(detail) && !Text(impact) && !Text(suggestion)
+    if (!request.text.isEmpty() && !Text(id) && !Text(QString::fromLatin1(baseRule)) && !Text(detail) && !Text(impact) && !Text(suggestion)
         && !Text(Attr(node, "intAddr")) && !Text(Attr(node, "doName"))
         && !Text(Attr(node, "name")) && !Text(SclTaskPath(doc, node, true))) return;
     if (!Accept()) return;
@@ -982,6 +996,13 @@ SclVirtualSummary SummarizeSclVirtualCircuits(const SclSnapshot& snapshot, TaskC
         link.bound ? ++summary.confirmedRelations : ++summary.candidateRelations;
     }
     return summary;
+}
+
+std::optional<SclVirtualSignalKey> SclVirtualSignalForMember(const SclSnapshot& snapshot,Scl::NodeId member)
+{
+    const auto* ref=MemberReference(snapshot,member);
+    if(!ref || ref->state!=LinkState::Resolved || ref->logicalNode==NoNode) return std::nullopt;
+    return SclVirtualSignalKey{ref->logicalNode,ref->doPath,ref->daPath,ref->functionalConstraint,ref->arrayDimension,ref->arrayIndex,ref->wholeArray};
 }
 
 SclVirtualPage QuerySclVirtualCircuits(const SclSnapshot& snapshot, SclVirtualRequest request, TaskControl* task)

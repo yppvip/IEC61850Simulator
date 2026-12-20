@@ -97,6 +97,7 @@ add_library(SclApplication STATIC src/core/SclAnalysisService.cpp src/core/SclAn
     src/core/SclReferenceTrace.cpp src/core/SclReferenceTrace.hpp
     src/core/SclConnections.cpp src/core/SclConnections.hpp
     src/core/SclVirtualCircuitQuery.cpp src/core/SclVirtualCircuitQuery.hpp
+    src/core/SclVirtualCircuitPresentation.cpp src/core/SclVirtualCircuitPresentation.hpp
     src/core/SclRelationGraph.cpp src/core/SclRelationGraph.hpp
     src/core/SclTaskIndex.cpp src/core/SclTaskIndex.hpp src/core/SclTaskQuery.cpp src/core/SclTaskDetails.cpp
     src/core/SclDescriptionResolver.cpp src/core/SclDescriptionResolver.hpp
@@ -212,6 +213,7 @@ add_executable(${AppTarget}
     src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp
     src/gui/SclDataSetView.cpp src/gui/SclDataSetView.hpp
     src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
+    src/gui/SclVirtualCircuitView.cpp src/gui/SclVirtualCircuitView.hpp
     src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
     src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
     src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
@@ -453,6 +455,7 @@ if(BUILD_TESTING)
             ${SclMmsGuiSources}
             src/gui/SclTableInteraction.cpp src/gui/SclTableInteraction.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
+            src/gui/SclVirtualCircuitView.cpp src/gui/SclVirtualCircuitView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp)
         target_include_directories(SclTaskPagesTest PRIVATE src/gui)
         target_link_libraries(SclTaskPagesTest PRIVATE SclApplication Qt${QT_VERSION_MAJOR}::Concurrent
@@ -476,6 +479,7 @@ if(BUILD_TESTING)
             src/gui/modelread/ModelReadSettingsView.cpp src/gui/modelread/ModelReadSettingsView.hpp
             src/gui/modelread/ModelReadP3Views.cpp src/gui/modelread/ModelReadP3Views.hpp
             src/gui/SclConnectionView.cpp src/gui/SclConnectionView.hpp
+            src/gui/SclVirtualCircuitView.cpp src/gui/SclVirtualCircuitView.hpp
             src/gui/SclTaskPages.cpp src/gui/SclTaskPages.hpp
             src/gui/SclTaskBrowser.cpp src/gui/SclTaskBrowser.hpp
             src/gui/MainWindow.cpp src/gui/MainWindowShell.cpp src/gui/UtilityViews.cpp src/gui/CommandPalette.cpp src/gui/MainWindow.hpp src/gui/SclWorkspaceNavigation.cpp src/gui/SclWorkspace.cpp src/gui/SclWorkspace.hpp
@@ -542,6 +546,8 @@ if(BUILD_TESTING)
         set_tests_properties(SclAdvancedEvidenceWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclObjectEvidenceWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         add_test(NAME SclMmsAttributeWorkflow COMMAND MainWindowBaselineTest SclTask8AttributeWorkflow)
+        add_test(NAME SclVirtualCircuitWorkflow COMMAND MainWindowBaselineTest SclVirtualWorkflow -o -,txt)
+        set_tests_properties(SclVirtualCircuitWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         set_tests_properties(SclMmsAttributeWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME SclReferenceMenus COMMAND MainWindowBaselineTest SclTask8ReferenceMenus)
         set_tests_properties(SclReferenceMenus PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)

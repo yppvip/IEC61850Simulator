@@ -413,6 +413,9 @@ private slots:
     void SclMmsBaseline();
     void SclTaskViewFlow();
     void SclTaskLocal();
+    void SclVirtualWorkflow_data();
+    void SclVirtualWorkflow();
+    void SclVirtualLocal();
     void SclConnectionsFlow();
     void SclMmsWorkbench();
     void SclTask8VoltageBaseline();
@@ -3629,6 +3632,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 
 #include "Task12ShellWorkflow.hpp"
 #include "Task12NavigationWorkflow.hpp"
+#include "SclVirtualWorkflow.hpp"
 #include "Task12InspectorWorkflow.hpp"
 #include "Task12ModelReadWorkflow.hpp"
 #include "Task3ModelReadWorkflow.hpp"

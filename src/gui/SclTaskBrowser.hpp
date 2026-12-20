@@ -4,6 +4,7 @@
 #include "SclTaskPages.hpp"
 #include "SclConnectionView.hpp"
 #include "SclMmsView.hpp"
+#include "SclVirtualCircuitView.hpp"
 #include <QTimer>
 #include <optional>
 
@@ -30,6 +31,7 @@ public:
         int topOffset = 0;
         SclConnectionView::Location publication;
         SclMmsView::Location mms;
+        SclVirtualCircuitView::Location virtualCircuit;
     };
 
     explicit SclTaskBrowser(QWidget* parent);
@@ -42,6 +44,7 @@ public:
     bool IsSignalPage() const;
     bool IsPublicationPage() const;
     bool IsMmsPage() const { return m_page == SclTaskPages::Mms; }
+    bool IsVirtualPage() const { return m_page == SclTaskPages::VirtualCircuits; }
     QString SignalPath() const;
     std::shared_ptr<const SclUnitPresentation> Units() const { return IsSignalPage() ? m_detail.units : nullptr; }
     void LocateSignal();
@@ -56,6 +59,7 @@ signals:
     void SignalDetailChanged(const QString& path, const QString& html);
     void SignalPageChanged();
     void SignalSelectionChanged();
+    void OpenVirtualRequested(const SclVirtualRequest& request);
 
 private:
     bool eventFilter(QObject*, QEvent*) override;

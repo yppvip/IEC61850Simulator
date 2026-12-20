@@ -9,6 +9,7 @@ enum class SclVirtualPageKind { Inputs, Outputs, Relations, Devices, Issues };
 enum class SclVirtualDirection { Either, Incoming, Outgoing };
 enum class SclVirtualShape { Unknown, Object, Attribute, Structure, Indexed, WholeArray };
 enum class SclVirtualSeverity { Error, Warning, Info, Unknown };
+enum class SclVirtualInputGroup { Confirmed, Candidates, Other };
 
 struct SclVirtualScope
 {
@@ -24,15 +25,27 @@ struct SclVirtualKey
     int ordinal = 0;
 };
 
+// Exact source signal view; several publication occurrences can share this
+// key. The logical node anchors the effective Server and its type context.
+struct SclVirtualSignalKey
+{
+    Scl::NodeId logicalNode = Scl::NoNode;
+    QString doPath, daPath, fc;
+    int arrayDimension = -1, arrayIndex = -1;
+    bool wholeArray = false;
+};
+
 struct SclVirtualRequest
 {
     SclVirtualPageKind kind = SclVirtualPageKind::Inputs;
     SclVirtualScope focus, sender, receiver;
     SclVirtualDirection direction = SclVirtualDirection::Either;
     SclVirtualKey key;
+    std::optional<SclVirtualSignalKey> signal;
     std::optional<SclVirtualService> service;
     std::optional<QString> declaredService;
     std::optional<SclVirtualState> state;
+    std::optional<SclVirtualInputGroup> inputGroup;
     std::optional<SclVirtualSeverity> severity;
     QString text;
     int offset = 0, pageSize = 100, workLimit = 100000;
@@ -153,6 +166,7 @@ struct SclVirtualPage
 };
 
 SclVirtualSummary SummarizeSclVirtualCircuits(const SclSnapshot& snapshot, Scl::TaskControl* task = nullptr);
+std::optional<SclVirtualSignalKey> SclVirtualSignalForMember(const SclSnapshot& snapshot,Scl::NodeId member);
 SclVirtualPage QuerySclVirtualCircuits(const SclSnapshot& snapshot, SclVirtualRequest request,
                                      Scl::TaskControl* task = nullptr);
 }

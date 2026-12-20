@@ -1,4 +1,5 @@
 #include "SclVirtualCircuitQuery.hpp"
+#include "SclVirtualCircuitPresentation.hpp"
 #include "SclConnections.hpp"
 
 #include <QtTest>
@@ -76,6 +77,7 @@ private slots:
     void ScopeAndTrace();
     void StablePaginationAndBudget();
     void ScaledQuery();
+    void PresentationAndExport();
     void LocalScd();
 };
 
@@ -427,6 +429,39 @@ void SclVirtualCircuitTest::ScaledQuery()
     measure(request, 1920, "input pagination");
     request.kind = SclVirtualPageKind::Devices;
     measure(request, 48, "device aggregation");
+}
+
+void SclVirtualCircuitTest::PresentationAndExport()
+{
+    QByteArray receivers;
+    for(int i=0;i<105;++i) receivers+=Receiver(i,ExtRef(Source+Da+Goose+Control+" intAddr='=SUM(1,2)'"));
+    const auto snapshot=Snapshot(Xml(Member,Gse+Sv,receivers));
+    SclVirtualRequest request;request.kind=SclVirtualPageKind::Outputs;
+    const auto outputs=QuerySclVirtualCircuits(snapshot,request);QCOMPARE(outputs.totalMatches,2);
+    const auto signal=SclVirtualSignalForMember(snapshot,outputs.outputs.front().key.member);QVERIFY(signal);
+    request.signal=signal;const auto same=QuerySclVirtualCircuits(snapshot,request);QCOMPARE(same.totalMatches,2);
+    request.signal->fc="MX";QCOMPARE(QuerySclVirtualCircuits(snapshot,request).totalMatches,0);
+    request={};request.kind=SclVirtualPageKind::Devices;request.focus.ied=Named(snapshot,"IED","P");request.pageSize=200;
+    const auto devices=QuerySclVirtualCircuits(snapshot,request);QCOMPARE(devices.totalMatches,105);
+    const auto graph=BuildSclVirtualGraph(snapshot,devices);QCOMPARE(graph.nodes.size(),64);QCOMPARE(graph.drawnRows,63);QCOMPARE(graph.edges.size(),63);
+    QVERIFY(std::all_of(graph.edges.begin(),graph.edges.end(),[](const auto& edge){return edge.confirmed;}));
+    request={};request.kind=SclVirtualPageKind::Inputs;request.pageSize=30;
+    const auto page=QuerySclVirtualCircuits(snapshot,request);QCOMPARE(page.totalMatches,105);
+    request.inputGroup=SclVirtualInputGroup::Candidates;QCOMPARE(QuerySclVirtualCircuits(snapshot,request).totalMatches,0);
+    request.inputGroup=SclVirtualInputGroup::Confirmed;QCOMPARE(QuerySclVirtualCircuits(snapshot,request).totalMatches,105);
+    request.inputGroup.reset();
+    const auto presentation=PresentSclVirtualRow(snapshot,page,0);QCOMPARE(presentation.cells.size(),SclVirtualColumns(request.kind).size());
+    QTemporaryDir temp;QVERIFY(temp.isValid());const auto path=temp.filePath("all.csv");
+    QVERIFY(ExportSclVirtualCsv(snapshot,page,path,true).isEmpty());QFile file(path);QVERIFY(file.open(QIODevice::ReadOnly));const auto bytes=file.readAll();file.close();
+    QCOMPARE(bytes.count("\r\n"),106);QVERIFY(bytes.contains("'=SUM(1,2)"));QVERIFY(bytes.contains(snapshot.analysis.sha256));
+    QVERIFY(bytes.contains("keyInputPath"));QVERIFY(!ExportSclVirtualCsv(snapshot,page,path,true).isEmpty());
+    QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),bytes);file.close();
+    request.workLimit=1;const auto partial=QuerySclVirtualCircuits(snapshot,request);QVERIFY(!partial.totalKnown());
+    const auto partialPath=temp.filePath("partial.csv");QVERIFY(!ExportSclVirtualCsv(snapshot,partial,partialPath,true).isEmpty());
+    QVERIFY(!QFileInfo::exists(partialPath));QVERIFY(ExportSclVirtualCsv(snapshot,partial,partialPath,false).isEmpty());
+    TaskControl cancelled;cancelled.cancelled=true;const auto cancelPath=temp.filePath("cancelled.csv");
+    QVERIFY(!ExportSclVirtualCsv(snapshot,page,cancelPath,true,&cancelled).isEmpty());QVERIFY(!QFileInfo::exists(cancelPath));
+    QCOMPARE(QDir(temp.path()).entryList(QDir::Files|QDir::Hidden).size(),2);
 }
 
 void SclVirtualCircuitTest::LocalScd()

@@ -3,6 +3,7 @@
 #include "SclTableInteraction.hpp"
 #include "SclConnectionView.hpp"
 #include "SclMmsView.hpp"
+#include "SclVirtualCircuitView.hpp"
 
 #include <QComboBox>
 #include <QCompleter>
@@ -59,6 +60,7 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     addPage(QStyle::SP_FileDialogDetailedView, UiText("文件检查"));
     addPage(QStyle::SP_ComputerIcon, UiText("收发关系"));
     addPage(QStyle::SP_DriveNetIcon, UiText("MMS 查阅"));
+    addPage(QStyle::SP_FileLinkIcon, UiText("虚端子与虚回路"));
     layout->addWidget(m_pages);
 
     m_body = new QStackedWidget(this);
@@ -163,10 +165,15 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     m_body->addWidget(relationScroll);
     m_mms = new SclMmsView(m_body);
     m_body->addWidget(m_mms);
+    m_virtual = new SclVirtualCircuitView(m_body);
+    m_body->addWidget(m_virtual);
     auto* relations = new QPushButton(style()->standardIcon(QStyle::SP_FileLinkIcon),
         UiText("查看双向收发与成员映射 →"), this);
     relations->setObjectName("SclOpenConnections");
     navigation->addWidget(relations);
+    m_openVirtual=new QPushButton(UiText("虚端子 / 回路 →"),this);
+    m_openVirtual->setObjectName("SclOpenVirtualCircuits"); navigation->addWidget(m_openVirtual);
+    connect(m_openVirtual,&QPushButton::clicked,this,&SclTaskPages::OpenVirtualRequested);
     connect(relations, &QPushButton::clicked, this, [this] {
         const int page = m_pages->currentIndex();
         m_connections->SetService(page == Goose ? QStringLiteral("GOOSE")
@@ -177,7 +184,9 @@ SclTaskPages::SclTaskPages(QWidget* parent) : QWidget(parent)
     connect(m_pages, &QTabBar::currentChanged, this, [this](int index) {
         UpdateResultLayout();
         m_tableInteraction->SetEnabled(index == Signals && m_direction->currentIndex() == 0);
-        m_body->setCurrentIndex(index == Mms ? 3 : index == Connections ? 2 : index == Overview ? 0 : 1);
+        m_body->setCurrentIndex(index == VirtualCircuits ? 4 : index == Mms ? 3 : index == Connections ? 2 : index == Overview ? 0 : 1);
+        m_openVirtual->setVisible(index!=VirtualCircuits && index!=Mms && index!=Checks);
+        findChild<QPushButton*>("SclOpenConnections")->setVisible(index!=VirtualCircuits);
         const bool communication = index == Goose || index == SampledValues;
         m_direction->setItemText(0, communication ? UiText("发送配置") : UiText("本机对象"));
         m_direction->setItemText(1, communication ? UiText("接收声明") : UiText("外部输入"));

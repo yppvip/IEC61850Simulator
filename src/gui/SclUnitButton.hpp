@@ -9,7 +9,7 @@ class SclUnitButton final : public QToolButton {
 public:
     explicit SclUnitButton(QWidget* parent = nullptr);
     void Set(std::shared_ptr<const SclSnapshot>, std::shared_ptr<const SclUnitPresentation>,
-             QAbstractItemView* sourceView, std::function<bool()> current);
+             QAbstractItemView* sourceView, std::function<bool()> current, bool allowRevision = true);
     void Clear();
 signals:
     void OpenEvidence(int node, const QString& label);

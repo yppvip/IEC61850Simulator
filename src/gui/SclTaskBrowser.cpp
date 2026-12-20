@@ -172,11 +172,32 @@ SclTaskBrowser::SclTaskBrowser(QWidget* parent)
     m_delay.setSingleShot(true);
     connect(&m_delay, &QTimer::timeout, this, &SclTaskBrowser::RunFilter);
     connect(m_view, &SclTaskPages::ScopeChanged, this, &SclTaskBrowser::ScopeChanged);
+    connect(m_view->VirtualView(),&SclVirtualCircuitView::FocusRequested,this,&SclTaskBrowser::ScopeChanged);
     connect(m_view, &SclTaskPages::PageChanged, this, [this](SclTaskPages::Page page) {
         m_page = page;
         m_signal.reset();
         Schedule();
         emit SignalPageChanged();
+    });
+    connect(m_view,&SclTaskPages::OpenVirtualRequested,this,[this]{
+        SclVirtualRequest request;request.focus.ied=m_ied;request.direction=SclVirtualDirection::Incoming;
+        if(m_page==SclTaskPages::Goose || m_page==SclTaskPages::SampledValues){
+            request.service=m_page==SclTaskPages::Goose?SclVirtualService::Goose:SclVirtualService::Sv;
+            request.kind=m_inputs?SclVirtualPageKind::Inputs:SclVirtualPageKind::Outputs;
+            request.direction=m_inputs?SclVirtualDirection::Incoming:SclVirtualDirection::Outgoing;
+        } else if(m_page==SclTaskPages::Connections){request.kind=SclVirtualPageKind::Relations;request.direction=SclVirtualDirection::Either;
+            const auto loc=m_view->ConnectionsView()->CurrentLocation(); request.key.control=loc.control; request.key.input=loc.input;request.receiver.ied=loc.receiver;
+            if(m_ied!=Scl::NoNode && loc.receiver==m_ied)request.direction=SclVirtualDirection::Incoming;
+            else if(m_snapshot && loc.control!=Scl::NoNode && m_snapshot->browse.iedOwners[loc.control]==m_ied)request.direction=SclVirtualDirection::Outgoing;
+            if(loc.service=="GOOSE") request.service=SclVirtualService::Goose; else if(loc.service=="SV") request.service=SclVirtualService::Sv;
+        }
+        if(m_snapshot) if(const auto row=m_model->Row(m_view->Table()->currentIndex())) {
+            if(row->kind==SclTaskKind::Goose) request.key.control=m_snapshot->tasks.goose[row->index].control;
+            else if(row->kind==SclTaskKind::Sv) request.key.control=m_snapshot->tasks.sv[row->index].control;
+            else if(row->kind==SclTaskKind::Input || row->kind==SclTaskKind::GooseInput || row->kind==SclTaskKind::SvInput)
+                request.key.input=m_snapshot->tasks.inputs[row->index].node;
+        }
+        emit OpenVirtualRequested(request);
     });
     connect(m_view, &SclTaskPages::DirectionChanged, this, [this](bool inputs) {
         m_inputs = inputs;
@@ -282,6 +303,7 @@ void SclTaskBrowser::SetSnapshot(std::shared_ptr<const SclSnapshot> snapshot)
     m_view->ConnectionsView()->SetContext(m_snapshot, m_ied);
     m_view->PublicationView()->SetContext(m_snapshot, m_ied);
     m_view->MmsView()->SetContext(m_snapshot, m_ied);
+    m_view->VirtualView()->SetContext(m_snapshot,m_ied);
     UpdateOverview();
     Schedule();
 }
@@ -296,6 +318,7 @@ void SclTaskBrowser::SetScope(Scl::NodeId ied)
     m_view->ConnectionsView()->SetContext(m_snapshot, m_ied);
     m_view->PublicationView()->SetContext(m_snapshot, m_ied);
     m_view->MmsView()->SetContext(m_snapshot, m_ied);
+    m_view->VirtualView()->SetContext(m_snapshot,m_ied);
     UpdateOverview();
     Schedule();
 }
@@ -307,7 +330,7 @@ SclTaskBrowser::Location SclTaskBrowser::CurrentLocation() const
     return {m_page, m_filter, m_inputs, IsSignalPage() ? m_signal : m_model->Row(table->currentIndex()),
         table->verticalScrollBar()->value(), m_view->ConnectionsView()->CurrentLocation(),
         m_model->Row(m_model->index(top, 0)), top < 0 ? 0 : -table->rowViewportPosition(top),
-        m_view->PublicationView()->CurrentLocation(), m_view->MmsView()->CurrentLocation()};
+        m_view->PublicationView()->CurrentLocation(), m_view->MmsView()->CurrentLocation(),m_view->VirtualView()->CurrentLocation()};
 }
 
 void SclTaskBrowser::Suspend()
@@ -315,9 +338,11 @@ void SclTaskBrowser::Suspend()
     if(m_snapshot && (m_query || m_selection || m_delay.isActive()))
         m_resumeLocation=m_restore ? m_restore : std::optional(CurrentLocation());
     Cancel();
+    m_view->VirtualView()->Cancel();
 }
 void SclTaskBrowser::Resume()
 {
+    if(IsVirtualPage()) m_view->VirtualView()->Resume();
     if(m_resumeLocation && m_snapshot && m_view->isVisible()) {
         const auto location=std::exchange(m_resumeLocation,std::nullopt);
         RestoreLocation(*location);
@@ -340,6 +365,7 @@ void SclTaskBrowser::RestoreLocation(const Location& location)
     if (location.page == SclTaskPages::Connections)
         m_view->ConnectionsView()->RestoreLocation(location.connection);
     if (location.page == SclTaskPages::Mms) m_view->MmsView()->RestoreLocation(location.mms);
+    if (location.page == SclTaskPages::VirtualCircuits) m_view->VirtualView()->RestoreLocation(location.virtualCircuit);
 }
 
 bool SclTaskBrowser::IsSignalPage() const
@@ -444,7 +470,7 @@ void SclTaskBrowser::Schedule()
     m_view->SetEvidence({});
     m_view->SetDetail({}, false);
     PresentSignal(m_signal ? UiText("正在检查筛选范围…") : QString{});
-    if (!m_snapshot || m_page == SclTaskPages::Overview || m_page == SclTaskPages::Connections || m_page == SclTaskPages::Mms)
+    if (!m_snapshot || m_page == SclTaskPages::Overview || m_page == SclTaskPages::Connections || m_page == SclTaskPages::Mms || m_page == SclTaskPages::VirtualCircuits)
         return;
     m_view->SetStatus(UiText("正在准备当前范围…"));
     m_delay.start();

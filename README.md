@@ -36,7 +36,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
 | [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | 分批读取、定值和数据集可读性改进已交付。P4 本机回归记录在线覆盖、原生 Qt 和独立包启动，保留短窗视觉与实体复验缺口 |
 | [Task4 单 IED 仿真设计](docs/Tasks/Task4.md) | T4.0–T4.2 已交付离线核心、场景及内部回环 MMS 服务，T4.3 Qt 工作台等待确认 |
-| [Task5 虚端子与虚回路分析](docs/Tasks/Task5.md) | T5.3 已实现共享离线证据判定、输入与输出出现项、双向追踪、设备聚合、规则覆盖及稳定分页；新工作台与单跳图界面归 T5.4 |
+| [Task5 虚端子与虚回路分析](docs/Tasks/Task5.md) | SCL 分析内查阅输入/输出虚端子、信号级与设备级回路、单跳关系图及规则覆盖，支持双向追踪、统一原文/历史和安全 CSV；综合交付见 T5.5 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
 

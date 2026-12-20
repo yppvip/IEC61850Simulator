@@ -32,7 +32,9 @@ UI 通过 ViewModel/服务发起请求，工作线程构建不可变结果，GUI
 
 SclObjectEvidence、MMS/单位查询共用原解析证据；声明、实例配置、类型定义和规则派生分列。原文位置依赖可信 SourceIndex，字节偏移不能从 XML 字符偏移推算。拓扑 HTML 仅消费应用服务从对应快照生成的有界数据，工程字段编码后作为文本渲染；旧生成结果不回填新文档，工程数据不上传。
 
-虚端子与虚回路 [Task5 T5.3](Tasks/Task5.md#t53-核心开发与内部验收) 复用 `ReferenceResolver`、`SclTaskIndex` 和 `SclConnections`。解析器独立保留 DO/DA、FC 和数组维度证据；索引按源 LN 与根 DO 取候选，再核对 Server、服务、源控制、成员出现位置和访问形态。`SclVirtualCircuitQuery` 在同一 `SclSnapshot` 上提供输入、输出、信号级关系、设备聚合及诊断页，原收发关系查询共享判定，并提供 `QuerySclConnectionsPage`。新接口可在后台直接调用，结果带 SHA、文档、来源和请求代次；关系/比较预算各 250,000，共享声明索引受限可见；分页默认 100、最多 200 行，工作预算默认 100,000、最多 1,000,000。候选控制和端点随行预览最多 128 项，保留总数，完整证据可由快照和关系键追踪。规则和覆盖见 [SclRules](SclRules.md#虚回路规则集-virtual-circuit-01)。T5.0 的旧行为探针保存在 `tests/prototypes/scl_virtual_p0/`；旧断言保留作历史基线，T5.3 正式断言由 `SclVirtualCircuitTest` 和既有单测承担。新端子/回路/图界面在 T5.4 接入。
+虚端子与虚回路 [Task5 T5.3](Tasks/Task5.md#t53-核心开发与内部验收) 复用 `ReferenceResolver`、`SclTaskIndex` 和 `SclConnections`。解析器独立保留 DO/DA、FC 和数组维度证据；索引按源 LN 与根 DO 取候选，再核对 Server、服务、源控制、成员出现位置和访问形态。`SclVirtualCircuitQuery` 在同一 `SclSnapshot` 上提供输入、输出、信号级关系、设备聚合及诊断页，原收发关系查询共享判定，并提供 `QuerySclConnectionsPage`。结果带 SHA、文档、来源和请求代次；关系/比较预算各 250,000，共享声明索引受限可见；分页默认 100、最多 200 行，工作预算默认 100,000、最多 1,000,000。候选控制和端点随行预览最多 128 项，保留总数，完整证据可由快照和关系键追踪。规则和覆盖见 [SclRules](SclRules.md#虚回路规则集-virtual-circuit-01)。正式断言由 `SclVirtualCircuitTest` 和既有单测承担，T5.0 旧行为探针保留历史基线。
+
+[T5.4 工作台](Tasks/Task5.md#t54-qt-工作台与可视化) 由 `SclVirtualCircuitView` 接入 `SclTaskPages` 和 `SclTaskBrowser::Location`；`SclWorkspace` 统一管理六组路由、四页检查器、历史和原文。虚回路中央控件首次进入时创建。后台采用 QtConcurrent 单活动及最新待处理请求，独立取消、逐代匹配文档及 SHA；表格用 QAbstractTableModel 和 `SclTableInteraction` 保留原值、测高和稳定行键。AP/Server/LD/LN 及收发装置、方向、服务、状态、规则级别均为快照键过滤；同源信号只以已解析完整访问形态查多个 FCDA 出现项。`SclVirtualCircuitPresentation` 被列表和 CSV 共用，设备/信号图后台生成有界坐标，Qt 创建可选择的实线/虚线及标签。CSV 当前页/所有匹配由同一冻结结果或查询重放，最多 20,000,000 查询工作量，超限不发布全匹配文件；文件采用同目录临时文件及排他发布，`CsvRecord` 处理每个文本单元格，记录结构路径和行号、原始序号、SHA、筛选及规则覆盖。SCL ADS v3、协议库与依赖保持原版本。
 
 规则目录为 [SCL / MMS](SclRules.md) 和 [单位](SclUnitRules.md)。完整 XSD、CDC/NSD 和在线符合性是独立后续门槛。
 

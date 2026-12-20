@@ -1,5 +1,7 @@
 #include "UiText.hpp"
 #include "SclWorkspace.hpp"
+#include "ResponsiveDockController.hpp"
+#include <DockWidget.h>
 #include "SclTableInteraction.hpp"
 
 #include <QComboBox>
@@ -29,6 +31,8 @@ struct Entry {
     int page = -1, mms = -1, table = -1;
     bool input = false;
     const char* prerequisite = nullptr;
+    int virtualKind = -1;
+    bool virtualGraph = false;
 };
 const QList<Entry>& Entries() {
     static const QList<Entry> entries {
@@ -50,6 +54,11 @@ const QList<Entry>& Entries() {
         {"sv", QStringLiteral("SV"), "communication", SclTaskPages::SampledValues},
         {"sv-inputs", UiText("SV 接收声明"), "communication", SclTaskPages::SampledValues, -1, -1, true},
         {"connections", UiText("双向收发关系"), "communication", SclTaskPages::Connections},
+        {"virtual-inputs", UiText("输入虚端子"), "communication", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Inputs)},
+        {"virtual-outputs", UiText("输出虚端子"), "communication", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Outputs)},
+        {"virtual-relations", UiText("信号级虚回路"), "communication", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Relations)},
+        {"virtual-devices", UiText("设备级虚回路"), "communication", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Devices)},
+        {"virtual-graph", UiText("设备关系图"), "communication", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Devices),true},
         {"technical-communication", UiText("通信声明（结构）"), "communication", -1, -1, 5},
         {"mms", UiText("MMS 查阅"), "", SclTaskPages::Mms, int(Kind::Signals)},
         {"addresses", UiText("信号地址"), "mms", SclTaskPages::Mms, int(Kind::Signals)},
@@ -66,6 +75,7 @@ const QList<Entry>& Entries() {
         {"checks", UiText("校核与问题"), "", SclTaskPages::Mms, int(Kind::Findings)},
         {"findings", UiText("文件检查"), "checks", SclTaskPages::Mms, int(Kind::Findings)},
         {"coverage-rules", UiText("规则覆盖 / 基础问题"), "checks", SclTaskPages::Checks},
+        {"virtual-issues", UiText("虚回路异常"), "checks", SclTaskPages::VirtualCircuits,-1,-1,false,nullptr,int(SclVirtualPageKind::Issues)},
         {"offline-check", UiText("离线引用校核"), "checks"},
         {"export", UiText("导出全工程问题"), "checks"},
         {"technical-findings", UiText("问题（结构）"), "checks", -1, -1, 7},
@@ -106,7 +116,7 @@ void SclWorkspace::CreateNavigation(QWidget* pane, QVBoxLayout* layout) {
         if (m_tableModes->currentIndex() == 1) {
             auto* view = m_taskBrowser->IsMmsPage() ? static_cast<QWidget*>(m_taskBrowser->View()->MmsView())
                 : static_cast<QWidget*>(m_taskBrowser->View());
-            auto* edit = view->findChild<QLineEdit*>(m_taskBrowser->IsMmsPage() ? "SclMmsFilter" : "SclTaskFilter");
+            auto* edit = view->findChild<QLineEdit*>(m_taskBrowser->IsMmsPage() ? "SclMmsFilter" : m_taskBrowser->IsVirtualPage()?"SclVirtualFilter":"SclTaskFilter");
             if (edit) edit->setFocus();
         } else { m_searchMode->setCurrentIndex(1); m_query->setFocus(); }
     });
@@ -189,6 +199,9 @@ void SclWorkspace::CompleteNavigation() {
     const auto invalidateLens = [this] { if (!m_closing && !m_restoring) m_lensOrigin.reset(); };
     connect(m_taskBrowser->View()->MmsView(), &SclMmsView::RecordSelected, this, invalidateLens);
     connect(m_taskBrowser->View()->MmsView(), &SclMmsView::BeforeNavigate, this, invalidateLens);
+    connect(m_taskBrowser->View()->VirtualView(),&SclVirtualCircuitView::RecordSelected,this,invalidateLens);
+    connect(m_taskBrowser->View()->VirtualView(),&SclVirtualCircuitView::BeforeNavigate,this,invalidateLens);
+    connect(m_taskBrowser->View()->VirtualView(),&SclVirtualCircuitView::LocationUpdated,this,&SclWorkspace::UpdateNavigationContext);
     connect(m_taskBrowser, &SclTaskBrowser::SignalSelectionChanged, this, invalidateLens);
     connect(m_taskBrowser->View(), &SclTaskPages::PageChanged, this, invalidateLens);
     connect(m_taskBrowser->View(), &SclTaskPages::DirectionChanged, this, invalidateLens);
@@ -240,7 +253,15 @@ void SclWorkspace::OpenNavigationRoute(const QString& key) {
             auto location = m_taskBrowser->CurrentLocation();
             location.page = SclTaskPages::Page(entry->page); location.inputs = entry->input;
             location.row.reset(); location.top.reset(); location.scroll = 0; location.filter.clear();
+            if(entry->virtualKind>=0){
+                location.virtualCircuit={}; location.virtualCircuit.sha256=m_snapshot->analysis.sha256;
+                auto& request=location.virtualCircuit.request;request.kind=SclVirtualPageKind(entry->virtualKind);request.focus.ied=m_ied;
+                if(request.kind==SclVirtualPageKind::Inputs) request.direction=SclVirtualDirection::Incoming;
+                else if(request.kind==SclVirtualPageKind::Outputs) request.direction=SclVirtualDirection::Outgoing;
+                location.virtualCircuit.graph=entry->virtualGraph;
+            }
             m_taskBrowser->RestoreLocation(location);
+            if(entry->virtualKind>=0){if(!m_inspectorDock->isAutoHide())m_inspectorDock->toggleView(true);m_responsive->Dismiss();m_inspector->SetPage(InspectorPage::Properties);}
             if (entry->mms >= 0) m_taskBrowser->View()->MmsView()->Open(Kind(entry->mms));
         }
         if (!opened) ShowNavigationGuide(entry->prerequisite ? key : QStringLiteral("empty:%1").arg(entry->table));
@@ -287,6 +308,8 @@ void SclWorkspace::UpdateNavigationContext() {
                 : QStringLiteral(" · AP %1").arg(m_snapshot->analysis.document->attribute(request.scope.accessPoint, "name"));
             scope += request.scope.server == Scl::NoNode ? UiText(" · Server 全部") : QStringLiteral(" · Server #%1").arg(request.scope.server);
         }
+    } else if(business && m_centerPages->currentWidget()==m_tableModes && m_taskBrowser->IsVirtualPage()) {
+        scope=m_taskBrowser->View()->VirtualView()->ScopeTitle();
     } else scope += UiText(" · AP / Server 不适用");
     if (!business && m_tables->currentWidget() == m_members && m_dataSet != Scl::NoNode)
         scope += UiText(" · 数据集 #%1").arg(m_dataSet);

@@ -1421,10 +1421,59 @@ SclWorkspace::SclWorkspace(QWidget* parent) : QWidget(parent)
         m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Properties);
     });
     connect(mmsView, &SclMmsView::ExportIssues, this, &SclWorkspace::SaveIssues);
+    auto* virtualView=m_taskBrowser->View()->VirtualView();
+    m_inspector->ShowContent(InspectorPage::Properties,virtualView->Inspector());
+    m_inspector->ShowContent(InspectorPage::Evidence,virtualView->EvidencePanel());
+    const auto virtualRoute=[virtualView] {
+        const auto location=virtualView->CurrentLocation();
+        switch(location.request.kind){
+        case SclVirtualPageKind::Inputs: return QStringLiteral("virtual-inputs");
+        case SclVirtualPageKind::Outputs:return QStringLiteral("virtual-outputs");
+        case SclVirtualPageKind::Relations:return QStringLiteral("virtual-relations");
+        case SclVirtualPageKind::Devices:return location.graph?QStringLiteral("virtual-graph"):QStringLiteral("virtual-devices");
+        case SclVirtualPageKind::Issues:return QStringLiteral("virtual-issues");
+        }
+        return QString{};
+    };
+    connect(virtualView,&SclVirtualCircuitView::BeforeNavigate,this,&SclWorkspace::RememberView);
+    connect(virtualView,&SclVirtualCircuitView::Navigated,this,[this,virtualRoute]{
+        if(m_restoring || !m_taskBrowser->IsVirtualPage()) return;
+        m_navigationRoute=virtualRoute();if(m_responsive)m_responsive->Dismiss();UpdateNavigationContext(); PushTaskHistory();
+    });
+    connect(virtualView,&SclVirtualCircuitView::LocationUpdated,this,[this]{
+        if(!m_taskBrowser->IsVirtualPage() || m_tableModes->currentIndex()!=1 || m_centerPages->currentWidget()!=m_tableModes) return;
+        m_sourceDirty=true; RefreshInspectorContext(); RefreshSourcePreview(); RememberView();
+    });
+    connect(virtualView,&SclVirtualCircuitView::RecordSelected,this,[this]{
+        if(m_taskBrowser->IsVirtualPage() && m_tableModes->currentIndex()==1) m_inspector->SetPage(InspectorPage::Properties);
+    });
+    connect(virtualView,&SclVirtualCircuitView::OpenEvidence,this,[this]{
+        if(!m_taskBrowser->IsVirtualPage() || m_tableModes->currentIndex()!=1) return;
+        m_inspector->SetPage(InspectorPage::Source);m_responsive->OpenInspector();m_sourceDirty=true;RefreshSourcePreview();RememberView();
+    });
+    connect(virtualView,&SclVirtualCircuitView::ShowInspector,this,[this]{
+        m_responsive->OpenInspector(); m_inspector->SetPage(InspectorPage::Properties); RefreshInspectorContext();
+    });
+    connect(virtualView,&SclVirtualCircuitView::BaseRuleRequested,this,[this](const QString& rule){
+        if(!m_snapshot || !m_taskBrowser->IsVirtualPage() || m_tableModes->currentIndex()!=1 || rule.isEmpty())return;
+        const auto baseRule=rule; // Hiding the virtual page clears its selection and source fields.
+        OpenNavigationRoute(QStringLiteral("findings"));
+        auto* view=m_taskBrowser->View()->MmsView();auto location=view->CurrentLocation();
+        location.request.text=baseRule;location.request.offset=0;location.selected.reset();location.top.reset();view->RestoreLocation(location);RememberView();
+    });
+    connect(m_taskBrowser,&SclTaskBrowser::OpenVirtualRequested,this,[this,virtualView,virtualRoute](const SclVirtualRequest& request){
+        if(!m_snapshot) return;
+        RememberView(); LeaveReferenceTrace();
+        {const QScopedValueRollback<bool> restoring(m_restoring,true); m_centerPages->setCurrentWidget(m_tableModes);
+            ShowTaskView(true);m_taskBrowser->View()->SetPage(SclTaskPages::VirtualCircuits);
+            SclVirtualCircuitView::Location location;location.sha256=m_snapshot->analysis.sha256;location.request=request;virtualView->RestoreLocation(location);
+            m_navigationRoute=virtualRoute();m_guideRoute.clear();m_lensOrigin.reset();SetMemberScope(NoNode);}
+        if(!m_inspectorDock->isAutoHide())m_inspectorDock->toggleView(true);m_responsive->Dismiss();m_inspector->SetPage(InspectorPage::Properties);UpdateNavigationContext();PushTaskHistory();
+    });
     const auto showMms = [this] {
-        const bool visible = m_tableModes->currentIndex() == 1 && m_taskBrowser->IsMmsPage();
+        const bool visible = m_tableModes->currentIndex() == 1 && (m_taskBrowser->IsMmsPage() || m_taskBrowser->IsVirtualPage());
         RefreshInspectorContext();
-        if (visible && !m_restoring) { m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Properties); }
+        if (visible && !m_restoring) { if(!m_taskBrowser->IsVirtualPage() || !m_inspectorDock->isAutoHide())m_inspectorDock->toggleView(true); m_inspector->SetPage(InspectorPage::Properties); }
     };
     connect(m_taskBrowser, &SclTaskBrowser::SignalPageChanged, this, showMms);
     connect(m_tableModes, &QStackedWidget::currentChanged, this, showMms);
@@ -2161,7 +2210,7 @@ void SclWorkspace::UpdateTabVisibility()
 void SclWorkspace::RememberView()
 {
     if(m_centerPages->currentWidget()==m_unitEdit) return;
-    if (!m_restoring && m_historyIndex >= 0 && !m_taskBrowser->View()->MmsView()->IsNavigating())
+    if (!m_restoring && m_historyIndex >= 0 && !m_taskBrowser->View()->MmsView()->IsNavigating() && !m_taskBrowser->View()->VirtualView()->IsNavigating())
     {
         const auto link = m_links->currentIndex();
         const auto candidate = m_candidates->currentIndex();
@@ -2212,6 +2261,8 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
     }
     if (!show && remember && changed && m_snapshot && !m_taskBrowser->IsMmsPage()) {
         const auto task = m_taskBrowser->CurrentLocation();
+        if(m_taskBrowser->IsVirtualPage() && m_taskBrowser->View()->VirtualView()->SelectedNode()!=NoNode)
+            advancedTarget=m_taskBrowser->View()->VirtualView()->SelectedNode();
         if (task.row) {
             const auto& row = *task.row;
             if (row.kind == SclTaskKind::Signal && row.index >= 0
@@ -2244,7 +2295,7 @@ void SclWorkspace::ShowTaskView(bool show, bool remember)
         if (show)
             m_advancedInspectorVisible = !m_inspectorDock->isClosed();
         m_tableModes->setCurrentIndex(show ? 1 : 0);
-        m_inspectorDock->toggleView(show ? m_taskBrowser->IsSignalPage() || m_taskBrowser->IsMmsPage() : m_advancedInspectorVisible);
+        m_inspectorDock->toggleView(show ? m_taskBrowser->IsSignalPage() || m_taskBrowser->IsMmsPage() || m_taskBrowser->IsVirtualPage() : m_advancedInspectorVisible);
         if (!show && m_snapshot && m_selected >= 0) {
             const QScopedValueRollback<bool> guard(m_restoring, true);
             Select(advancedTarget, true, m_finding, false, true);
@@ -2876,6 +2927,18 @@ void SclWorkspace::RefreshSourcePreview()
         return;
     }
     const bool mms = m_snapshot && !m_showingFailure && m_tableModes->currentIndex() == 1 && m_taskBrowser->IsMmsPage();
+    const bool virtualCircuit=m_snapshot && !m_showingFailure && m_centerPages->currentWidget()==m_tableModes
+        && m_tableModes->currentIndex()==1 && m_taskBrowser->IsVirtualPage();
+    if(virtualCircuit){
+        m_structureTitle->hide();
+        if(!m_sourceDirty || m_inspector->CurrentPage()!=InspectorPage::Source || m_inspector->isHidden()) return;
+        m_sourceDirty=false;
+        const auto node=m_taskBrowser->View()->VirtualView()->OpenedSource();
+        if(node>=0 && node<int(m_snapshot->analysis.document->nodes.size()))
+            Preview(m_snapshot->analysis.source.get(),m_snapshot->analysis.document->nodes[node].source,UiText("虚回路文件依据 · 原文"));
+        else Preview(nullptr,{},{});
+        return;
+    }
     const bool signal = m_snapshot && !m_showingFailure && m_selected != NoNode
         && m_tableModes->currentIndex() == 1 && m_taskBrowser->IsSignalPage();
     m_structureTitle->setVisible(signal || mms);

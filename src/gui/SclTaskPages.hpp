@@ -17,11 +17,12 @@ namespace iec61850sim
 class SclConnectionView;
 class SclTableInteraction;
 class SclMmsView;
+class SclVirtualCircuitView;
 class SclTaskPages final : public QWidget
 {
     Q_OBJECT
 public:
-    enum Page { Overview, Signals, Goose, SampledValues, Checks, Connections, Mms, PageCount };
+    enum Page { Overview, Signals, Goose, SampledValues, Checks, Connections, Mms, VirtualCircuits, PageCount };
     explicit SclTaskPages(QWidget* parent = nullptr);
     void SetScopeOptions(const QList<QPair<int, QString>>& options, int current);
     void SetScope(int id);
@@ -39,6 +40,7 @@ public:
     SclConnectionView* ConnectionsView() const { return m_connections; }
     SclConnectionView* PublicationView() const { return m_publication; }
     SclMmsView* MmsView() const { return m_mms; }
+    SclVirtualCircuitView* VirtualView() const { return m_virtual; }
     void SetExternalNavigation(bool external);
 
 signals:
@@ -49,6 +51,7 @@ signals:
     void Selected(const QModelIndex& row);
     void OpenSource();
     void ExportIssues();
+    void OpenVirtualRequested();
 
 private:
     void UpdateResultLayout();
@@ -73,5 +76,7 @@ private:
     SclConnectionView* m_connections;
     SclConnectionView* m_publication;
     SclMmsView* m_mms;
+    SclVirtualCircuitView* m_virtual;
+    QPushButton* m_openVirtual;
 };
 }

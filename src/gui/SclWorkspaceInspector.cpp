@@ -44,6 +44,9 @@ void SclWorkspace::CreateInspectorContext(QWidget* host,QVBoxLayout* layout) {
     unitsLayout->addWidget(m_unitDetails,1); m_inspector->ShowContent(InspectorPage::Units,page);
     connect(m_inspectorUnits,&SclUnitButton::OpenTrace,this,&SclWorkspace::OpenReferenceTrace);
     connect(m_inspectorUnits,&SclUnitButton::OpenEvidence,this,[this](int node,const QString& label) {
+        if(m_taskBrowser->IsVirtualPage() && m_tableModes->currentIndex()==1 && m_centerPages->currentWidget()==m_tableModes){
+            m_taskBrowser->View()->VirtualView()->OpenUnitSource(node);return;
+        }
         RememberView(); Select(node,false,-1,true); m_signalEvidence=label;
         RefreshSourcePreview(); RememberView();
     });
@@ -63,19 +66,23 @@ void SclWorkspace::SetInspectorUnits(std::shared_ptr<const SclUnitPresentation> 
     const bool business=m_tableModes->currentIndex()==1;
     const bool mmsContext=business && m_taskBrowser->IsMmsPage();
     const bool signalContext=business && m_taskBrowser->IsSignalPage();
+    const bool virtualContext=business && m_taskBrowser->IsVirtualPage();
+    auto* virtualView=m_taskBrowser->View()->VirtualView(); const auto virtualResult=virtualView->Result();
     const auto mmsRevision=mms->ContextRevision();
     const auto selected=m_selected; const auto evidenceId=m_advancedEvidenceId;
     QAbstractItemView* source=m_tree;
     if(m_tableModes->currentIndex()==1) source=m_taskBrowser->IsMmsPage()
-        ? m_taskBrowser->View()->MmsView()->Fields() : m_taskBrowser->View()->Table();
-    m_inspectorUnits->Set(snapshot,units,source,[this,snapshot,units,epoch,mms,mmsContext,signalContext,mmsRevision,selected,evidenceId] {
+        ? m_taskBrowser->View()->MmsView()->Fields() : virtualContext?virtualView->Table():m_taskBrowser->View()->Table();
+    m_inspectorUnits->Set(snapshot,units,source,[this,snapshot,units,epoch,mms,mmsContext,signalContext,virtualContext,virtualView,virtualResult,mmsRevision,selected,evidenceId] {
         if(m_snapshot!=snapshot || m_presentedUnits!=units || m_inspectorEpoch!=epoch) return false;
         if(mmsContext) return m_tableModes->currentIndex()==1 && m_taskBrowser->IsMmsPage()
             && mms->ContextRevision()==mmsRevision && mms->Units()==units;
         if(signalContext) return m_tableModes->currentIndex()==1 && m_taskBrowser->IsSignalPage()
             && m_taskBrowser->Units()==units && m_taskBrowser->View()->Table()->isEnabled();
+        if(virtualContext) return m_tableModes->currentIndex()==1 && m_taskBrowser->IsVirtualPage()
+            && virtualView->Result()==virtualResult && virtualView->Units()==units;
         return m_tableModes->currentIndex()==0 && m_selected==selected && m_advancedEvidenceId==evidenceId;
-    });
+    },!virtualContext);
     QString html=QStringLiteral("<h3>%1</h3><p>%2</p>").arg(UiHuman(units->summary).toHtmlEscaped(),UiHuman(units->status).toHtmlEscaped());
     for(const auto& field:units->fields) {
         html+=QStringLiteral("<p><b>%1</b><br>%2<br>%3</p>").arg(UiHuman(field.label).toHtmlEscaped(),
@@ -92,6 +99,8 @@ void SclWorkspace::RefreshInspectorContext() {
     const bool business=m_tableModes->currentIndex()==1 && !guide;
     const bool mmsContext=business && m_taskBrowser->IsMmsPage();
     const bool signal=business && m_taskBrowser->IsSignalPage();
+    auto* virtualView=m_taskBrowser->View()->VirtualView();
+    const bool virtualContext=business && m_centerPages->currentWidget()==m_tableModes && m_taskBrowser->IsVirtualPage();
     const bool available=m_snapshot && !guide;
     QString identity=UiText("请选择一条记录");
     if(available && m_selected>=0 && m_selected<int(m_snapshot->analysis.document->nodes.size())) {
@@ -101,6 +110,7 @@ void SclWorkspace::RefreshInspectorContext() {
     }
     if(mmsContext) identity=mms->Selected() ? mms->SelectionTitle() : UiText("请选择一条 MMS 记录");
     if(signal) identity=m_taskBrowser->SignalPath().isEmpty() ? UiText("请选择一个信号") : m_taskBrowser->SignalPath();
+    if(virtualContext) identity=virtualView->HasSelection()?virtualView->SelectionTitle():UiText("请选择一条虚回路记录");
     QString scope=!m_snapshot ? UiText("尚无文档") : m_ied==Scl::NoNode ? UiText("整个工程")
         : QStringLiteral("IED %1").arg(m_snapshot->analysis.document->attribute(m_ied,"name"));
     if(mmsContext && m_snapshot) {
@@ -110,8 +120,9 @@ void SclWorkspace::RefreshInspectorContext() {
             : QStringLiteral(" · AP %1").arg(m_snapshot->analysis.document->attribute(request.scope.accessPoint,"name"));
         scope+=request.scope.server==Scl::NoNode ? UiText(" · Server 全部")
             : QStringLiteral(" · Server #%1").arg(request.scope.server);
-    } else scope+=UiText(" · AP / Server 不适用");
-    const auto provenance=UiText("FILE · 只读%1").arg(mmsContext || signal
+    } else if(virtualContext) scope=virtualView->ScopeTitle();
+    else scope+=UiText(" · AP / Server 不适用");
+    const auto provenance=UiText("FILE · 只读%1").arg(mmsContext || signal || virtualContext
         ? UiText(" · DERIVED 类型/规则投影") : QString());
     QString full=identity+'\n'+provenance+'\n'+scope;
     if(m_snapshot) full+='\n'+m_snapshot->path+UiText("\n快照 SHA-256：")+QString::fromLatin1(m_snapshot->analysis.sha256.toHex());
@@ -127,9 +138,17 @@ void SclWorkspace::RefreshInspectorContext() {
             "detail.field="+location.field};
         full+=UiText("\n记录键与查阅来源：\n")+keys.join('\n');
     }
+    if(virtualContext && virtualView->HasSelection()) {
+        const auto location=virtualView->CurrentLocation();const auto& key=*location.selected;
+        const auto identityFor=[&](Scl::NodeId node){return node==Scl::NoNode?QString{}:
+            SclVirtualNodePath(*m_snapshot,node)+QStringLiteral(" · XML line %1").arg(m_snapshot->analysis.document->nodes[node].source.line);};
+        full+=UiText("\n记录键与查阅来源：\n")+QStringList{"control="+identityFor(key.terminal.control),"member="+identityFor(key.terminal.member),
+            "ordinal="+QString::number(key.terminal.ordinal),"input="+identityFor(key.terminal.input),"sender="+identityFor(key.sender),
+            "receiver="+identityFor(key.receiver),"rule="+key.rule,"source="+identityFor(location.source)}.join('\n');
+    }
     if(m_fullIdentity->toPlainText()!=full) { m_fullIdentityButton->menu()->close(); m_fullIdentity->setPlainText(full); }
     m_fullIdentityButton->setEnabled(bool(m_snapshot));
-    m_inspectorIdentity->setText(identity.size()>160 ? UiText("所选记录 #%1 · 请查看完整身份").arg(m_selected) : identity);
+    m_inspectorIdentity->setText(identity.size()>160 ? (virtualContext?UiText("所选虚回路记录 · 请查看完整身份"):UiText("所选记录 #%1 · 请查看完整身份").arg(m_selected)) : identity);
     m_inspectorIdentity->setToolTip(identity.toHtmlEscaped());
     m_inspectorScope->setText(provenance+'\n'+(scope.size()>160 ? UiText("范围详见完整身份") : scope));
     if(!available) {
@@ -137,14 +156,16 @@ void SclWorkspace::RefreshInspectorContext() {
         m_inspector->ShowEmpty(InspectorPage::Evidence);
         SetInspectorUnits(nullptr,UiText("请选择适用记录；尚未取得单位证据。")); return;
     }
-    m_inspector->ShowContent(InspectorPage::Properties,mmsContext ? mms->Inspector() : signal ? m_signalInspector : m_properties);
+    m_inspector->ShowContent(InspectorPage::Properties,mmsContext ? mms->Inspector() : virtualContext?virtualView->Inspector():signal ? m_signalInspector : m_properties);
     if(mmsContext) m_inspector->ShowContent(InspectorPage::Evidence,mms->EvidencePanel());
+    else if(virtualContext) m_inspector->ShowContent(InspectorPage::Evidence,virtualView->EvidencePanel());
     else if(signal) m_inspector->ShowContent(InspectorPage::Evidence,m_signalBasis);
     else m_inspector->ShowContent(InspectorPage::Evidence,m_structureRelations);
     std::shared_ptr<const SclUnitPresentation> units;
     bool structuralReady=false;
     QString empty=UiText("不适用：当前记录不提供单位投影。");
     if(mmsContext) units=mms->Units();
+    else if(virtualContext) {units=virtualView->Units();empty=UiText("当前虚端子未取得可确认的发送成员单位证据。");}
     else if(signal) units=m_taskBrowser->Units();
     else if(const auto evidence=m_advancedEvidence->result(); evidence && evidence->document==m_snapshot->analysis.document
         && evidence->request.target==m_selected && evidence->requestId==m_advancedEvidenceId) {

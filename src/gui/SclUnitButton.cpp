@@ -24,7 +24,7 @@ void SclUnitButton::Clear()
     menu()->clear(); setText(UiText("单位与倍率")); setEnabled(false);
 }
 void SclUnitButton::Set(std::shared_ptr<const SclSnapshot> snapshot, std::shared_ptr<const SclUnitPresentation> units,
-                        QAbstractItemView* sourceView, std::function<bool()> current)
+                        QAbstractItemView* sourceView, std::function<bool()> current, bool allowRevision)
 {
     Clear(); if (!snapshot || !units) return;
     setText(UiText("单位：")+units->summary.left(36)); setToolTip((units->summary+'\n'+units->status).toHtmlEscaped()); setEnabled(true);
@@ -55,6 +55,7 @@ void SclUnitButton::Set(std::shared_ptr<const SclSnapshot> snapshot, std::shared
         sources->addAction(label,this,[this,valid,field] { if (valid()) emit OpenEvidence(field.evidence.node,field.label+" · "+field.explanation); });
     }
     sources->setEnabled(!sources->actions().isEmpty());
+    if(!allowRevision)return;
     auto* revisions=menu()->addMenu(UiText("提出单位修订"));
     QSet<QString> seen;
     for(const auto& unit:units->editTargets) {
