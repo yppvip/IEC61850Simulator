@@ -13,21 +13,28 @@ class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QTabWidget;
+class QStackedWidget;
 namespace iec61850sim {
 class TypedValueEditor;
+class IedSimWorkbench;
 class SimulationView final:public QWidget {
     Q_OBJECT
 public:
     explicit SimulationView(SimulationService*,QWidget* parent=nullptr);
     ~SimulationView() override;
     QListWidget* Navigation() const {return m_navigation;}
-    QWidget* Inspector() const {return m_inspectorPane;}
+    QWidget* Inspector() const;
+    QWidget* NavigationContent() const;
+    void ShutdownExperiment();
+    bool ExperimentSelected() const;
+    void FocusSearch();
     QUuid SelectedInstance() const {return m_selected;}
     void CreateDemo(const QString& name={});
     void SetSclContext(std::shared_ptr<const SclSnapshot>,bool sourceChanged);
     QString Context() const;
 signals:
     void ContextChanged();
+    void RequestInspector();
 protected:
     void showEvent(QShowEvent*) override;
     void hideEvent(QHideEvent*) override;
@@ -76,5 +83,8 @@ private:
     QFutureWatcher<SimulationSeed> m_import;
     std::shared_ptr<std::atomic_bool> m_cancelImport;
     quint64 m_contextGeneration=0,m_importGeneration=0;
+    QComboBox* m_mode = nullptr;
+    QStackedWidget *m_modePages = nullptr, *m_navigationPages = nullptr, *m_inspectorPages = nullptr;
+    IedSimWorkbench* m_experiment = nullptr;
 };
 }

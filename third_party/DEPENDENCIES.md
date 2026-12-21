@@ -29,6 +29,8 @@ Task5 T5.5 内部运行包沿用既有依赖及在线只读 MMS 构建配置；�
 
 T4.2 的 `IedSimMmsCore` 服务端使用同一固定协议库和 Windows TCP 归属查询，独立客户端测试复用经 SHA-256 核验的 T4.0 JAR。无新增协议库或驱动依赖；Java、ECJ、Python 仅用于互操作测试。 [T4.2 复跑脚本](../tests/prototypes/iedsim_t42/RunInterop.ps1)
 
+T4.3 在 Qt 工作台接入同一 `IedSimMmsCore`，并使用同一批固定 JAR 与 ECJ 编译独立测试客户端。内部工作台复跑脚本核验依赖哈希、记录构建开关及被测程序哈希，Qt 测试以清洁 PATH 运行。 [T4.3 复跑脚本](../tests/prototypes/iedsim_t43/RunInterop.ps1)
+
 ## Task12 T12.0 依赖核查（2026-12-01）
 
 独立基线及探针复用 Qt 6.12.0 / GCC 16.2.0、仓库 QtADS 5.0.0 与 hiredis 1.3.0，没有新增库、字体或独立运行工具。探针在 `tests/prototypes/task12/` 独立构建，导入本轮 Debug ADS 库，不向正式构建添加依赖。双主题图标先使用现有本地图标 PNG，物理像素/DPR 解析路线通过四档程序驱动缩放；不分发新的图标库。本机未安装 QtSvg 和 LinguistTools，后续如引入须另记固定版本、来源和部署验证。本轮冻结依赖清单在 `build/task12-t120/frozen-baseline/manifest.json`，不作为包含完整许可证的发行包。详情见 [T12.0](../docs/Tasks/Task12T12.0.md)。

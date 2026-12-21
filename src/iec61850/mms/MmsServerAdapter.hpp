@@ -9,6 +9,7 @@ public:
     MmsServerAdapter(Runtime&, MmsServiceStatus&, std::function<CommitClock()>);
     ~MmsServerAdapter();
     static bool Available();
+    QString CheckStart();
     QString Start();
     void Stop();
     void Pump();

@@ -116,6 +116,8 @@ target_link_libraries(IedSimCore PUBLIC SclApplication PRIVATE SimulationCore)
 add_library(IedSimMmsCore STATIC src/core/iedsim/IedSimMmsService.cpp src/core/iedsim/IedSimMmsService.hpp
     src/iec61850/mms/MmsServerAdapter.cpp src/iec61850/mms/MmsServerAdapter.hpp)
 target_link_libraries(IedSimMmsCore PUBLIC IedSimCore)
+target_sources(IedSimMmsCore PRIVATE src/core/iedsim/IedSimWorkbenchSession.cpp src/core/iedsim/IedSimWorkbenchSession.hpp)
+target_link_libraries(IedSimMmsCore PRIVATE Qt${QT_VERSION_MAJOR}::Concurrent UiPreferencesCore)
 if(IEC61850_ENABLE_IED_SIM_MMS)
     target_compile_definitions(IedSimMmsCore PRIVATE IEC61850_ENABLE_IED_SIM_MMS=1)
     target_link_libraries(IedSimMmsCore PRIVATE ModelReadMmsDependency iphlpapi ws2_32)
@@ -179,6 +181,7 @@ set(AppTarget IEC61850Simulator)
 set(MonitoringGuiSources src/gui/MonitoringView.cpp src/gui/MonitoringView.hpp)
 set(ObservationGuiSources src/gui/ObservationView.cpp src/gui/ObservationView.hpp src/core/SclObservationCatalogue.cpp src/core/SclObservationCatalogue.hpp)
 set(SimulationGuiSources src/gui/SimulationView.cpp src/gui/SimulationView.hpp src/gui/TypedValueEditor.cpp src/gui/TypedValueEditor.hpp
+    src/gui/iedsim/IedSimWorkbench.cpp src/gui/iedsim/IedSimWorkbench.hpp
     src/core/SclSimulationSeed.cpp src/core/SclSimulationSeed.hpp)
 set(SclMmsGuiSources src/gui/SclMmsView.cpp src/gui/SclMmsView.hpp src/gui/SclMmsNavigation.cpp
     src/gui/SclUnitButton.cpp src/gui/SclUnitButton.hpp
@@ -247,6 +250,7 @@ target_link_libraries(${AppTarget}
         RedisClient
         ModelReadScl
         SimulationCore
+        IedSimMmsCore
         MonitoringCore
         ObservationCore
         UiFoundation
@@ -492,7 +496,7 @@ if(BUILD_TESTING)
         target_sources(MainWindowBaselineTest PRIVATE src/gui/SclOfflineCheckView.cpp src/gui/SclOfflineCheckView.hpp)
         target_include_directories(MainWindowBaselineTest PRIVATE src/gui)
         target_link_libraries(MainWindowBaselineTest PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
-            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadScl SimulationCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
+            Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Concurrent SclEditCore UiFoundation ModelReadScl SimulationCore IedSimMmsCore MonitoringCore ObservationCore ads::qtadvanceddocking-qt${QT_VERSION_MAJOR})
         if(IEC61850_ENABLE_MODEL_READ_ONLINE)
             target_compile_definitions(MainWindowBaselineTest PRIVATE IEC61850_ENABLE_MODEL_READ_UI_TEST=1)
             target_link_libraries(MainWindowBaselineTest PRIVATE ModelReadMmsDependency)
@@ -500,7 +504,8 @@ if(BUILD_TESTING)
         set_target_properties(MainWindowBaselineTest PROPERTIES AUTORCC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
         target_compile_definitions(MainWindowBaselineTest PRIVATE
             BASELINE_ARTIFACT_DIR="${CMAKE_BINARY_DIR}/p0-artifacts"
-            SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl")
+            SCL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scl"
+            IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
         if(WIN32)
             target_link_libraries(MainWindowBaselineTest PRIVATE psapi)
             add_custom_command(TARGET MainWindowBaselineTest POST_BUILD
@@ -526,6 +531,10 @@ if(BUILD_TESTING)
         set_tests_properties(Task12ObservationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12MonitoringWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_test(NAME Task12SimulationWorkflow COMMAND MainWindowBaselineTest SimulationWorkflow -o -,txt)
+        add_test(NAME Task4IedSimWorkflow COMMAND MainWindowBaselineTest IedSimWorkflow -o -,txt)
+        set_tests_properties(Task4IedSimWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)
+        add_test(NAME Task4IedSimScale COMMAND MainWindowBaselineTest IedSimScale -o -,txt)
+        set_tests_properties(Task4IedSimScale PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)
         set_tests_properties(Task12SimulationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12ModelReadWorkflow PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;IEC61850_UI_THEME=dark;IEC61850_UI_LANGUAGE=zh" TIMEOUT 30)

@@ -1,6 +1,7 @@
 #include "MainWindow.hpp"
 #include "ModelReadView.hpp"
 #include "SimulationView.hpp"
+#include "iedsim/IedSimWorkbench.hpp"
 #include "MonitoringView.hpp"
 #include "ObservationView.hpp"
 #include <QMdiArea>
@@ -74,6 +75,8 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableView>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextBrowser>
@@ -367,6 +370,10 @@ private slots:
     void MonitoringWorkflow();
     void SimulationWorkflow_data();
     void SimulationWorkflow();
+    void IedSimWorkflow_data();
+    void IedSimWorkflow();
+    void IedSimScale_data();
+    void IedSimScale();
     void ModelReadWorkflow_data();
     void ModelReadWorkflow();
     void Task3ModelReadPresentation();
@@ -3638,6 +3645,7 @@ void MainWindowBaselineTest::SclTask8ReferenceMenus()
 #include "Task12ModelReadWorkflow.hpp"
 #include "Task3ModelReadWorkflow.hpp"
 #include "Task12SimulationWorkflow.hpp"
+#include "Task4IedSimWorkflow.hpp"
 #include "Task12MonitoringWorkflow.hpp"
 #include "Task12ObservationWorkflow.hpp"
 #include "Task12SettingsWorkflow.hpp"

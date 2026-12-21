@@ -132,6 +132,7 @@ MainWindow::MainWindow(QWidget* parent)
 
 MainWindow::~MainWindow()
 {
+    if(auto* simulation=findChild<SimulationView*>())simulation->ShutdownExperiment();
     // MDI focus changes during Dock teardown must not retranslate modules
     // whose derived members have already been destroyed.
     for(auto* module:m_modules)if(module)disconnect(module,nullptr,this,nullptr);
@@ -229,6 +230,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
     QMainWindow::closeEvent(event);
     if (!event->isAccepted())
         return;
+    if(auto* simulation=findChild<SimulationView*>())simulation->ShutdownExperiment();
     m_sclService->Close();
     for(auto* module:m_modules) if(module && module->Responsive()) module->Responsive()->Normalize();
     for (const auto& dock : m_detailDocks.values())

@@ -35,6 +35,10 @@ struct MmsServiceStatus {
     QVector<MmsAuditEvent> audit;
 };
 
+struct MmsPreflight {
+    QString error, key;
+};
+
 class MmsServerAdapter;
 
 // Construct/move to an owner worker thread before use. Invoke all methods in
@@ -47,6 +51,7 @@ public:
     ~MmsService() override;
     static bool Available();
     QString Load(std::shared_ptr<const Model>, const Scenario&, Scl::TaskControl* = nullptr);
+    MmsPreflight CheckStart();
     QString Start();
     void Stop();
     Page QueryValues(const Query&, Scl::TaskControl* = nullptr) const;

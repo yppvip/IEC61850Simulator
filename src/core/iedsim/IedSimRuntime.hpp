@@ -2,6 +2,7 @@
 
 #include "IedSimScenario.hpp"
 #include <QUuid>
+#include <QSet>
 #include <functional>
 
 namespace iec61850sim::iedsim {
@@ -65,6 +66,8 @@ struct Query {
     int count = 100;
     int scanLimit = 4096;
     std::optional<ViewRevision> expected;
+    QString exactKey, group;
+    bool favoritesOnly = false;
 };
 struct Row {
     SlotId slot;
@@ -112,6 +115,8 @@ private:
     Scenario m_scenario;
     QVector<ValueRecord> m_values;
     QVector<PreparedField> m_fixed;
+    QSet<QString> m_favoriteKeys;
+    QHash<QString, QSet<QString>> m_groupKeys;
     RuntimeIdentity m_identity;
     quint64 m_commit = 0;
     qint64 m_monotonic = -1;

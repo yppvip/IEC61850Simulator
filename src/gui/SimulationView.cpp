@@ -4,6 +4,7 @@
 #include "TypedValueEditor.hpp"
 #include "SclInspector.hpp"
 #include "SclTableInteraction.hpp"
+#include "iedsim/IedSimWorkbench.hpp"
 #include <QCheckBox>
 #include <QApplication>
 #include <QMenu>
@@ -26,6 +27,7 @@
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTextBrowser>
@@ -33,6 +35,12 @@
 #include <QtConcurrentRun>
 namespace iec61850sim {
 namespace {
+class SimulationModeStack final : public QStackedWidget {
+public:
+    using QStackedWidget::QStackedWidget;
+    QSize minimumSizeHint() const override { return {0,0}; }
+    QSize sizeHint() const override { return currentWidget()?currentWidget()->sizeHint():QSize(0,0); }
+};
 QLabel* Note(const char* text) {
     auto* label=new QLabel(SimulationText(text));label->setProperty("SimulationText",text);label->setWordWrap(true);label->setTextFormat(Qt::PlainText);label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);return label;
 }
@@ -45,7 +53,13 @@ QCheckBox* Check(const char* name,const char* text){auto* c=new QCheckBox(Simula
 QSpinBox* Spin(const QString& name,int minimum,int maximum){auto* s=new QSpinBox;s->setObjectName(name);s->setRange(minimum,maximum);s->setMinimumHeight(28);return s;}
 }
 SimulationView::SimulationView(SimulationService* service,QWidget* parent):QWidget(parent),m_service(service) {
-    setObjectName("SimulationView");auto* outer=new QVBoxLayout(this);outer->setContentsMargins(8,6,8,6);
+    setObjectName("SimulationView");
+    auto* modeLayout=new QVBoxLayout(this);modeLayout->setContentsMargins(0,0,0,0);modeLayout->setSpacing(2);
+    m_mode=new QComboBox;m_mode->setObjectName("SimulationMode");m_mode->setMinimumHeight(28);
+    m_mode->addItem("DEMO");m_mode->addItem(SimulationText("MMS 实验工作台"));modeLayout->addWidget(m_mode);
+    m_modePages=new SimulationModeStack;m_modePages->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);modeLayout->addWidget(m_modePages,1);
+    auto* demo=new QWidget;m_modePages->addWidget(demo);
+    auto* outer=new QVBoxLayout(demo);outer->setContentsMargins(8,6,8,6);
     outer->addWidget(Note("DEMO · SIM · 仅本地内存仿真；没有协议服务、socket 或以太帧发布。"));
     auto* lifecycle=new QHBoxLayout;outer->addLayout(lifecycle);
     auto* create=Button("SimCreate","新建演示");auto* copy=Button("SimCopy","复制");auto* start=Button("SimStart","启动");auto* stop=Button("SimStop","停止");auto* restart=Button("SimRestart","重启");auto* remove=Button("SimRemove","删除停止实例");
@@ -125,9 +139,27 @@ SimulationView::SimulationView(SimulationService* service,QWidget* parent):QWidg
         const auto id=m_service->Create(seed.ied+" DEMO",seed);if(!id.isNull())Select(id);
         else SetFeedback("创建失败：达到实例上限或种子无效。");
     });
+    m_navigationPages=new SimulationModeStack;m_navigationPages->setMinimumSize(0,0);m_navigationPages->addWidget(m_navigation);
+    m_inspectorPages=new SimulationModeStack;m_inspectorPages->setMinimumSize(0,0);m_inspectorPages->addWidget(m_inspectorPane);
+    connect(m_mode,&QComboBox::currentIndexChanged,this,[this](int index){
+        if(index==1&&!m_experiment){
+            m_experiment=new IedSimWorkbench;
+            m_modePages->addWidget(m_experiment);m_navigationPages->addWidget(m_experiment->Navigation());m_inspectorPages->addWidget(m_experiment->Inspector());
+            connect(m_experiment,&IedSimWorkbench::ContextChanged,this,&SimulationView::ContextChanged);
+            connect(m_experiment,&IedSimWorkbench::RequestInspector,this,&SimulationView::RequestInspector);
+        }
+        m_modePages->setCurrentIndex(index);m_navigationPages->setCurrentIndex(index);m_inspectorPages->setCurrentIndex(index);
+        emit ContextChanged();
+        if(index==0)Refresh();
+    });
     Retranslate();Refresh();
 }
-SimulationView::~SimulationView(){if(m_cancelImport)m_cancelImport->store(true);m_import.waitForFinished();}
+SimulationView::~SimulationView(){if(m_experiment)m_experiment->Shutdown();if(m_cancelImport)m_cancelImport->store(true);m_import.waitForFinished();}
+QWidget* SimulationView::NavigationContent() const {return m_navigationPages;}
+QWidget* SimulationView::Inspector() const {return m_inspectorPages;}
+void SimulationView::ShutdownExperiment(){if(m_experiment)m_experiment->Shutdown();}
+bool SimulationView::ExperimentSelected() const {return m_experiment&&m_mode->currentIndex()==1;}
+void SimulationView::FocusSearch(){if(ExperimentSelected())m_experiment->FocusSearch();else{m_pages->setCurrentIndex(0);m_filter->setFocus();m_filter->selectAll();}}
 QWidget* SimulationView::StreamPage(bool sv) {
     const int index=sv?1:0;auto& ui=m_streams[index];auto* page=new QWidget;auto* layout=new QVBoxLayout(page);auto* form=new QFormLayout;form->setRowWrapPolicy(QFormLayout::WrapLongRows);layout->addLayout(form);
     const auto prefix=sv?QString("SimSv"):QString("SimGoose");
@@ -150,7 +182,7 @@ void SimulationView::ApplyStream(bool sv) {
 bool SimulationView::ConfirmBindings(const SimulationSnapshot& s) {
     return s&&(s->bindingCount==0||QMessageBox::question(this,SimulationText("影响演示窗口"),SimulationText("此操作影响已绑定的演示窗口，停止后保留旧值并标停止/过期。数量：")+QString::number(s->bindingCount),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes);
 }
-void SimulationView::CreateDemo(const QString& name){const auto id=m_service->Create(name.isEmpty()?"DEMO IED "+QString::number(m_service->Instances().size()+1):name,SimulationService::DemoSeed());if(!id.isNull())Select(id);else SetFeedback("创建失败：达到实例上限或种子无效。");}
+void SimulationView::CreateDemo(const QString& name){m_mode->setCurrentIndex(0);const auto id=m_service->Create(name.isEmpty()?"DEMO IED "+QString::number(m_service->Instances().size()+1):name,SimulationService::DemoSeed());if(!id.isNull())Select(id);else SetFeedback("创建失败：达到实例上限或种子无效。");}
 void SimulationView::Select(const QUuid& id) {
     if(id!=m_selected){m_feedbackKey.clear();m_feedbackDetail.clear();m_feedback->clear();m_selected=id;m_field.clear();m_page=0;m_logPage=0;m_batchCommands.clear();m_batchApply->setEnabled(false);m_batchText->clear();m_batchResults->setRowCount(0);ClearField();LoadStreamForms();
         const QSignalBlocker block(m_clientField);m_clientField->clear();if(const auto s=m_service->Find(id))for(const auto& f:s->seed.fields)m_clientField->addItem(f.key);
@@ -166,7 +198,7 @@ void SimulationView::SelectField(const QString& key) {
         m_evidence->setText("DEMO · SIM\n"+s->id.toString()+'\n'+s->seed.source+'\n'+s->seed.fingerprint+'\n'+s->seed.limitation+'\n'+field.description+'\n'+field.spec.bType);
         m_units->setText(field.unit.isEmpty()?SimulationText("单位未取得或不适用；不根据相邻字段猜测或自动换算。"):"DEMO · "+field.unit);return;}
 }
-QString SimulationView::Context() const {const auto s=m_service->Find(m_selected);return s?"DEMO · SIM · "+s->name+" · "+SimulationService::StateKey(s->state)+" · "+s->id.toString():SimulationText("DEMO · SIM · 尚无实例");}
+QString SimulationView::Context() const {if(m_experiment&&m_mode->currentIndex()==1)return m_experiment->Context();const auto s=m_service->Find(m_selected);return s?"DEMO · SIM · "+s->name+" · "+SimulationService::StateKey(s->state)+" · "+s->id.toString():SimulationText("DEMO · SIM · 尚无实例");}
 void SimulationView::Refresh() {
     // Keep context-menu hit rows stable while the local source continues running.
     if(qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
@@ -223,6 +255,7 @@ void SimulationView::SetFeedback(const QString& key,const QString& detail) {
     m_feedback->setText(key.isEmpty()?QString():"DEMO · "+translated+(detail.isEmpty()?QString():" · "+detail));
 }
 void SimulationView::Retranslate() {
+    if(m_mode)m_mode->setItemText(1,SimulationText("MMS 实验工作台"));
     SetFeedback(m_feedbackKey,m_feedbackDetail);
     for(auto* widget:findChildren<QWidget*>()+m_inspectorPane->findChildren<QWidget*>()){const auto text=widget->property("SimulationText").toByteArray();if(text.isEmpty())continue;if(auto* label=qobject_cast<QLabel*>(widget))label->setText(SimulationText(text.constData()));if(auto* b=qobject_cast<QAbstractButton*>(widget))b->setText(SimulationText(text.constData()));}
     const char* titles[]={"数据模型","GOOSE 发布演示","SV 发布演示","值源与回放","运行日志"};for(int i=0;i<5;++i)m_pages->setTabText(i,SimulationText(titles[i]));

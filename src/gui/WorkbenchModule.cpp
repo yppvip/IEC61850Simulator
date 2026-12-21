@@ -20,7 +20,7 @@ const std::array<ModuleDefinition,6>& ModuleRegistry()
     static const std::array<ModuleDefinition,6> registry={{
         {ModuleId::Scl,"Scl","SCL 分析","module-scl-analysis","工程导航","打开文件，离线查阅工程、信号与引用依据。"},
         {ModuleId::ModelRead,"ModelRead","模型读取","module-model-read","模型读取导航","通过已知地址读取装置模型。"},
-        {ModuleId::Simulation,"Simulation","IED 仿真","module-ied-sim","服务器","本地 DEMO 仿真实例、类型改值与模拟计数；未接入协议服务或以太帧发布。"},
+        {ModuleId::Simulation,"Simulation","IED 仿真","module-ied-sim","服务器","本地 DEMO 仿真实例和 MMS 回环实验工作台。"},
         {ModuleId::Monitoring,"Monitoring","数据监控","module-monitor","客户端","只读 DEMO 长会话与合成目录、订阅、流及事件；真实设备连接未接入。"},
         {ModuleId::Observation,"Observation","观测台","module-observe","变量库","六画布与四类卡片；FILE 只读，本地 DEMO 源需显式载入和启动。"},
         {ModuleId::Settings,"Settings","设置","module-settings","设置分类","外观与语言可立即设置；其他设置尚未接入。"}
@@ -76,6 +76,7 @@ WorkbenchModule::WorkbenchModule(const ModuleDefinition& definition,QWidget* par
     if(definition.id==ModuleId::Simulation || definition.id==ModuleId::Monitoring) m_endpoints=list;
     else list->addItem(UiShellText("尚无条目"));
     if(navigationContent){delete list;if(definition.id==ModuleId::Simulation||definition.id==ModuleId::Monitoring)m_endpoints=qobject_cast<QListWidget*>(navigationContent);}
+    if(definition.id==ModuleId::Simulation&&navigationContent&&!m_endpoints)m_endpoints=navigationContent->findChild<QListWidget*>("SimInstances");
     m_navigation=dock(UiShellText(definition.navigation),m_endpoints ? QString::fromUtf8(definition.navigation) : key+"NavigationDock",navigationContent ? navigationContent : list);
     m_navigation->setFeature(ads::CDockWidget::DockWidgetClosable,false);
     m_docks->addDockWidget(ads::LeftDockWidgetArea,m_navigation);

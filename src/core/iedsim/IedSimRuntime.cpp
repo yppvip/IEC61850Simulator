@@ -30,11 +30,18 @@ QString Runtime::Load(std::shared_ptr<const Model> model, const Scenario& scenar
             }
             if (field.fixedEnabled) fixed.push_back(std::move(field));
         }
+        QSet<QString> favorites;
+        QHash<QString, QSet<QString>> groups;
+        for (const auto& key : scenario.favorites) { Scl::checkpoint(task); favorites.insert(key); }
+        for (auto it = scenario.groups.cbegin(); it != scenario.groups.cend(); ++it)
+            for (const auto& key : it.value()) { Scl::checkpoint(task); groups[it.key()].insert(key); }
         Scl::checkpoint(task);
         m_model = std::move(model);
         m_scenario = scenario;
         m_values = std::move(values);
         m_fixed = std::move(fixed);
+        m_favoriteKeys = std::move(favorites);
+        m_groupKeys = std::move(groups);
         m_identity = {QUuid::createUuid(), 0};
         m_commit = 0;
         m_monotonic = -1;
@@ -67,11 +74,25 @@ Page Runtime::QueryValues(const Query& query, Scl::TaskControl* task) const
     if (!m_model) page.error = QStringLiteral("model-required");
     else if (query.expected && !(*query.expected == page.revision)) page.error = QStringLiteral("stale-view");
     else if (query.cursor < 0 || query.cursor > m_values.size() || query.count < 1 || query.count > 200 ||
-             query.scanLimit < 1 || query.scanLimit > 10'000 || query.text.size() > 256)
+             query.scanLimit < 1 || query.scanLimit > 10'000 || query.text.size() > 256 || query.exactKey.size() > 2048 || query.group.size() > 128)
         page.error = QStringLiteral("query-budget-or-cursor");
     if (!page.error.isEmpty()) return page;
     try {
         const auto text = query.text.trimmed();
+        const auto group = m_groupKeys.constFind(query.group);
+        const auto matches = [&](const Field& field) {
+            return (!query.favoritesOnly || m_favoriteKeys.contains(field.key)) &&
+                (query.group.isEmpty() || (group != m_groupKeys.cend() && group->contains(field.key))) &&
+                (query.fc.isEmpty() || query.fc == field.fc) &&
+                (text.isEmpty() || field.key.contains(text, Qt::CaseInsensitive) || field.description.contains(text, Qt::CaseInsensitive));
+        };
+        if (!query.exactKey.isEmpty()) {
+            Scl::checkpoint(task);
+            const auto slot = m_model->slotsByKey.value(query.exactKey, NoSlot);
+            if (slot >= 0 && matches(m_model->fields[slot])) page.rows.push_back({slot, m_values[slot]});
+            page.next = m_values.size(); page.exhausted = true;
+            return page;
+        }
         page.next = query.cursor;
         int scanned = 0;
         Scl::checkpoint(task);
@@ -79,9 +100,7 @@ Page Runtime::QueryValues(const Query& query, Scl::TaskControl* task) const
             Scl::checkpoint(task);
             const auto slot = page.next++;
             const auto& field = m_model->fields[slot];
-            if ((!query.fc.isEmpty() && query.fc != field.fc) ||
-                (!text.isEmpty() && !field.key.contains(text, Qt::CaseInsensitive) &&
-                 !field.description.contains(text, Qt::CaseInsensitive))) continue;
+            if (!matches(field)) continue;
             page.rows.push_back({slot, m_values[slot]});
         }
         page.exhausted = page.next == m_values.size();

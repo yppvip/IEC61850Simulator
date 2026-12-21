@@ -10,6 +10,7 @@
 #include "iec61850_dynamic_model.h"
 #include "iec61850_server.h"
 #include <QSet>
+#include <QThread>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -245,6 +246,7 @@ struct MmsServerAdapter::Impl {
 
 QString MmsServerAdapter::Impl::Preflight()
 {
+    reportPlans.clear();
     const auto& definition = *runtime.model();
     const auto& scene = runtime.scenario();
     if (definition.snapshot->mms.profile != Scl::MmsProfile::Explicit2007B4)
@@ -293,6 +295,9 @@ QString MmsServerAdapter::Impl::Preflight()
             continue;
         }
         const auto& r = block.report;
+        const auto reportLn = r.mmsDomain + '/' + r.definitionMmsItem.section('$', 0, 0);
+        if (definition.dataSets[block.dataSet].key.section('$', 0, 0) != reportLn)
+            return Fail(QStringLiteral("wire-report-dataset-owner"), block.key);
         const auto reportId = r.fields.value("rptID").raw;
         const auto conf = r.fields.value("confRev");
         const auto buf = r.fields.value("bufTime");
@@ -675,8 +680,17 @@ void MmsServerAdapter::Impl::Stop()
         model = nullptr;
     }
     if (started) {
-        const auto after = InspectListeners(status.port, true);
-        status.releaseVerified = after.valid && after.owned == 0;
+        // Windows can publish a final TCP state asynchronously after the
+        // library closes the active association. Verify again within the
+        // stop deadline; the terminal state still requires zero live sockets.
+        QElapsedTimer elapsed;
+        elapsed.start();
+        do {
+            const auto after = InspectListeners(status.port, true);
+            status.releaseVerified = after.valid && after.owned == 0;
+            if (status.releaseVerified) break;
+            QThread::msleep(10);
+        } while (elapsed.elapsed() < 250);
     }
     started = false;
     status.listenerVerified = false;
@@ -715,6 +729,21 @@ bool MmsServerAdapter::Available()
     return true;
 #else
     return false;
+#endif
+}
+
+QString MmsServerAdapter::CheckStart()
+{
+#ifdef IEC61850_ENABLE_IED_SIM_MMS
+    const auto error = m_impl->Preflight();
+    if (!error.isEmpty()) return error;
+    if (ActiveServer.load()) return QStringLiteral("server-instance-limit");
+    const auto listeners = InspectListeners(m_impl->status.port);
+    if (!listeners.valid) return QStringLiteral("listener-inspection-failed");
+    if (listeners.total) return QStringLiteral("port-in-use");
+    return {};
+#else
+    return QStringLiteral("mms-server-unavailable");
 #endif
 }
 QString MmsServerAdapter::Start()

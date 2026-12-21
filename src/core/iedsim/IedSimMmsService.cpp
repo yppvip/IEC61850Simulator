@@ -62,6 +62,18 @@ QString MmsService::Start()
     return {};
 }
 
+MmsPreflight MmsService::CheckStart()
+{
+    Q_ASSERT(thread() == QThread::currentThread());
+    if (!Available()) return {QStringLiteral("mms-server-unavailable"), {}};
+    if (m_runtime.running()) return {QStringLiteral("already-running"), {}};
+    if (!m_runtime.model()) return {QStringLiteral("model-required"), {}};
+    MmsServiceStatus inspection;
+    inspection.port = m_runtime.scenario().loopbackPort;
+    MmsServerAdapter probe(m_runtime, inspection, [this] { return Clock(); });
+    return {probe.CheckStart(), inspection.errorKey};
+}
+
 void MmsService::Stop()
 {
     Q_ASSERT(thread() == QThread::currentThread());

@@ -149,11 +149,12 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     auto* settings=id==ModuleId::Settings ? new SettingsView(m_uiSettings,m_commandsRegistry) : nullptr;
     if(observation)connect(observation,&ObservationView::VisibilityChanged,m_observationFileBridge,&SclObservationBridge::SetEnabled);
     QWidget* center=reader?static_cast<QWidget*>(reader):simulation?static_cast<QWidget*>(simulation):monitoring?static_cast<QWidget*>(monitoring):observation?static_cast<QWidget*>(observation):settings;
-    QWidget* navigation=reader?reader->Navigation():simulation?simulation->Navigation():monitoring?monitoring->Navigation():observation?observation->Navigation():nullptr;
+    QWidget* navigation=reader?reader->Navigation():simulation?simulation->NavigationContent():monitoring?monitoring->Navigation():observation?observation->Navigation():nullptr;
     QWidget* inspector=reader?reader->Inspector():simulation?simulation->Inspector():monitoring?monitoring->Inspector():observation?observation->Inspector():nullptr;
     auto* module=new WorkbenchModule(ModuleRegistry()[index],m_workspacePages,center,navigation,inspector);
     if(settings)connect(settings,&SettingsView::LayoutPreset,this,&MainWindow::ApplyLayoutPreset);
     if(simulation) {
+        connect(simulation,&SimulationView::RequestInspector,module,&WorkbenchModule::OpenInspector);
         simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());
         connect(m_sclService,&SclAnalysisService::Changed,simulation,[this,simulation]{simulation->SetSclContext(m_sclService->snapshot(),m_sclService->sourceChanged());});
         connect(simulation,&SimulationView::ContextChanged,module,[module,simulation]{module->SetContextSummary(simulation->Context());});
@@ -225,7 +226,7 @@ void MainWindow::RetranslateShell()
     }
     if(m_module==ModuleId::Monitoring)m_documentTitle->setText("DEMO · MON · "+UiShellText("数据监控"));
     if(m_module==ModuleId::Observation)m_documentTitle->setText("FILE / DEMO · "+UiShellText("观测台"));
-    if(m_module==ModuleId::Simulation)m_documentTitle->setText("DEMO · SIM · "+UiShellText("IED 仿真"));
+    if(m_module==ModuleId::Simulation){const auto* simulation=findChild<SimulationView*>();m_documentTitle->setText(simulation&&simulation->ExperimentSelected()?UiShellText("MMS 实验工作台"):"DEMO · SIM · "+UiShellText("IED 仿真"));}
     if(m_layoutNotice->isVisible()) m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
     m_documentTitle->setToolTip(snapshot && m_module==ModuleId::Scl ? snapshot->path : m_documentTitle->text());
 }
@@ -266,7 +267,7 @@ void MainWindow::RegisterCommands(){
     const QList<QPair<QString,QString>> shortcuts={{"save-scene","SaveObservationShortcut"},{"scl-back","SclBackShortcut"},{"scl-forward","SclForwardShortcut"}};
     for(const auto& pair:shortcuts)if(auto* shortcut=findChild<QShortcut*>(pair.second))m_commandsRegistry->Register(pair.first,shortcut,pair.first);
     auto* legacyFind=findChild<QShortcut*>("SclFindShortcut");if(legacyFind)legacyFind->setKey({});
-    auto* find=new QAction(UiText("搜索"),this);find->setObjectName("FindCurrent");find->setShortcut(QKeySequence("Ctrl+F"));addAction(find);connect(find,&QAction::triggered,this,[this,legacyFind]{if(m_module==ModuleId::Scl){if(legacyFind)emit legacyFind->activated();return;}const auto name=m_module==ModuleId::Observation?"ObsSearch":m_module==ModuleId::Monitoring?"MonFilter":m_module==ModuleId::Simulation?"SimFilter":"";if(auto* input=findChild<QLineEdit*>(name)){input->setFocus();input->selectAll();}});m_commandsRegistry->Register("find",find);
+    auto* find=new QAction(UiText("搜索"),this);find->setObjectName("FindCurrent");find->setShortcut(QKeySequence("Ctrl+F"));addAction(find);connect(find,&QAction::triggered,this,[this,legacyFind]{if(m_module==ModuleId::Scl){if(legacyFind)emit legacyFind->activated();return;}if(m_module==ModuleId::Simulation){if(auto* simulation=findChild<SimulationView*>())simulation->FocusSearch();return;}const auto name=m_module==ModuleId::Observation?"ObsSearch":m_module==ModuleId::Monitoring?"MonFilter":"";if(auto* input=findChild<QLineEdit*>(name)){input->setFocus();input->selectAll();}});m_commandsRegistry->Register("find",find);
     auto* projectFind=new QAction(UiText("全工程搜索"),this);projectFind->setObjectName("FindProject");projectFind->setShortcut(QKeySequence("Ctrl+Shift+F"));addAction(projectFind);connect(projectFind,&QAction::triggered,this,[this,legacyFind]{SelectModule(ModuleId::Scl);if(m_module==ModuleId::Scl&&legacyFind)emit legacyFind->activated();});m_commandsRegistry->Register("find-project",projectFind);
     auto* details=new QAction(UiShellText("详情"),this);details->setObjectName("ToggleModuleInspector");details->setShortcut(QKeySequence("Ctrl+D"));addAction(details);connect(details,&QAction::triggered,this,[this]{if(m_module==ModuleId::Scl)m_sclWorkspace->ToggleInspector();else if(auto* module=m_modules[int(m_module)])module->ToggleInspector();});m_commandsRegistry->Register("inspector",details);m_commandsRegistry->FinishRegistration();
 }

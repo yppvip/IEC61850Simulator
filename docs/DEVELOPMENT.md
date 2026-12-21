@@ -110,7 +110,9 @@ ObservationService 校验 UUID/kind/指纹/IED/完整键，共享变量采样和
 
 `IedSimCore` 提供 [T4.1](Tasks/Task4.md#t41-离线核心与场景) 离线能力。模型编译从共享 `SclSnapshot` 及其 Server 路径、类型与成员解析开始，在后台执行并可取消。运行核心由单所有者线程调用，查询核验页面请求携带的版本，提交核验实例代次和字段 revision，数据事件带同批提交序号。场景读取、校验和保存走后台调用，完整身份校验成功后由所有者装载新实例。 `.iedsim.json` 的替换使用文件版本及写入锁，新路径排他发布。
 
-`IedSimMmsCore` 提供 [T4.2](Tasks/Task4.md#t42-回环-mms-服务) 的 `MmsService`，由所有者线程通过 `Load`、`Start`、`Stop`、`QueryValues`、`Submit`、`ApplyFixed` 和 `Status` 管理单实例。`MmsServerAdapter` 将已编译模型映射为 libIEC61850 动态模型，按 5 ms 周期驱动收包和协议后台任务。协议写回调同步走 Runtime 提交和有类型镜像，局部批量提交持有模型锁，报告由同一镜像更新触发。服务端模型预检、监听归属、写拒绝原因、回调计数、RCB 状态和释放确认由状态 DTO 暴露，审计上限 512 条。现有窗口提供 DEMO 流程，T4.3 经确认后在后台线程封装服务并接入 Qt 工作台。
+`IedSimMmsCore` 提供 [T4.2](Tasks/Task4.md#t42-回环-mms-服务) 的 `MmsService`，由所有者线程通过 `Load`、`CheckStart`、`Start`、`Stop`、`QueryValues`、`Submit`、`ApplyFixed` 和 `Status` 管理单实例。`MmsServerAdapter` 将已编译模型映射为 libIEC61850 动态模型，按 5 ms 周期驱动收包和协议后台任务。协议写回调同步走 Runtime 提交和有类型镜像，局部批量提交持有模型锁，报告由同一镜像更新触发。服务端模型预检、监听归属、写拒绝原因、回调计数、RCB 状态和释放确认由状态 DTO 暴露，审计上限 512 条。
+
+[T4.3](Tasks/Task4.md#t43-qt-工作台) 的 `WorkbenchSession` 在 GUI 线程编排独立 `SclAnalysisService`，将编译、场景 I/O、预检和运行操作排队至独立 QThread 所有者；审计导出捕获 DTO 后由后台任务排他发布。可见工作表每 200 ms 请求至多一页（100 字段、4096 扫描），按代次检查结果，隐藏仅保留必要的状态检查。`IedSimWorkbench` 复用现有内层三 Dock，模型树按需展开，表格使用 `QAbstractItemModel` 和 `SclTableInteraction`。右侧四页保持完整键和编辑 revision，150 ms 预览只验证草稿，明确提交走运行所有者。DEMO、MMS 实验的选择和状态各自保留；全停由工作台或任务中心显式触发，关窗同步结束所有者并确认释放。
 
 ## 单位修订
 
