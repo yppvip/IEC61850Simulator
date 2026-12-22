@@ -48,20 +48,40 @@ int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    Check(argc == 2, "port required");
+    Check(argc == 2 || argc == 3, "port required");
     bool ok = false;
     const auto port = QString::fromLatin1(argv[1]).toUShort(&ok);
     Check(ok && port >= 1024 && MmsService::Available(), "invalid harness configuration");
-    const auto compiled = CompileFile(Root + "/LoopbackModel.scd");
+    const QString profile = argc == 3 ? QString::fromLatin1(argv[2]) : QString();
+    const auto compiled = CompileFile(Root + (profile.isEmpty() ? "/LoopbackModel.scd" : "/ExtendedModel.scd"));
+    if (compiled.model) for (const auto& diag : compiled.model->diagnostics)
+        if (diag.blocking) std::fprintf(stderr, "DIAG %s %d\n", qPrintable(diag.code), diag.node);
     Check(compiled.status == CompileResult::Status::Ready, "SCL compilation");
     auto scene = Scene(*compiled.model, port);
     scene.fields[Setpoint].allowWrite = true;
     for (const auto* name : {"counter", "enabled", "precise", "unsigned", "longVal", "small", "mode"})
         scene.fields[QStringLiteral("LAB_DOMAIN/GGIO1$SP$Set1$") + QString::fromLatin1(name)].allowWrite = true;
     scene.reports[Report] = true;
+    if (!profile.isEmpty()) {
+        scene.controls["LAB_DOMAIN/GGIO1$CF$Ctl1$ctlModel"] = StatusKey;
+        scene.controls["LAB_DOMAIN/GGIO1$CF$Ctl2$ctlModel"] = "LAB_DOMAIN/GGIO1$ST$Ctl2$stVal";
+        if (profile == "multi") {
+            scene.maxClients = 2;
+            scene.reports["LAB_DOMAIN/LLN0$ReportControl$Disabled$1"] = true;
+            scene.reports["LAB_DOMAIN/LLN0$ReportControl$Updates$1"] = true;
+        } else scene.reports["LAB_DOMAIN/LLN0$ReportControl$Buffered$1"] = true;
+    }
     MmsService service;
     std::puts("READY");
     QTimer input;
+    QTimer burst;
+    burst.setTimerType(Qt::PreciseTimer);
+    burst.setInterval(8);
+    int pending = 0;
+    QObject::connect(&burst, &QTimer::timeout, &app, [&] {
+        EditValue(service, Setpoint, pending % 2 ? QStringLiteral("5.0") : QStringLiteral("6.0"));
+        if (--pending == 0) { burst.stop(); std::puts("BURST"); }
+    });
     input.setInterval(5);
     QObject::connect(&input, &QTimer::timeout, &app, [&] {
         switch (Input()) {
@@ -100,6 +120,28 @@ int main(int argc, char** argv)
         case 'u':
             EditValue(service, Setpoint, {}, false);
             std::puts("UNFORCED");
+            break;
+        case 'c': {
+            const auto direct = ReadField(service, StatusKey);
+            const auto sbo = ReadField(service, "LAB_DOMAIN/GGIO1$ST$Ctl2$stVal");
+            std::printf("CONTROL direct=%d sbo=%d directRev=%llu sboRev=%llu\n",
+                int(std::get<bool>(direct.value)), int(std::get<bool>(sbo.value)),
+                (unsigned long long)direct.revision, (unsigned long long)sbo.revision);
+            break;
+        }
+        case 'b': {
+            for (const auto& report : service.Status().reports)
+                if (report.buffered) std::printf("BUFFER created=%llu overflow=%llu purge=%llu\n",
+                    (unsigned long long)report.created,(unsigned long long)report.overflow,(unsigned long long)report.purged);
+            break;
+        }
+        case 'v':
+            EditValue(service, Setpoint, QStringLiteral("4.5"));
+            std::puts("UPDATED");
+            break;
+        case 'n':
+            pending = 500;
+            burst.start();
             break;
         case 't': {
             const auto before = service.Status();

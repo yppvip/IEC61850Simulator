@@ -15,6 +15,9 @@ struct MmsReportState {
     QString key;
     bool permitted = false, reserved = false, enabled = false;
     quint64 created = 0, gi = 0;
+    bool buffered = false;
+    quint64 overflow = 0, purged = 0;
+    QString owner;
 };
 
 struct MmsAuditEvent {
@@ -30,6 +33,7 @@ struct MmsServiceStatus {
     quint16 port = 0;
     bool listenerVerified = false, releaseVerified = false;
     int connections = 0;
+    int maxClients = 1;
     quint64 readCallbacks = 0, acceptedWrites = 0, rejectedCallbacks = 0, rateRejectedWrites = 0, droppedAudit = 0;
     QVector<MmsReportState> reports;
     QVector<MmsAuditEvent> audit;

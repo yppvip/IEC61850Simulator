@@ -34,6 +34,9 @@ bool HeaderValid(const Scenario& scene)
 
 bool ShapeValid(const Scenario& scene)
 {
+    if (scene.maxClients < 1 || scene.maxClients > 2 || scene.controls.size() > 128) return false;
+    for (auto it = scene.controls.cbegin(); it != scene.controls.cend(); ++it)
+        if (!Text(it.key(), 2048) || !Text(it.value(), 2048)) return false;
     if (scene.fields.size() > DraftLimit || scene.favorites.size() > DraftLimit ||
         scene.reports.size() > DraftLimit || scene.groups.size() > 256)
         return false;
@@ -80,11 +83,20 @@ QByteArray Encode(const Scenario& scene)
     const auto& identity = scene.identity;
     const QJsonObject model{{"sourceFile", scene.sourceFile}, {"sha256", QString::fromLatin1(identity.sha256)},
         {"ied", identity.target.ied}, {"accessPoint", identity.target.accessPoint}, {"serverPath", identity.target.serverPath}};
-    const QJsonObject root{{"format", Format}, {"schemaVersion", 1}, {"modelVersion", ModelVersion},
+    QJsonObject network{{"address", "127.0.0.1"}, {"port", int(scene.loopbackPort)}};
+    const bool extended = scene.maxClients != 1 || !scene.controls.isEmpty();
+    if (extended) network.insert("maxClients", scene.maxClients);
+    QJsonObject root{{"format", Format}, {"schemaVersion", extended ? 2 : 1}, {"modelVersion", ModelVersion},
         {"profile", ProtocolProfile}, {"name", scene.name}, {"model", model},
-        {"network", QJsonObject{{"address", "127.0.0.1"}, {"port", int(scene.loopbackPort)}}},
+        {"network", network},
         {"fields", fields}, {"groups", groups}, {"favorites", QJsonArray::fromStringList(scene.favorites)},
         {"reports", reports}};
+    if (extended) {
+        QJsonArray controls;
+        for (auto it = scene.controls.cbegin(); it != scene.controls.cend(); ++it)
+            controls.append(QJsonObject{{"control", it.key()}, {"feedback", it.value()}});
+        root.insert("controls", controls);
+    }
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
 
@@ -105,13 +117,15 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
     const auto root = document.object();
     if (error.error != QJsonParseError::NoError || !document.isObject() || root["format"] != Format)
         return QStringLiteral("scene-invalid-json-or-format");
-    if (root["schemaVersion"] != 1 || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
+    const int version = root["schemaVersion"].toInt();
+    if ((version != 1 && version != 2) || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
         return QStringLiteral("scene-version-or-profile-unsupported");
 
     const auto model = root["model"].toObject();
     const auto network = root["network"].toObject();
     const int port = network["port"].toInt(-1);
-    if (root.size() != 11 || model.size() != 5 || network.size() != 2 || network["address"] != "127.0.0.1" ||
+    if (root.size() != (version == 1 ? 11 : 12) || (version == 2 && !root["controls"].isArray()) ||
+        model.size() != 5 || network.size() != (version == 1 ? 2 : 3) || network["address"] != "127.0.0.1" ||
         port < 1024 || port > 65535 || !root["fields"].isArray() || !root["groups"].isArray() ||
         !root["reports"].isArray() || !Members(root["favorites"], scene.favorites))
         return QStringLiteral("scene-invalid-shape");
@@ -121,6 +135,7 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
     scene.identity = {model["sha256"].toString().toLatin1(),
                       {model["ied"].toString(), model["accessPoint"].toString(), model["serverPath"].toString()}};
     scene.loopbackPort = quint16(port);
+    scene.maxClients = version == 1 ? 1 : network["maxClients"].toInt(-1);
     if (!HeaderValid(scene)) return QStringLiteral("scene-invalid-header");
 
     const auto fields = root["fields"].toArray();
@@ -161,6 +176,14 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
         if (obj.size() != 2 || scene.reports.contains(key) || !obj["enabled"].isBool())
             return QStringLiteral("scene-invalid-report");
         scene.reports.insert(key, obj["enabled"].toBool());
+    }
+    const auto controls = root["controls"].toArray();
+    if (controls.size() > 128) return QStringLiteral("scene-control-budget");
+    for (const auto& value : controls) {
+        const auto obj = value.toObject();
+        const auto key = obj["control"].toString();
+        if (obj.size() != 2 || scene.controls.contains(key)) return QStringLiteral("scene-invalid-control");
+        scene.controls.insert(key, obj["feedback"].toString());
     }
     return ShapeValid(scene) ? QString() : QStringLiteral("scene-invalid-shape");
 }
@@ -210,6 +233,9 @@ PreparedScenario PrepareScenario(const Scenario& scene, const Model& model, Scl:
         if (slot == NoSlot) return {QStringLiteral("scene-field-unbound"), {}};
         const auto& field = model.fields[slot];
         const auto& policy = it.value();
+        if ((field.protocolOwned || (field.cdc == "SPC" && field.fc == "CF")) &&
+            (policy.initial || policy.fixed || policy.allowWrite || policy.fixedEnabled))
+            return {QStringLiteral("scene-protocol-owned-field"), {}};
         if (policy.allowWrite && (field.fc != "SP" || field.type.kind == ValueKind::Unsupported))
             return {QStringLiteral("scene-write-policy-ineligible"), {}};
         PreparedField entry;
@@ -248,6 +274,19 @@ PreparedScenario PrepareScenario(const Scenario& scene, const Model& model, Scl:
         Scl::checkpoint(task);
         if (!reports.contains(it.key()) || (it.value() && !reports.value(it.key())))
             return {QStringLiteral("scene-report-ineligible"), {}};
+    }
+    QSet<QString> feedbacks;
+    for (auto it = scene.controls.cbegin(); it != scene.controls.cend(); ++it) {
+        Scl::checkpoint(task);
+        const auto control = model.slotsByKey.value(it.key(), NoSlot);
+        const auto feedback = model.slotsByKey.value(it.value(), NoSlot);
+        if (control < 0 || feedback < 0 || feedbacks.contains(it.value())) return {QStringLiteral("scene-control-unbound-or-conflict"), {}};
+        const auto& c = model.fields[control];
+        const auto& f = model.fields[feedback];
+        if (c.cdc != "SPC" || c.fc != "CF" || c.attributePath != "ctlModel" ||
+            f.fc != "ST" || f.type.kind != ValueKind::Boolean || f.arrayIndex >= 0)
+            return {QStringLiteral("scene-control-ineligible"), {}};
+        feedbacks.insert(it.value());
     }
     return prepared;
 }

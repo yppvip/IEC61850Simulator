@@ -171,6 +171,68 @@ void MainWindowBaselineTest::IedSimWorkflow()
     qInfo() << "Window close and socket reuse ms" << stopElapsed.elapsed(); QVERIFY(stopElapsed.elapsed() <= 2000);
 }
 
+void MainWindowBaselineTest::IedSimExtendedWorkflow()
+{
+    if (!QCoreApplication::arguments().contains("IedSimExtendedWorkflow")) QSKIP("Dedicated Task4 extended workflow");
+    using namespace iec61850sim;
+    using namespace iedsim;
+    QTemporaryDir temporary; QVERIFY(temporary.isValid()); IsolateSettings(temporary.path());
+    MainWindow window; window.resize(1280, 800); window.show();
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
+    auto* view = window.findChild<IedSimWorkbench*>(); QVERIFY(view);
+    auto* session = view->Session();
+    const auto button = [&](const char* name) { return window.findChild<QPushButton*>(name); };
+    const auto path = temporary.filePath("ExtendedModel.scd");
+    QVERIFY(QFile::copy(QStringLiteral(IED_SIM_FIXTURE_DIR "/ExtendedModel.scd"), path));
+    session->OpenScl(path);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    view->findChild<QComboBox*>("IedSimTargets")->setCurrentIndex(1);
+    button("IedSimCompile")->click(); QTRY_VERIFY(!session->busy() && session->model());
+    QTcpServer occupant; QVERIFY(occupant.listen(QHostAddress::LocalHost, 0));
+    const auto port = occupant.serverPort(); occupant.close();
+    auto* clients = view->findChild<QSpinBox*>("IedSimMaxClients"); QVERIFY(clients);
+    clients->setValue(2); view->findChild<QSpinBox*>("IedSimPort")->setValue(port);
+    button("IedSimApplyScene")->click(); QTRY_VERIFY(!session->busy() && session->scenario().maxClients == 2);
+    auto* tabs = view->findChild<QTabWidget*>("IedSimPages"); tabs->setCurrentIndex(1);
+    auto* table = view->findChild<QTableView*>("IedSimValues");
+    const QString control = "LAB_DOMAIN/GGIO1$CF$Ctl1$ctlModel", feedback = "LAB_DOMAIN/GGIO1$ST$Ind1$stVal";
+    view->findChild<QLineEdit*>("IedSimFilter")->setText(control);
+    QTRY_COMPARE(table->model()->rowCount(), 1);
+    QCOMPARE(table->model()->index(0, 0).data().toString(), control);
+    table->setCurrentIndex(table->model()->index(0, 0));
+    auto* mapping = button("IedSimControlMapping"); QVERIFY(mapping && mapping->isEnabled());
+    QTimer::singleShot(0, &window, [feedback] {
+        if (auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) {
+            dialog->setTextValue(feedback); dialog->accept();
+        }
+    });
+    mapping->click(); QTRY_VERIFY(!session->busy() && session->scenario().controls.value(control) == feedback);
+    tabs->setCurrentIndex(2);
+    auto* reports = view->findChild<QTableView*>("IedSimReports"); QTRY_COMPARE(reports->model()->rowCount(), 4);
+    const QString buffered = "LAB_DOMAIN/LLN0$ReportControl$Buffered$1";
+    int row = 0;
+    while (row < reports->model()->rowCount() && reports->model()->index(row, 0).data().toString() != buffered) ++row;
+    QVERIFY(row < reports->model()->rowCount()); QCOMPARE(reports->model()->index(row, 11).data().toString(), QString("BRCB"));
+    reports->setCurrentIndex(reports->model()->index(row, 0)); button("IedSimReportPermit")->click();
+    QTRY_VERIFY(!session->busy() && session->scenario().reports.value(buffered));
+    if (session->available()) {
+        tabs->setCurrentIndex(0); button("IedSimCheck")->click(); QTRY_VERIFY(!session->busy());
+        QVERIFY(session->message().contains("buffered-loopback-owner-requires-single-client"));
+        clients->setValue(1); button("IedSimApplyScene")->click(); QTRY_VERIFY(!session->busy() && session->scenario().maxClients == 1);
+        button("IedSimCheck")->click(); QTRY_VERIFY(!session->busy() && session->checked());
+        button("IedSimStart")->click(); QTRY_VERIFY(!session->busy() && session->running());
+        button("IedSimStop")->click(); QTRY_VERIFY(!session->busy() && !session->running());
+        QVERIFY(session->status().releaseVerified);
+    } else QVERIFY(!button("IedSimStart")->isEnabled());
+    const auto scene = temporary.filePath("Extended.iedsim.json");
+    session->SaveScene(scene, false); QTRY_VERIFY(!session->busy() && session->sceneRevision());
+    session->OpenScene(scene); QTRY_VERIFY(!session->busy());
+    QCOMPARE(session->scenario().controls.value(control), feedback);
+    QVERIFY(session->scenario().reports.value(buffered) && !session->running());
+    window.close();
+}
+
 void MainWindowBaselineTest::IedSimScale_data()
 {
     QTest::addColumn<int>("leaves");

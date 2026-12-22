@@ -46,6 +46,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDialog>
+#include <QInputDialog>
 #include <QFileDialog>
 #include <QDesktopServices>
 #include <QFile>
@@ -372,6 +373,7 @@ private slots:
     void SimulationWorkflow();
     void IedSimWorkflow_data();
     void IedSimWorkflow();
+    void IedSimExtendedWorkflow();
     void IedSimScale_data();
     void IedSimScale();
     void ModelReadWorkflow_data();

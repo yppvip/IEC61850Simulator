@@ -104,6 +104,7 @@ public:
     const ValueRecord* Record(SlotId slot) const;
     CommitResult Submit(RuntimeIdentity, const QVector<Edit>&, const CommitClock&, const ValueValidator& = {});
     CommitResult SubmitMms(RuntimeIdentity, SlotId, const QString&, const CommitClock&, const ValueValidator&);
+    CommitResult SubmitControl(RuntimeIdentity, const QString& controlKey, bool value, const CommitClock&, const ValueValidator&);
     FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit, const CommitClock&, const ValueValidator& = {});
 
 private:

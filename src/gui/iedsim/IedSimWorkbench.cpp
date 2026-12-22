@@ -53,6 +53,7 @@ QString SourceText(ValueSource source)
     case ValueSource::Manual: return UiText("手动");
     case ValueSource::Fixed: return UiText("固定值");
     case ValueSource::Mms: return "MMS";
+    case ValueSource::Control: return UiText("控制反馈");
     }
     return {};
 }
@@ -204,8 +205,10 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     auto* form = new QFormLayout; form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     m_name = Line("IedSimSceneName", 128); m_port = new QSpinBox; m_port->setObjectName("IedSimPort"); m_port->setRange(1024, 65535); m_port->setValue(18102); m_port->setMinimumHeight(28);
     form->addRow(FormLabel("场景名称"), m_name); form->addRow(FormLabel("回环端口"), m_port); setupLayout->addLayout(form);
+    m_clients = new QSpinBox; m_clients->setRange(1,2); m_clients->setMinimumHeight(28);
+    m_clients->setObjectName("IedSimMaxClients"); form->addRow(FormLabel("客户端上限"), m_clients);
     m_applyScene = Button("IedSimApplyScene", "应用场景配置"); m_save = Button("IedSimSave", "保存场景"); m_saveAs = Button("IedSimSaveAs", "另存场景"); Actions(setupLayout, {m_applyScene, m_save, m_saveAs});
-    setupLayout->addWidget(Label("仅 127.0.0.1 · 单客户端 · SP 白名单默认关闭 · URCB 单独授权"));
+    setupLayout->addWidget(Label("仅 127.0.0.1 · BRCB 限单客户端 · SP 写和报告单独授权"));
     m_planInfo = Label(); setupLayout->addWidget(m_planInfo);
     setupLayout->addWidget(Label("GOOSE / SV 后续阶段；场景重开为停止态。")); setupLayout->addStretch(); m_tabs->addTab(Scroll(setup), {});
 
@@ -225,7 +228,7 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     auto* reports = new QWidget; auto* reportLayout = new QVBoxLayout(reports);
     m_reportInfo = Label(); reportLayout->addWidget(m_reportInfo);
     m_reports = Table("IedSimReports", m_reportsModel); reportLayout->addWidget(m_reports, 1);
-    m_reportPermit = Button("IedSimReportPermit", "切换所选 URCB 授权"); Actions(reportLayout, {m_reportPermit});
+    m_reportPermit = Button("IedSimReportPermit", "切换所选报告授权"); Actions(reportLayout, {m_reportPermit});
     m_sets = new QComboBox; m_sets->setObjectName("IedSimDataSets"); m_sets->setProperty("UiRawChoices", true); m_sets->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed); reportLayout->addWidget(m_sets);
     m_sets->addItem(UiText("请选择静态数据集"));
     m_members = Table("IedSimMembers", m_membersModel); reportLayout->addWidget(m_members, 1); m_tabs->addTab(reports, {});
@@ -268,6 +271,7 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     m_groupRemove = Check("IedSimGroupRemove", "从分组移除");
     policyForm->addRow(m_initialUse, m_initial); policyForm->addRow(m_fixedUse, m_fixed); policyForm->addRow(m_allowWrite); policyForm->addRow(m_favorite); policyForm->addRow(FormLabel("分组"), m_group); policyForm->addRow(m_groupRemove); policiesLayout->addLayout(policyForm);
     m_policy = Button("IedSimPolicy", "应用字段场景策略"); policiesLayout->addWidget(m_policy); policiesLayout->addStretch(); m_inspectorTabs->addTab(Scroll(policies), {});
+    m_controlMapping = Button("IedSimControlMapping", "配置控制反馈映射"); policiesLayout->insertWidget(policiesLayout->count()-1, m_controlMapping);
     auto* impact = new QWidget; auto* impactLayout = new QVBoxLayout(impact); m_impactInfo = Label(); m_impactInfo->setProperty("UiRawValue", true); m_impactInfo->setTextInteractionFlags(Qt::TextSelectableByMouse); impactLayout->addWidget(m_impactInfo); impactLayout->addStretch(); m_inspectorTabs->addTab(Scroll(impact), {});
     m_preview = Label(); m_preview->setObjectName("IedSimPreview"); m_preview->setProperty("UiRawValue", true); m_preview->setMaximumHeight(60);
     inspectorLayout->addWidget(m_preview); inspectorLayout->addWidget(m_precision);
@@ -281,9 +285,20 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     connect(m_openScene, &QPushButton::clicked, this, [this] { m_session->OpenScene(QFileDialog::getOpenFileName(this, UiText("打开场景"), {}, "IED SIM (*.iedsim.json)")); });
     connect(m_compile, &QPushButton::clicked, this, [this] { m_session->ChooseTarget(m_targets->currentIndex() - 1); });
     connect(m_targets, &QComboBox::currentIndexChanged, this, &IedSimWorkbench::UpdateControls);
-    connect(m_applyScene, &QPushButton::clicked, this, [this] { auto scene = m_session->scenario(); scene.name = m_name->text(); scene.loopbackPort = quint16(m_port->value()); m_session->UpdateScenario(std::move(scene)); });
+    connect(m_applyScene, &QPushButton::clicked, this, [this] { auto scene = m_session->scenario(); scene.name = m_name->text(); scene.loopbackPort = quint16(m_port->value()); scene.maxClients = m_clients->value(); m_session->UpdateScenario(std::move(scene)); });
     connect(m_name, &QLineEdit::textChanged, this, &IedSimWorkbench::UpdateControls);
     connect(m_port, &QSpinBox::valueChanged, this, &IedSimWorkbench::UpdateControls);
+    connect(m_clients, &QSpinBox::valueChanged, this, &IedSimWorkbench::UpdateControls);
+    connect(m_controlMapping, &QPushButton::clicked, this, [this] {
+        const auto key = m_selectedKey;
+        auto scene = m_session->scenario();
+        bool ok = false;
+        const auto feedback = QInputDialog::getText(this, UiText("配置控制反馈映射"),
+            UiText("输入完整布尔 ST 反馈键，留空撤销授权"), QLineEdit::Normal, scene.controls.value(key), &ok);
+        if (!ok) return;
+        if (feedback.isEmpty()) scene.controls.remove(key); else scene.controls.insert(key, feedback);
+        m_session->UpdateScenario(std::move(scene));
+    });
     connect(m_save, &QPushButton::clicked, this, [this] { if (m_session->sceneRevision()) m_session->SaveScene(m_session->sceneRevision()->path, true); });
     connect(m_saveAs, &QPushButton::clicked, this, [this] {
         auto path = QFileDialog::getSaveFileName(this, UiText("另存场景"), "Scenario.iedsim.json", "IED SIM (*.iedsim.json)", nullptr, QFileDialog::DontConfirmOverwrite);
@@ -496,11 +511,14 @@ void IedSimWorkbench::UpdateReports()
         rows.append({block.key, block.dataSet >= 0 ? m_shownModel->dataSets[block.dataSet].key : QString(), YesNo(block.eligible),
             YesNo(m_session->scenario().reports.value(block.key, false)), live ? YesNo(found->reserved) : QString(), live ? YesNo(found->enabled) : QString(),
             live ? QString::number(found->created) : QString(), live ? QString::number(found->gi) : QString(),
-            block.report.fields.value("rptID").raw, block.report.fields.value("confRev").raw, block.report.fields.value("bufTime").raw});
+            block.report.fields.value("rptID").raw, block.report.fields.value("confRev").raw, block.report.fields.value("bufTime").raw,
+            block.report.fields.value("buffered").value.toBool() ? "BRCB" : "URCB",
+            block.report.fields.value("intgPd").raw, live ? found->owner : QString(),
+            live ? QString::number(found->overflow) : QString(), live ? QString::number(found->purged) : QString()});
         if (rows.size() == 512) break;
     }
     m_reportsModel->Rows(std::move(rows));
-    m_reportInfo->setText(UiText("客户端操作 Resv / RptEna / GI；报告参数来自 SCL。") +
+    m_reportInfo->setText(UiText("URCB：Resv / RptEna / GI；BRCB：EntryID / PurgeBuf / RptEna / GI。") +
         QStringLiteral("\n%1 %2 · %3 %4 · %5 %6 · %7 %8")
             .arg(UiText("读回调")).arg(m_session->status().readCallbacks).arg(UiText("写入接受")).arg(m_session->status().acceptedWrites)
             .arg(UiText("写入拒绝")).arg(m_session->status().rejectedCallbacks).arg(UiText("审计淘汰")).arg(m_session->status().droppedAudit) +
@@ -554,7 +572,7 @@ void IedSimWorkbench::UpdateModelInfo()
     const auto& scene = m_session->scenario();
     const auto writes = std::count_if(scene.fields.cbegin(), scene.fields.cend(), [](const FieldPolicy& field) { return field.allowWrite; });
     const auto reports = std::count(scene.reports.cbegin(), scene.reports.cend(), true);
-    m_planInfo->setText(QStringLiteral("%1 %2 · URCB %3").arg(UiText("SP 白名单")).arg(writes).arg(reports));
+    m_planInfo->setText(QStringLiteral("%1 %2 · RCB %3 · %4 %5").arg(UiText("SP 白名单")).arg(writes).arg(reports).arg(UiText("控制反馈映射")).arg(scene.controls.size()));
 }
 
 void IedSimWorkbench::UpdateImpact(int slot)
@@ -578,14 +596,19 @@ void IedSimWorkbench::UpdateControls()
     for (auto* control : {m_applyScene, m_saveAs}) control->setEnabled(configurable && model);
     m_save->setEnabled(configurable && model && m_session->sceneRevision().has_value());
     m_name->setEnabled(configurable && model); m_port->setEnabled(configurable && model);
-    const bool applied = m_name->text() == m_session->scenario().name && m_port->value() == m_session->scenario().loopbackPort;
+    m_clients->setEnabled(configurable && model);
+    const bool applied = m_name->text() == m_session->scenario().name && m_port->value() == m_session->scenario().loopbackPort && m_clients->value() == m_session->scenario().maxClients;
     m_check->setEnabled(configurable && model && applied && m_session->available() && !m_session->sourceChanged());
     m_start->setEnabled(m_check->isEnabled() && m_session->checked());
     m_stop->setEnabled(running || m_session->busy()); m_cancel->setEnabled(m_session->busy() || m_session->exporting());
     m_prev->setEnabled(model && m_cursorIndex > 0); m_next->setEnabled(model && !m_shownPage.exhausted && m_shownPage.next > m_cursors[m_cursorIndex]);
     const bool selected = model && !m_selectedKey.isEmpty();
     const auto slot = selected ? m_shownModel->slotsByKey.value(m_selectedKey, NoSlot) : NoSlot;
-    const bool typed = slot >= 0 && m_shownModel->fields[slot].type.kind != ValueKind::Unsupported;
+    const bool controlModel = slot >= 0 && m_shownModel->fields[slot].cdc == "SPC" &&
+        m_shownModel->fields[slot].fc == "CF" && m_shownModel->fields[slot].attributePath == "ctlModel";
+    m_controlMapping->setEnabled(configurable && controlModel);
+    const bool typed = slot >= 0 && m_shownModel->fields[slot].type.kind != ValueKind::Unsupported &&
+        !m_shownModel->fields[slot].protocolOwned && !(m_shownModel->fields[slot].cdc == "SPC" && m_shownModel->fields[slot].fc == "CF");
     const bool edit = selected && running && idle && typed;
     for (auto* line : {m_value, m_quality, m_time}) line->setEnabled(edit);
     for (auto* button : {m_submit, m_forceCommit}) button->setEnabled(edit);
@@ -609,8 +632,8 @@ void IedSimWorkbench::Refresh()
     const auto& status = m_session->status();
     const auto state = m_session->busy() ? UiText("后台任务进行中") : status.state == MmsServiceState::Running ? UiText("运行中") :
         status.state == MmsServiceState::Unavailable ? UiText("MMS 构建未启用") : status.state == MmsServiceState::Faulted ? UiText("故障") : UiText("已停止");
-    m_state->setText(QStringLiteral("MMS · %1 · 127.0.0.1:%2 · %3 %4/1 · %5 %6").arg(state).arg(m_session->scenario().loopbackPort)
-        .arg(UiText("客户端")).arg(status.connections).arg(UiText("监听核验")).arg(YesNo(status.listenerVerified)));
+    m_state->setText(QStringLiteral("MMS · %1 · 127.0.0.1:%2 · %3 %4/%5 · %6 %7").arg(state).arg(m_session->scenario().loopbackPort)
+        .arg(UiText("客户端")).arg(status.connections).arg(m_session->scenario().maxClients).arg(UiText("监听核验")).arg(YesNo(status.listenerVerified)));
     if (m_lastSessionMessage != m_session->message()) { m_lastSessionMessage = m_session->message(); m_feedback.clear(); }
     auto message = m_feedback.isEmpty() ? m_session->message() : m_feedback;
     if (message == "loading-scl") message = UiText("正在读取 SCL");
@@ -673,6 +696,7 @@ void IedSimWorkbench::Refresh()
         m_shownRun = status.revision.run;
         if (newInstance) {
             m_name->setText(m_session->scenario().name); m_port->setValue(m_session->scenario().loopbackPort);
+            m_clients->setValue(m_session->scenario().maxClients);
             const auto old = m_scope->currentData(); const int oldIndex = m_scope->currentIndex();
             QSignalBlocker block(m_scope); m_scope->clear(); m_scope->addItem(UiText("全部变量")); m_scope->addItem(UiText("收藏"));
             for (auto it = m_session->scenario().groups.cbegin(); it != m_session->scenario().groups.cend(); ++it) m_scope->addItem(it.key(), it.key());
@@ -726,7 +750,7 @@ void IedSimWorkbench::Retranslate()
     if (m_targets->count()) m_targets->setItemText(0, UiText("请选择 IED / AP / Server"));
     if (m_sets->count()) m_sets->setItemText(0, UiText("请选择静态数据集"));
     m_valuesModel->Headers({UiText("引用"), UiText("描述"), "bType", "FC", UiText("值"), UiText("值源"), UiText("品质"), "UTC", "FORCED", "revision", UiText("MMS 白名单")});
-    m_reportsModel->Headers({"URCB", "DataSet", UiText("有资格"), UiText("授权"), "Resv", "RptEna", UiText("生成"), "GI", "RptID", "ConfRev", "BufTm"});
+    m_reportsModel->Headers({"RCB", "DataSet", UiText("有资格"), UiText("授权"), "Resv", "RptEna", UiText("生成"), "GI", "RptID", "ConfRev", "BufTm", UiText("类型"), "IntgPd", "Owner", UiText("溢出"), "PurgeBuf"});
     m_membersModel->Headers({UiText("序号"), UiText("引用"), "FC", UiText("组件"), UiText("叶属性"), "FCDA", UiText("数组索引"), UiText("解析状态")});
     m_diagnosticsModel->Headers({UiText("原因"), UiText("字段 / 来源节点"), UiText("阻断")});
     m_auditModel->Headers({"UTC", UiText("动作"), UiText("引用"), UiText("原因"), "commit"});

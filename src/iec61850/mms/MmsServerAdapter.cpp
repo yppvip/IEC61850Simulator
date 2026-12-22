@@ -91,6 +91,8 @@ Listeners InspectListeners(quint16 port, bool includeConnections = false)
 
 DataAttributeType StackType(const Field& field)
 {
+    if (field.protocolOwned && field.basicType == "Octet64") return IEC61850_OCTET_STRING_64;
+    if (field.protocolOwned && field.basicType == "Check") return IEC61850_CHECK;
     switch (field.type.kind) {
     case ValueKind::Boolean: return IEC61850_BOOLEAN;
     case ValueKind::Float: return IEC61850_FLOAT32;
@@ -161,7 +163,8 @@ WireValue Encode(const Field& field, const Value& value)
 
 uint8_t Triggers(const Field& field)
 {
-    return (field.dataChange ? TRG_OPT_DATA_CHANGED : 0) | (field.qualityChange ? TRG_OPT_QUALITY_CHANGED : 0);
+    return (field.dataChange ? TRG_OPT_DATA_CHANGED : 0) | (field.qualityChange ? TRG_OPT_QUALITY_CHANGED : 0) |
+           (field.dataUpdate ? TRG_OPT_DATA_UPDATE : 0);
 }
 
 QString Representable(const Value& value)
@@ -196,9 +199,16 @@ bool BoundedName(const QString& name, int length = 64)
 
 struct ReportPlan {
     const ControlBlock* block = nullptr;
-    uint32_t confRev = 0, bufTime = 0;
+    uint32_t confRev = 0, bufTime = 0, integrity = 0;
     uint8_t triggers = 0, options = 0;
-    bool permitted = false;
+    bool permitted = false, buffered = false;
+};
+struct ControlPlan {
+    QString key;
+    SlotId config = NoSlot, feedback = NoSlot;
+    int mode = 0;
+    DataObject* object = nullptr;
+    QHash<ClientConnection, int> lastNumber;
 };
 }
 
@@ -217,8 +227,19 @@ struct MmsServerAdapter::Impl {
     QHash<QString, int> reportByName;
     QHash<ReportControlBlock*, int> reportByHandle;
     QVector<ReportPlan> reportPlans;
-    qint64 rateWindow = -1;
-    int writesInWindow = 0;
+    QHash<ClientConnection, QString> clients;
+    QVector<ControlPlan> controls;
+    struct Rate { qint64 window = -1; int reads = 0, writes = 0; };
+    QHash<ClientConnection, Rate> rates;
+    QHash<int, ClientConnection> bufferedOwners;
+    QHash<int, qint64> resumeDeadlines;
+
+    Rate& RateFor(ClientConnection client) {
+        auto& rate = rates[client];
+        const auto now = clock().monotonicMs;
+        if (rate.window < 0 || now - rate.window >= 1000) rate = {now, 0, 0};
+        return rate;
+    }
 
     void Note(const QString& action, const QString& key = {}, const QString& reason = {}) {
         RecordAudit(runtime, status, clock(), action, key, reason);
@@ -230,6 +251,7 @@ struct MmsServerAdapter::Impl {
     QString Preflight();
     QString Build();
     QString BuildReports();
+    QString PrepareControls();
     bool Mirror(SlotId, const Value&);
     QString Validate(SlotId, const Value&) const;
     void Apply(const CommitResult&, bool callback);
@@ -242,7 +264,60 @@ struct MmsServerAdapter::Impl {
     static bool DataSetAccess(void*, ClientConnection, IedServer_DataSetOperation, const char*);
     static bool BlockAccess(void*, ClientConnection, ACSIClass, LogicalDevice*, LogicalNode*, const char*, const char*, IedServer_ControlBlockAccessType);
     static void ReportEvent(void*, ReportControlBlock*, ClientConnection, IedServer_RCBEventType, const char*, MmsDataAccessError);
+    static CheckHandlerResult CheckControl(ControlAction, void*, MmsValue*, bool, bool);
+    static ControlHandlerResult ExecuteControl(ControlAction, void*, MmsValue*, bool);
+    static void SelectChanged(ControlAction, void*, bool, SelectStateChangedReason);
+    ControlPlan* FindControl(ControlAction);
 };
+
+QString MmsServerAdapter::Impl::PrepareControls()
+{
+    controls.clear();
+    const auto& definition = *runtime.model();
+    QMap<QString, QMap<QString, QStringList>> shapes;
+    const QMap<QString, QString> oper{{"ctlVal","BOOLEAN"},{"origin.orCat","Enum"},{"origin.orIdent","Octet64"},
+        {"ctlNum","INT8U"},{"T","Timestamp"},{"Test","BOOLEAN"},{"Check","Check"}};
+    for (const auto& field : definition.fields) {
+        if (!field.protocolOwned) continue;
+        const auto prefix = field.domain + '/' + field.item.section('$',0,0) + "$CF$" + field.objectPath + "$ctlModel";
+        const auto command = field.attributePath.section('.',0,0);
+        const auto member = field.attributePath.section('.',1);
+        const bool allowed = (command == "Oper" || command == "Cancel") &&
+            oper.value(member) == field.basicType && !(command == "Cancel" && member == "Check");
+        if (!allowed && !(field.attributePath == "SBO" && field.basicType == "VisString129"))
+            return Fail(QStringLiteral("control-shape-unsupported"), field.key);
+        if (field.objectPath.contains('.') || field.arrayIndex >= 0)
+            return Fail(QStringLiteral("control-path-unsupported"), field.key);
+        shapes[prefix][command].append(member);
+    }
+    for (auto it = shapes.cbegin(); it != shapes.cend(); ++it) {
+        const auto slot = definition.slotsByKey.value(it.key(), NoSlot);
+        if (slot < 0) return Fail(QStringLiteral("control-model-missing"), it.key());
+        const auto* mode = std::get_if<qint64>(&runtime.Record(slot)->value);
+        if (!mode || (*mode != 1 && *mode != 2)) return Fail(QStringLiteral("control-model-unsupported"), it.key());
+        const QStringList operOrder{"ctlVal", "origin.orCat", "origin.orIdent", "ctlNum", "T", "Test", "Check"};
+        const QStringList cancelOrder{"ctlVal", "origin.orCat", "origin.orIdent", "ctlNum", "T", "Test"};
+        if (it.value().value("Oper") != operOrder) return Fail(QStringLiteral("control-oper-layout"), it.key());
+        if (it.value().contains("Cancel") && it.value().value("Cancel") != cancelOrder)
+            return Fail(QStringLiteral("control-cancel-layout"), it.key());
+        if (*mode == 2) {
+            if (!it.value().contains("Cancel")) return Fail(QStringLiteral("control-cancel-incomplete"), it.key());
+            if (!it.value().contains("SBO")) return Fail(QStringLiteral("control-sbo-missing"), it.key());
+            const auto timeoutKey = it.key().chopped(8) + "sboTimeout";
+            const auto timeoutSlot = definition.slotsByKey.value(timeoutKey, NoSlot);
+            if (timeoutSlot < 0) return Fail(QStringLiteral("control-timeout-missing"), it.key());
+            const auto* timeout = std::get_if<quint64>(&runtime.Record(timeoutSlot)->value);
+            if (!timeout || *timeout < 100 || *timeout > 60'000)
+                return Fail(QStringLiteral("control-timeout-range"), it.key());
+        }
+        const auto feedback = definition.slotsByKey.value(runtime.scenario().controls.value(it.key()), NoSlot);
+        controls.push_back({it.key(), slot, feedback, int(*mode)});
+    }
+    if (controls.size() > 128) return Fail(QStringLiteral("control-budget"));
+    for (auto it = runtime.scenario().controls.cbegin(); it != runtime.scenario().controls.cend(); ++it)
+        if (!shapes.contains(it.key())) return Fail(QStringLiteral("control-declaration-missing"), it.key());
+    return {};
+}
 
 QString MmsServerAdapter::Impl::Preflight()
 {
@@ -263,11 +338,11 @@ QString MmsServerAdapter::Impl::Preflight()
         if (field.type.kind == ValueKind::Enum &&
             (field.type.enumLabels.firstKey() < -128 || field.type.enumLabels.lastKey() > 127))
             return Fail(QStringLiteral("wire-enum-range"), field.key);
-        if (!QStringList{"ST", "MX", "SP", "CF", "DC"}.contains(field.fc))
+        if (!field.protocolOwned && !QStringList{"ST", "MX", "SP", "CF", "DC"}.contains(field.fc))
             return Fail(QStringLiteral("wire-fc-unsupported"), field.key);
         if (!BoundedName(field.domain) || !BoundedName(field.item))
             return Fail(QStringLiteral("wire-reference-range"), field.key);
-        const auto error = Representable(runtime.Record(slot)->value);
+        const auto error = field.protocolOwned ? QString() : Representable(runtime.Record(slot)->value);
         if (!error.isEmpty()) return Fail(error, field.key);
         const auto policy = scene.fields.value(field.key);
         if (policy.allowWrite && !WritableType(field))
@@ -295,6 +370,9 @@ QString MmsServerAdapter::Impl::Preflight()
             continue;
         }
         const auto& r = block.report;
+        const bool buffered = r.fields.value("buffered").value.toBool();
+        if (buffered && permitted && scene.maxClients != 1)
+            return Fail(QStringLiteral("buffered-loopback-owner-requires-single-client"), block.key);
         const auto reportLn = r.mmsDomain + '/' + r.definitionMmsItem.section('$', 0, 0);
         if (definition.dataSets[block.dataSet].key.section('$', 0, 0) != reportLn)
             return Fail(QStringLiteral("wire-report-dataset-owner"), block.key);
@@ -306,13 +384,13 @@ QString MmsServerAdapter::Impl::Preflight()
             !BoundedName(reportId, 129) || conf.state != Scl::MmsValueState::Explicit ||
             buf.state != Scl::MmsValueState::Explicit || intg.state != Scl::MmsValueState::Explicit ||
             conf.value.toULongLong() > std::numeric_limits<quint32>::max() ||
-            buf.value.toULongLong() > 60'000 || intg.value.toULongLong() != 0 ||
+            buf.value.toULongLong() > 60'000 || intg.value.toULongLong() > 86'400'000 ||
             InvalidFlags(r.triggers[0]) || InvalidFlags(r.options[0]))
             return Fail(QStringLiteral("wire-report-profile-unsupported"), block.key);
         const auto& tr = r.triggers[0].fields;
         const auto& op = r.options[0].fields;
-        if (ExplicitTrue(tr, "dupd") || ExplicitTrue(tr, "period") ||
-            ExplicitTrue(op, "entryID") || ExplicitTrue(op, "bufOvfl") || ExplicitTrue(op, "segmentation"))
+        if ((ExplicitTrue(tr, "period") != (intg.value.toULongLong() > 0)) ||
+            (!buffered && (ExplicitTrue(op, "entryID") || ExplicitTrue(op, "bufOvfl"))) || ExplicitTrue(op, "segmentation"))
             return Fail(QStringLiteral("wire-report-options-unsupported"), block.key);
         // The library's report observer currently resolves the first matching
         // occurrence; overlapping members cannot promise correct inclusion.
@@ -326,20 +404,26 @@ QString MmsServerAdapter::Impl::Preflight()
         ReportPlan plan;
         plan.block = &block;
         plan.permitted = permitted;
+        plan.buffered = buffered;
+        plan.integrity = intg.value.toUInt();
         plan.confRev = conf.value.toUInt();
         plan.bufTime = buf.value.toUInt();
         plan.triggers = (ExplicitTrue(tr, "dchg") ? TRG_OPT_DATA_CHANGED : 0) |
                         (ExplicitTrue(tr, "qchg") ? TRG_OPT_QUALITY_CHANGED : 0) |
-                        (ExplicitTrue(tr, "gi") ? TRG_OPT_GI : 0);
+                        (ExplicitTrue(tr, "gi") ? TRG_OPT_GI : 0) |
+                        (ExplicitTrue(tr, "dupd") ? TRG_OPT_DATA_UPDATE : 0) |
+                        (ExplicitTrue(tr, "period") ? TRG_OPT_INTEGRITY : 0);
         plan.options = (ExplicitTrue(op, "seqNum") ? RPT_OPT_SEQ_NUM : 0) |
                        (ExplicitTrue(op, "timeStamp") ? RPT_OPT_TIME_STAMP : 0) |
                        (ExplicitTrue(op, "dataSet") ? RPT_OPT_DATA_SET : 0) |
                        (ExplicitTrue(op, "reasonCode") ? RPT_OPT_REASON_FOR_INCLUSION : 0) |
                        (ExplicitTrue(op, "dataRef") ? RPT_OPT_DATA_REFERENCE : 0) |
-                       (ExplicitTrue(op, "configRef") ? RPT_OPT_CONF_REV : 0);
+                       (ExplicitTrue(op, "configRef") ? RPT_OPT_CONF_REV : 0) |
+                       (ExplicitTrue(op, "entryID") ? RPT_OPT_ENTRY_ID : 0) |
+                       (ExplicitTrue(op, "bufOvfl") ? RPT_OPT_BUFFER_OVERFLOW : 0);
         reportPlans.push_back(plan);
     }
-    return {};
+    return PrepareControls();
 }
 
 QString MmsServerAdapter::Impl::Build()
@@ -411,6 +495,11 @@ QString MmsServerAdapter::Impl::Build()
                 return Fail(QStringLiteral("wire-member-allocation"), dataset.key);
         }
     }
+    for (auto& control : controls) {
+        const auto& field = definition.fields[control.config];
+        const auto parent = definition.tree[field.treeNode].parent;
+        control.object = reinterpret_cast<DataObject*>(nodes[parent]);
+    }
     return BuildReports();
 }
 
@@ -427,15 +516,16 @@ QString MmsServerAdapter::Impl::BuildReports()
         if (set.key.section('$', 0, 0) != reportLn)
             return Fail(QStringLiteral("wire-report-dataset-owner"), block.key);
         auto* rcb = ReportControlBlock_create(block.instanceName.toLatin1().constData(), ln,
-            block.report.fields.value("rptID").raw.toLatin1().constData(), false,
-            set.key.section('$', 1).toLatin1().constData(), plan.confRev, plan.triggers, plan.options, plan.bufTime, 0);
+            block.report.fields.value("rptID").raw.toLatin1().constData(), plan.buffered,
+            set.key.section('$', 1).toLatin1().constData(), plan.confRev, plan.triggers, plan.options, plan.bufTime, plan.integrity);
         if (!rcb) return Fail(QStringLiteral("wire-report-allocation"), block.key);
         const int index = int(status.reports.size());
         const auto* ld = reinterpret_cast<LogicalDevice*>(ln->parent);
         const auto name = QString::fromLatin1(ld->name) + '/' + QString::fromLatin1(ln->name) + '$' + block.instanceName;
-        reportByName.insert(name, index);
+        reportByName.insert((plan.buffered ? QStringLiteral("BR/") : QStringLiteral("RP/")) + name, index);
         reportByHandle.insert(rcb, index);
         status.reports.push_back({block.key, plan.permitted});
+        status.reports.last().buffered = plan.buffered;
     }
     return {};
 }
@@ -470,7 +560,7 @@ void MmsServerAdapter::Impl::Apply(const CommitResult& result, bool callback)
     // In a library write callback its lock is already held.
     if (!callback) IedServer_lockDataModel(server);
     for (const auto& change : result.changes) {
-        if (change.valueChanged && !Mirror(change.slot, change.record.value)) {
+        if ((change.valueChanged || (change.updated && runtime.model()->fields[change.slot].dataUpdate)) && !Mirror(change.slot, change.record.value)) {
             status.error = QStringLiteral("wire-mirror-failed");
             status.errorKey = runtime.model()->fields[change.slot].key;
             Note(QStringLiteral("mirror-failed"), status.errorKey, status.error);
@@ -493,14 +583,10 @@ MmsDataAccessError MmsServerAdapter::Impl::Write(DataAttribute* attribute, MmsVa
         self.Note(QStringLiteral("write-rejected"), key, reason);
         return code;
     };
-    if (!client || slot < 0 || !runtime.running())
+    if (!self.clients.contains(client) || slot < 0 || !runtime.running())
         return reject(DATA_ACCESS_ERROR_OBJECT_ACCESS_DENIED, QStringLiteral("write-context"));
     const auto now = self.clock();
-    if (self.rateWindow < 0 || now.monotonicMs - self.rateWindow >= 1000) {
-        self.rateWindow = now.monotonicMs;
-        self.writesInWindow = 0;
-    }
-    if (++self.writesInWindow > 100) {
+    if (++self.RateFor(client).writes > 100) {
         ++self.status.rateRejectedWrites;
         return reject(DATA_ACCESS_ERROR_TEMPORARILY_UNAVAILABLE, QStringLiteral("write-rate-budget"));
     }
@@ -546,10 +632,14 @@ MmsDataAccessError MmsServerAdapter::Impl::Deny(DataAttribute* attribute, MmsVal
 }
 
 MmsDataAccessError MmsServerAdapter::Impl::Read(LogicalDevice* ld, LogicalNode* ln, DataObject* object,
-                                                FunctionalConstraint fc, ClientConnection, void* context)
+                                                FunctionalConstraint fc, ClientConnection client, void* context)
 {
     auto& self = *static_cast<Impl*>(context);
     ++self.status.readCallbacks;
+    if (self.clients.contains(client) && ++self.RateFor(client).reads > 1000) {
+        if (self.RateFor(client).reads == 1001) self.Note("read-rate-budget");
+        return DATA_ACCESS_ERROR_TEMPORARILY_UNAVAILABLE;
+    }
     if (self.status.readCallbacks == 1 || self.status.readCallbacks % 64 == 0) {
         const auto key = ld && ln && object ? QString::fromLatin1(ld->name) + '/' +
             QString::fromLatin1(ln->name) + '$' + QString::fromLatin1(FunctionalConstraint_toString(fc)) +
@@ -562,7 +652,19 @@ MmsDataAccessError MmsServerAdapter::Impl::Read(LogicalDevice* ld, LogicalNode* 
 void MmsServerAdapter::Impl::Connection(IedServer, ClientConnection client, bool connected, void* context)
 {
     auto& self = *static_cast<Impl*>(context);
-    self.status.client = connected ? QString::fromLatin1(ClientConnection_getPeerAddress(client)) : QString();
+    if (connected) self.clients.insert(client, QString::fromLatin1(ClientConnection_getPeerAddress(client)));
+    else {
+        self.clients.remove(client);
+        self.rates.remove(client);
+        for (auto it = self.bufferedOwners.begin(); it != self.bufferedOwners.end();) {
+            if (it.value() == client) {
+                self.resumeDeadlines.insert(it.key(), self.clock().monotonicMs + 10000);
+                it = self.bufferedOwners.erase(it);
+            } else ++it;
+        }
+        for (auto& control : self.controls) control.lastNumber.remove(client);
+    }
+    self.status.client = QStringList(self.clients.values()).join(", ");
     self.Note(connected ? QStringLiteral("association-opened") : QStringLiteral("association-closed"));
 }
 
@@ -579,19 +681,27 @@ bool MmsServerAdapter::Impl::BlockAccess(void* context, ClientConnection, ACSICl
     LogicalNode* ln, const char* object, const char* element, IedServer_ControlBlockAccessType access)
 {
     auto& self = *static_cast<Impl*>(context);
-    if (cls != ACSI_CLASS_URCB || !ld || !ln || !object) return false;
-    const auto key = QString::fromLatin1(ld->name) + '/' + QString::fromLatin1(ln->name) + '$' + QString::fromLatin1(object);
+    if ((cls != ACSI_CLASS_URCB && cls != ACSI_CLASS_BRCB) || !ld || !ln || !object) return false;
+    const auto key = (cls == ACSI_CLASS_BRCB ? QStringLiteral("BR/") : QStringLiteral("RP/")) +
+        QString::fromLatin1(ld->name) + '/' + QString::fromLatin1(ln->name) + '$' + QString::fromLatin1(object);
     const int index = self.reportByName.value(key, -1);
     if (index < 0) return false;
     if (access == IEC61850_CB_ACCESS_TYPE_READ) return true;
     const auto& report = self.status.reports[index];
     const auto field = QString::fromLatin1(element);
-    const bool allowed = report.permitted && (field == "RptEna" || field == "Resv" || field == "GI");
+    const bool expired = report.buffered && self.resumeDeadlines.contains(index) &&
+        self.clock().monotonicMs >= self.resumeDeadlines.value(index);
+    if (expired && field != "PurgeBuf") {
+        self.Note("report-resume-expired", report.key, field);
+        return false;
+    }
+    const bool allowed = report.permitted && (field == "RptEna" || field == "GI" ||
+        (!report.buffered && field == "Resv") || (report.buffered && (field == "EntryID" || field == "PurgeBuf")));
     if (!allowed) self.Note(QStringLiteral("report-write-rejected"), report.key, field);
     return allowed;
 }
 
-void MmsServerAdapter::Impl::ReportEvent(void* context, ReportControlBlock* block, ClientConnection,
+void MmsServerAdapter::Impl::ReportEvent(void* context, ReportControlBlock* block, ClientConnection client,
     IedServer_RCBEventType event, const char* parameter, MmsDataAccessError error)
 {
     auto& self = *static_cast<Impl*>(context);
@@ -600,20 +710,92 @@ void MmsServerAdapter::Impl::ReportEvent(void* context, ReportControlBlock* bloc
     auto& report = self.status.reports[index];
     QString action;
     switch (event) {
-    case RCB_EVENT_RESERVED: report.reserved = true; action = QStringLiteral("report-reserved"); break;
-    case RCB_EVENT_UNRESERVED: report.reserved = false; action = QStringLiteral("report-unreserved"); break;
-    case RCB_EVENT_ENABLE: report.enabled = true; action = QStringLiteral("report-enabled"); break;
+    case RCB_EVENT_RESERVED: report.reserved = true; report.owner = self.clients.value(client); action = QStringLiteral("report-reserved"); break;
+    case RCB_EVENT_UNRESERVED: report.reserved = false; report.owner.clear(); action = QStringLiteral("report-unreserved"); break;
+    case RCB_EVENT_ENABLE:
+        report.enabled = true; report.owner = self.clients.value(client); action = QStringLiteral("report-enabled");
+        if (report.buffered) { self.bufferedOwners.insert(index, client); self.resumeDeadlines.remove(index); }
+        break;
     case RCB_EVENT_DISABLE: report.enabled = false; action = QStringLiteral("report-disabled"); break;
     case RCB_EVENT_GI: ++report.gi; action = QStringLiteral("report-gi"); break;
     case RCB_EVENT_REPORT_CREATED: ++report.created; action = QStringLiteral("report-created"); break;
-    case RCB_EVENT_OVERFLOW: action = QStringLiteral("report-overflow"); break;
+    case RCB_EVENT_OVERFLOW: ++report.overflow; action = QStringLiteral("report-overflow"); break;
+    case RCB_EVENT_PURGEBUF: ++report.purged; action = QStringLiteral("report-purged"); break;
     case RCB_EVENT_SET_PARAMETER:
+        if (report.buffered && error == DATA_ACCESS_ERROR_SUCCESS && QString::fromLatin1(parameter) == "PurgeBuf")
+            self.resumeDeadlines.remove(index);
         self.Note(QStringLiteral("report-parameter"), report.key,
             QString::fromLatin1(parameter) + '/' + QString::number(int(error)));
         return;
     default: return;
     }
     self.Note(action, report.key);
+}
+
+ControlPlan* MmsServerAdapter::Impl::FindControl(ControlAction action)
+{
+    const auto object = ControlAction_getControlObject(action);
+    for (auto& control : controls) if (control.object == object) return &control;
+    return nullptr;
+}
+
+CheckHandlerResult MmsServerAdapter::Impl::CheckControl(ControlAction action, void* context, MmsValue* value, bool test, bool interlock)
+{
+    auto& self = *static_cast<Impl*>(context);
+    auto* control = self.FindControl(action);
+    const auto client = ControlAction_getClientConnection(action);
+    if (!control || control->feedback < 0 || !self.runtime.running() || !self.clients.contains(client) ||
+        test || interlock || ControlAction_getSynchroCheck(action) || ControlAction_getControlTime(action) ||
+        self.runtime.Record(control->feedback)->forced) {
+        self.Note("control-rejected", control ? control->key : QString(), "permission-or-check");
+        return CONTROL_OBJECT_ACCESS_DENIED;
+    }
+    if (!ControlAction_isSelect(action)) {
+        const int number = ControlAction_getCtlNum(action);
+        int originSize = 0;
+        ControlAction_getOrIdent(action, &originSize);
+        const int category = ControlAction_getOrCat(action);
+        const auto timestamp = Timestamp_getTimeInMs(ControlAction_getT(action));
+        const auto now = self.clock().utc.toMSecsSinceEpoch();
+        if (!value || MmsValue_getType(value) != MMS_BOOLEAN || number < 0 || number > 255 ||
+            category < 0 || category > 8 || originSize < 0 || originSize > 64 ||
+            timestamp > quint64(now + 30000) || timestamp < quint64(now - 30000) ||
+            control->lastNumber.value(client, -1) == number) {
+            self.Note("control-rejected", control->key, "value-origin-or-duplicate");
+            return CONTROL_VALUE_INVALID;
+        }
+    }
+    self.Note(ControlAction_isSelect(action) ? "control-select-check" : "control-accepted", control->key);
+    return CONTROL_ACCEPTED;
+}
+
+ControlHandlerResult MmsServerAdapter::Impl::ExecuteControl(ControlAction action, void* context, MmsValue* value, bool test)
+{
+    auto& self = *static_cast<Impl*>(context);
+    auto* control = self.FindControl(action);
+    if (!control || test || !self.runtime.running() || !value || MmsValue_getType(value) != MMS_BOOLEAN)
+        return CONTROL_RESULT_FAILED;
+    const auto client = ControlAction_getClientConnection(action);
+    if (!self.clients.contains(client)) return CONTROL_RESULT_FAILED;
+    const int number = ControlAction_getCtlNum(action);
+    if (control->lastNumber.value(client, -1) == number) return CONTROL_RESULT_FAILED;
+    const auto result = self.runtime.SubmitControl(self.runtime.revision().run, control->key, MmsValue_getBoolean(value), self.clock(),
+        [&self](SlotId slot, const Value& next) { return self.Validate(slot, next); });
+    if (!result.error.isEmpty() || result.changes.size() != 1) {
+        self.Note("control-execution-rejected", control->key, result.error.isEmpty() ? result.items.value(0).error : result.error);
+        return CONTROL_RESULT_FAILED;
+    }
+    control->lastNumber.insert(client, number);
+    self.Apply(result, false);
+    self.Note("control-feedback", control->key, QString::number(result.revision.commit));
+    return self.status.error.isEmpty() ? CONTROL_RESULT_OK : CONTROL_RESULT_FAILED;
+}
+
+void MmsServerAdapter::Impl::SelectChanged(ControlAction action, void* context, bool selected, SelectStateChangedReason reason)
+{
+    auto& self = *static_cast<Impl*>(context);
+    const auto* control = self.FindControl(action);
+    if (control) self.Note(selected ? "control-selected" : "control-selection-released", control->key, QString::number(int(reason)));
 }
 
 QString MmsServerAdapter::Impl::Start()
@@ -629,7 +811,9 @@ QString MmsServerAdapter::Impl::Start()
     if (!error.isEmpty()) return error;
     auto config = IedServerConfig_create();
     if (!config) return Fail(QStringLiteral("wire-config-allocation"));
-    IedServerConfig_setMaxMmsConnections(config, 1);
+    status.maxClients = runtime.scenario().maxClients;
+    IedServerConfig_setMaxMmsConnections(config, status.maxClients);
+    IedServerConfig_setReportBufferSize(config, 16 * 1024);
     IedServerConfig_enableFileService(config, false);
     IedServerConfig_enableLogService(config, false);
     IedServerConfig_enableDynamicDataSetService(config, false);
@@ -650,11 +834,18 @@ QString MmsServerAdapter::Impl::Start()
     IedServer_setRequestTimeout(server, 1000);
     for (SlotId slot = 0; slot < attributes.size(); ++slot) {
         const auto& field = runtime.model()->fields[slot];
+        if (field.protocolOwned) continue;
         if (!IedServer_getAttributeValue(server, attributes[slot])) return Fail(QStringLiteral("wire-cache-missing"), field.key);
         if (!Validate(slot, runtime.Record(slot)->value).isEmpty() || !Mirror(slot, runtime.Record(slot)->value))
             return Fail(QStringLiteral("wire-initialization-failed"), field.key);
         if (runtime.scenario().fields.value(field.key).allowWrite)
             IedServer_handleWriteAccess(server, attributes[slot], Write, this);
+    }
+    for (auto& control : controls) {
+        IedServer_updateCtlModel(server, control.object, ControlModel(control.mode));
+        IedServer_setPerformCheckHandler(server, control.object, CheckControl, this);
+        IedServer_setControlHandler(server, control.object, ExecuteControl, this);
+        IedServer_setSelectStateChangedHandler(server, control.object, SelectChanged, this);
     }
     IedServer_setLocalIpAddress(server, "127.0.0.1");
     IedServer_startThreadless(server, status.port);
@@ -664,7 +855,6 @@ QString MmsServerAdapter::Impl::Start()
         return Fail(QStringLiteral("listener-not-exact"));
     status.address = QStringLiteral("127.0.0.1");
     status.listenerVerified = true;
-    rateWindow = -1;
     return {};
 }
 
@@ -696,7 +886,11 @@ void MmsServerAdapter::Impl::Stop()
     status.listenerVerified = false;
     status.connections = 0;
     status.client.clear();
-    for (auto& report : status.reports) { report.enabled = false; report.reserved = false; }
+    for (auto& report : status.reports) { report.enabled = false; report.reserved = false; report.owner.clear(); }
+    clients.clear();
+    rates.clear();
+    bufferedOwners.clear();
+    resumeDeadlines.clear();
     attributes.clear();
     byAttribute.clear();
     logical.clear();
@@ -705,6 +899,7 @@ void MmsServerAdapter::Impl::Stop()
     reportByName.clear();
     reportByHandle.clear();
     reportPlans.clear();
+    controls.clear();
     if (leased) {
         ActiveServer.store(false);
         leased = false;
@@ -769,7 +964,10 @@ void MmsServerAdapter::Pump()
     m_impl->status.connections = IedServer_getNumberOfOpenConnections(m_impl->server);
     if (!m_impl->status.connections) {
         m_impl->status.client.clear();
-        for (auto& report : m_impl->status.reports) { report.enabled = false; report.reserved = false; }
+        for (auto& report : m_impl->status.reports) {
+            report.enabled = false;
+            if (!report.buffered) { report.reserved = false; report.owner.clear(); }
+        }
     }
 #endif
 }

@@ -700,5 +700,14 @@
   "原文索引": "Source index",
   "XML 解析": "XML parsing",
   "引用索引": "Reference index",
-  "浏览索引": "Browse index"
+  "浏览索引": "Browse index",
+  "控制反馈": "Control feedback",
+  "客户端上限": "Client limit",
+  "仅 127.0.0.1 · BRCB 限单客户端 · SP 写和报告单独授权": "127.0.0.1 only · BRCB requires one client · Authorize SP writes and reports separately",
+  "切换所选报告授权": "Toggle selected report permission",
+  "配置控制反馈映射": "Configure control feedback mapping",
+  "输入完整布尔 ST 反馈键，留空撤销授权": "Enter the full Boolean ST feedback key, or leave blank to revoke permission",
+  "控制反馈映射": "Control feedback mapping",
+  "URCB：Resv / RptEna / GI；BRCB：EntryID / PurgeBuf / RptEna / GI。": "URCB: Resv / RptEna / GI. BRCB: EntryID / PurgeBuf / RptEna / GI.",
+  "溢出": "Overflow"
 }

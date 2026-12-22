@@ -62,7 +62,8 @@ private:
     QTimer* m_validation;
     QComboBox *m_targets, *m_fc, *m_sets, *m_scope;
     QLineEdit *m_name, *m_filter, *m_value, *m_quality, *m_time, *m_initial, *m_fixed, *m_group, *m_auditFilter;
-    QSpinBox* m_port;
+    QSpinBox *m_port, *m_clients;
+    QPushButton* m_controlMapping;
     QCheckBox *m_initialUse, *m_fixedUse, *m_allowWrite, *m_precision, *m_force, *m_override, *m_favorite, *m_auditFrozen, *m_groupRemove;
     QPushButton *m_open, *m_openScene, *m_compile, *m_applyScene, *m_save, *m_saveAs, *m_check, *m_start, *m_stop, *m_cancel;
     QPushButton *m_prev, *m_next, *m_submit, *m_forceCommit, *m_reload, *m_policy, *m_batch, *m_fixedStep, *m_reportPermit, *m_export;

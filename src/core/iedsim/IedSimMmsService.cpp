@@ -34,6 +34,7 @@ QString MmsService::Load(std::shared_ptr<const Model> model, const Scenario& sce
         m_status = {};
         m_status.state = Available() ? MmsServiceState::Stopped : MmsServiceState::Unavailable;
         m_status.port = scenario.loopbackPort;
+        m_status.maxClients = scenario.maxClients;
     }
     return error;
 }

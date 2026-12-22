@@ -19,10 +19,12 @@ struct Scenario {
     QString sourceFile;
     QString name;
     quint16 loopbackPort = 18102;
+    int maxClients = 1;
     QMap<QString, FieldPolicy> fields;
     QMap<QString, QStringList> groups;
     QStringList favorites;
     QMap<QString, bool> reports;
+    QMap<QString, QString> controls; // Exact CF ctlModel key -> explicit Boolean ST feedback key.
 };
 
 struct PreparedField {

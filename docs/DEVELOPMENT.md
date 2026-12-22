@@ -114,6 +114,8 @@ ObservationService 校验 UUID/kind/指纹/IED/完整键，共享变量采样和
 
 [T4.3](Tasks/Task4.md#t43-qt-工作台) 的 `WorkbenchSession` 在 GUI 线程编排独立 `SclAnalysisService`，将编译、场景 I/O、预检和运行操作排队至独立 QThread 所有者；审计导出捕获 DTO 后由后台任务排他发布。可见工作表每 200 ms 请求至多一页（100 字段、4096 扫描），按代次检查结果，隐藏仅保留必要的状态检查。`IedSimWorkbench` 复用现有内层三 Dock，模型树按需展开，表格使用 `QAbstractItemModel` 和 `SclTableInteraction`。右侧四页保持完整键和编辑 revision，150 ms 预览只验证草稿，明确提交走运行所有者。DEMO、MMS 实验的选择和状态各自保留；全停由工作台或任务中心显式触发，关窗同步结束所有者并确认释放。
 
+[T4.4](Tasks/Task4.md#t44-报告扩展与控制联动) 扩展同一动态模型和所有者线程。场景 v2 记录客户端上限和 `ctlModel`→Boolean ST 完整键映射；普通单客户端场景兼容 v1。URCB 采用协议关联占用；BRCB 因固定库的 IP 所有者语义限单客户端，16 KiB/RCB，断链 10 s 后禁止续传直至成功 PurgeBuf。读回调预算 1000/s/关联，SP 写 100/s/关联。控制在协议库选择/执行状态机中核验 SPC normal 型式、关联、时间、origin/ctlNum、强制锁及明确反馈权限，`Runtime::SubmitControl` 与手动/MMS 写共享提交、revision 和报告镜像。控制字段和 SPC CF 为协议配置所有，反馈动作只提交一次，不重试。正常安全型使用同步服务结果，增强安全型及其 CommandTermination 留待独立档案验证。
+
 ## 单位修订
 
 只读规则投影与 SclEditCore 的写许可独立。正式页支持提案、影响预览、撤销/重做；`IEC61850_ENABLE_SCL_UNIT_EXPORT` 默认 OFF。ON 只对冻结自建样本的 SHA/作用域及独立工程约束开放，真实工程保持提案模式。

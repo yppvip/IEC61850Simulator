@@ -156,6 +156,21 @@ CommitResult Runtime::SubmitMms(RuntimeIdentity identity, SlotId slot, const QSt
     return SubmitImpl(identity, {edit}, clock, ValueSource::Mms, validator);
 }
 
+CommitResult Runtime::SubmitControl(RuntimeIdentity identity, const QString& controlKey, bool value,
+                                    const CommitClock& clock, const ValueValidator& validator)
+{
+    if (!m_running || !(identity == m_identity) || !m_scenario.controls.contains(controlKey))
+        return {revision(), QStringLiteral("control-denied-or-stale"), {}, {}};
+    const auto key = m_scenario.controls.value(controlKey);
+    const auto slot = m_model->slotsByKey.value(key, NoSlot);
+    if (slot < 0) return {revision(), QStringLiteral("control-feedback-unbound"), {}, {}};
+    Edit edit;
+    edit.key = key;
+    edit.expectedRevision = m_values[slot].revision;
+    edit.value = value ? QStringLiteral("true") : QStringLiteral("false");
+    return SubmitImpl(identity, {edit}, clock, ValueSource::Control, validator);
+}
+
 CommitResult Runtime::SubmitImpl(RuntimeIdentity identity, const QVector<Edit>& edits, const CommitClock& clock,
                                  ValueSource source, const ValueValidator& validator)
 {
@@ -182,7 +197,8 @@ CommitResult Runtime::SubmitImpl(RuntimeIdentity identity, const QVector<Edit>& 
         const auto& field = m_model->fields[slot];
         const bool updates = edit.value.has_value() || edit.quality.has_value() || edit.sourceTime.has_value();
         ValueRecord next = current;
-        if (edit.expectedRevision != current.revision) item.error = QStringLiteral("stale-field-revision");
+        if (field.protocolOwned || (field.cdc == "SPC" && field.fc == "CF")) item.error = QStringLiteral("protocol-owned-field");
+        else if (edit.expectedRevision != current.revision) item.error = QStringLiteral("stale-field-revision");
         else if (!updates && !edit.forced) item.error = QStringLiteral("empty-edit");
         else if (current.forced && updates && !edit.overrideForced) item.error = QStringLiteral("forced");
         else if ((edit.quality && edit.quality->bits > 0x1fff) || (edit.sourceTime && !edit.sourceTime->isValid()))

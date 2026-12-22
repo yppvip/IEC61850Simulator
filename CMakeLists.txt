@@ -534,6 +534,8 @@ if(BUILD_TESTING)
         add_test(NAME Task4IedSimWorkflow COMMAND MainWindowBaselineTest IedSimWorkflow -o -,txt)
         set_tests_properties(Task4IedSimWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)
         add_test(NAME Task4IedSimScale COMMAND MainWindowBaselineTest IedSimScale -o -,txt)
+        add_test(NAME Task4IedSimExtendedWorkflow COMMAND MainWindowBaselineTest IedSimExtendedWorkflow -o -,txt)
+        set_tests_properties(Task4IedSimExtendedWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         set_tests_properties(Task4IedSimScale PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)
         set_tests_properties(Task12SimulationWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         set_tests_properties(Task12ModelReadWorkflow PROPERTIES

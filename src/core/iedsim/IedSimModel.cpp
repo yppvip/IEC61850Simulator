@@ -512,7 +512,9 @@ void Compiler::Leaf(NodeId node, int parent, const AttributePath& path)
     if (field.description.isEmpty()) field.description = Attr(doc, node, "desc");
     if (field.description.isEmpty()) field.description = path.description;
     field.type = Type(node);
-    if (field.type.kind == ValueKind::Unsupported) Issue(QStringLiteral("leaf-type-unsupported"), node);
+    field.protocolOwned = field.fc == "CO" && field.cdc == "SPC";
+    if (field.protocolOwned) field.type.spec.writable = false;
+    else if (field.type.kind == ValueKind::Unsupported) Issue(QStringLiteral("leaf-type-unsupported"), node);
     else Initial(field, path.instance);
     Charge(sizeof(Field) + sizeof(QVector<MemberUse>) + sizeof(SlotId) + 160 + 2 *
         (field.key.size() + field.domain.size() + field.item.size() + field.component.size() +
@@ -544,7 +546,7 @@ QVector<SlotId> Compiler::BoundSlots(const Reference& ref)
     if (const auto exact = model.slotsByKey.constFind(key); exact != model.slotsByKey.cend()) {
         if (++bindings > limits.memberBindings) throw LimitReached{};
         Charge(sizeof(SlotId) + sizeof(MemberUse));
-        if (model.fields[exact.value()].type.kind != ValueKind::Unsupported) result.push_back(exact.value());
+        if (!model.fields[exact.value()].protocolOwned && model.fields[exact.value()].type.kind != ValueKind::Unsupported) result.push_back(exact.value());
         return result;
     }
     // A structured member projects its covered leaves in declaration order. An
@@ -557,7 +559,7 @@ QVector<SlotId> Compiler::BoundSlots(const Reference& ref)
         if (++bindings > limits.memberBindings) throw LimitReached{};
         Charge(sizeof(SlotId) + sizeof(MemberUse));
         const auto& field = model.fields[*it];
-        if (field.type.kind == ValueKind::Unsupported || field.arrayIndex != ref.arrayIndex) return {};
+        if (field.protocolOwned || field.type.kind == ValueKind::Unsupported || field.arrayIndex != ref.arrayIndex) return {};
         result.push_back(*it);
     }
     std::sort(result.begin(), result.end());
@@ -656,7 +658,7 @@ void Compiler::AddBlocks()
             if (reportIndex >= 0) {
                 block.report = s->mms.reports[reportIndex];
                 const auto buffered = block.report.fields.value("buffered");
-                const bool urcb = buffered.value.isValid() && !buffered.value.toBool();
+                const bool reportTypeKnown = buffered.value.isValid();
                 for (const int index : s->mmsIndex.instancesByReport.value(node)) {
                     Tick();
                     const auto& instance = s->mms.instances[index];
@@ -665,7 +667,7 @@ void Compiler::AddBlocks()
                     copy.instanceOrdinal = instance.ordinal;
                     copy.key += '$' + QString::number(instance.ordinal);
                     Charge(sizeof(ControlBlock) + 64 + 2 * (copy.key.size() + copy.instanceName.size()));
-                    copy.eligible = unique && bound && urcb && !instance.mmsItem.isEmpty();
+                    copy.eligible = unique && bound && reportTypeKnown && !instance.mmsItem.isEmpty();
                     model.blocks.push_back(std::move(copy));
                 }
             }
