@@ -17,9 +17,11 @@ class QStackedWidget;
 namespace iec61850sim {
 class TypedValueEditor;
 class IedSimWorkbench;
+class ObservationService;
 class SimulationView final:public QWidget {
     Q_OBJECT
 public:
+    void SetObservationService(ObservationService* observation) { m_observation = observation; }
     explicit SimulationView(SimulationService*,QWidget* parent=nullptr);
     ~SimulationView() override;
     QListWidget* Navigation() const {return m_navigation;}
@@ -63,6 +65,7 @@ private:
         QLabel* counter;
     } m_streams[2];
     SimulationService* m_service;
+    ObservationService* m_observation = nullptr;
     QUuid m_selected,m_batchInstance;
     QString m_field,m_feedbackKey,m_feedbackDetail;
     QListWidget* m_navigation;

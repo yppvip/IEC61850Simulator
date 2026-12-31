@@ -396,12 +396,242 @@ void MainWindowBaselineTest::IedSimSvWorkflow()
     window.close();
 }
 
+void MainWindowBaselineTest::IedSimIntegratedWorkflow()
+{
+    using namespace iec61850sim;
+    using namespace iedsim;
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    IsolateSettings(temporary.path());
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
+    auto* view = window.findChild<IedSimWorkbench*>();
+    auto* session = view->Session();
+    auto* observation = window.findChild<ObservationService*>();
+    QVERIFY(observation);
+    const auto path = temporary.filePath("Lab.iid");
+    QVERIFY(QFile::copy(QStringLiteral(IED_SIM_FIXTURE_DIR "/LoopbackModel.scd"), path));
+    session->OpenScl(path);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    session->ChooseTarget(0);
+    QTRY_VERIFY(!session->busy() && session->model());
+    const auto key = QStringLiteral("LAB_DOMAIN/GGIO1$SP$Set1$counter");
+    view->findChild<QTabWidget*>("IedSimPages")->setCurrentIndex(1);
+    auto* table = view->findChild<QTableView*>("IedSimValues");
+    view->findChild<QLineEdit*>("IedSimFilter")->setText(key);
+    QTRY_COMPARE(table->model()->rowCount(), 1);
+    table->setCurrentIndex(table->model()->index(0, 0));
+    window.findChild<QCheckBox*>("IedSimFavorite")->setChecked(true);
+    window.findChild<QPushButton*>("IedSimPolicy")->click();
+    QTRY_VERIFY(!session->busy() && session->scenario().favorites.contains(key));
+    QTRY_VERIFY(table->model()->rowCount() == 1);
+    table->setCurrentIndex(table->model()->index(0, 0));
+    auto* generator = window.findChild<QPushButton*>("IedSimGenerator");
+    QTRY_VERIFY(generator->isEnabled());
+    QTimer::singleShot(0, &window, [] {
+        auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        dialog->findChild<QComboBox*>("IedSimGeneratorMode")->setCurrentIndex(2);
+        dialog->findChild<QSpinBox*>("IedSimGeneratorHigh")->setValue(10);
+        dialog->accept();
+    });
+    generator->click();
+    QTRY_VERIFY(!session->busy() && session->scenario().generators.contains(key));
+    QTcpServer port;
+    QVERIFY(port.listen(QHostAddress::LocalHost, 0));
+    auto config = session->scenario();
+    config.loopbackPort = port.serverPort();
+    port.close();
+    session->UpdateScenario(config);
+    QTRY_VERIFY(!session->busy());
+    ObservationBinding binding;
+    for (const auto& variable : observation->Catalogue())
+        if (variable.kind == "LAB" && variable.key == key) binding = observation->Binding(variable);
+    QVERIFY(observation->Available(binding));
+    QVERIFY(!observation->EditableField(binding).spec.writable);
+    QVERIFY(!observation->AddCard(0, "numeric", {binding}).isNull());
+    const auto scene = temporary.filePath("Lab.iedsim.json");
+    session->SaveScene(scene, false);
+    QTRY_VERIFY(!session->busy() && session->sceneRevision());
+    if (session->available()) {
+        session->CheckStart();
+        QTRY_VERIFY(!session->busy() && session->checked());
+        session->Start();
+        QTRY_VERIFY(!session->busy() && session->mmsRunning());
+        QTRY_COMPARE(table->model()->rowCount(), 1);
+        table->setCurrentIndex(table->model()->index(0, 0));
+        auto* generate = window.findChild<QPushButton*>("IedSimGenerate");
+        QTRY_VERIFY(generate->isEnabled());
+        generate->click();
+        QTRY_COMPARE(table->model()->index(0, 4).data().toString(), QString("0"));
+        for (const auto& variable : observation->Catalogue())
+            if (variable.kind == "LAB" && variable.key == key) binding = observation->Binding(variable);
+        const auto sample = [&] { return observation->Slice(binding, observation->Now(), 10000); };
+        QTRY_COMPARE(sample().point.value, QString("0"));
+        generate->click();
+        QTRY_COMPARE(table->model()->index(0, 4).data().toString(), QString("10"));
+        QTRY_COMPARE(sample().point.value, QString("10"));
+        session->Stop();
+        QTRY_VERIFY(!session->busy() && session->status().releaseVerified);
+        QTRY_COMPARE(sample().status, QString("STALE"));
+    }
+    session->OpenScene(scene);
+    QTRY_VERIFY(!session->busy() && session->scenario().generators.contains(key));
+    QVERIFY(!session->running());
+    QVERIFY(!observation->Available(binding));
+    window.close();
+}
+
+void MainWindowBaselineTest::IedSimLoadedScale()
+{
+    using namespace iec61850sim;
+    using namespace iedsim;
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    IsolateSettings(temporary.path());
+    QFile fixture(QStringLiteral(IED_SIM_FIXTURE_DIR "/GooseModel.scd"));
+    QVERIFY(fixture.open(QIODevice::ReadOnly));
+    auto data = fixture.readAll();
+    const auto base = temporary.filePath("Base.scd");
+    QVERIFY(WriteFile(base, data));
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
+    auto* view = window.findChild<IedSimWorkbench*>();
+    auto* session = view->Session();
+    session->OpenScl(base);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    session->ChooseTarget(0);
+    QTRY_VERIFY(!session->busy() && session->model());
+    const int extra = 100000 - session->model()->fields.size();
+    QByteArray declarations, types;
+    for (int i = 0; i <= extra / 1000; ++i)
+        declarations += "<LN lnClass=\"GGIO\" inst=\"" + QByteArray::number(i + 2) +
+                        (i < extra / 1000 ? "\" lnType=\"Bulk\"/>" : "\" lnType=\"Tail\"/>");
+    for (const auto& type : {QByteArray("Bulk"), QByteArray("Tail")}) {
+        const auto count = type == "Bulk" ? 1000 : extra % 1000;
+        types += "<LNodeType id=\"" + type + "\" lnClass=\"GGIO\"><DO name=\"A\" type=\"" + type + "D\"/></LNodeType>";
+        types += "<DOType id=\"" + type + "D\" cdc=\"SPS\"><DA name=\"stVal\" fc=\"ST\" bType=\"BOOLEAN\" count=\"" +
+                 QByteArray::number(count) + "\"/></DOType>";
+    }
+    data.replace("</LDevice>", declarations + "</LDevice>");
+    data.replace("</DataTypeTemplates>", types + "</DataTypeTemplates>");
+    const auto path = temporary.filePath("Loaded.scd");
+    QVERIFY(WriteFile(path, data));
+    session->OpenScl(path);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    session->ChooseTarget(0);
+    QTRY_VERIFY_WITH_TIMEOUT(!session->busy() && session->model()->fields.size() == 100000, 20000);
+    auto* table = view->findChild<QTableView*>("IedSimValues");
+    view->findChild<QTabWidget*>("IedSimPages")->setCurrentIndex(1);
+    QVERIFY(!session->status().goose.isEmpty());
+    const auto key = session->status().goose.first().plan.key;
+    session->CheckGoose(key, false, false);
+    QTRY_VERIFY(!session->busy() && session->status().goose.first().checked);
+    session->StartGoose(key, session->status().goose.first().generation);
+    QTRY_VERIFY(!session->busy() && session->runtimeRunning());
+    const auto run = session->status().revision.run;
+    if (QGuiApplication::platformName() == "windows") {
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTRY_VERIFY(view->isVisible());
+    }
+    QVector<Edit> edits;
+    for (const auto& field : session->model()->fields) {
+        if (field.basicType != "BOOLEAN" || field.fc != "ST" || field.key.contains("GGIO1$")) continue;
+        Edit edit;
+        edit.key = field.key;
+        edits.append(edit);
+        if (edits.size() == 200) break;
+    }
+    QCOMPARE(edits.size(), 200);
+    QElapsedTimer clock;
+    clock.start();
+    QTimer update;
+    update.setTimerType(Qt::PreciseTimer);
+    int submitted = 0, missed = 0;
+    connect(&update, &QTimer::timeout, this, [&] {
+        if (session->busy()) { ++missed; return; }
+        for (auto& edit : edits) {
+            edit.expectedRevision = submitted;
+            edit.value = submitted % 2 ? "false" : "true";
+        }
+        session->Submit(run, edits);
+        ++submitted;
+    });
+    update.start(200);
+    auto* filter = view->findChild<QLineEdit*>("IedSimFilter");
+    QVector<qint64> timings;
+    QTimer diagnostic;
+    diagnostic.setSingleShot(true);
+    connect(&diagnostic, &QTimer::timeout, this, [&] {
+        const auto& page = session->page();
+        qWarning() << "Delayed page" << timings.size() << "visible" << view->isVisible()
+                   << "table rows" << table->model()->rowCount() << "page rows" << page.rows.size()
+                   << "cursor" << page.next << "error" << page.error << "busy" << session->busy()
+                   << "commit" << session->status().revision.commit << "submitted" << submitted
+                   << "filter" << filter->text() << "popup" << QApplication::activePopupWidget()
+                   << "window state" << window.windowState() << "active" << window.isActiveWindow();
+        for (auto* parent = static_cast<QWidget*>(view); parent; parent = parent->parentWidget())
+            if (parent->isHidden()) qWarning() << "Hidden widget" << parent->metaObject()->className() << parent->objectName();
+    });
+    for (int i = 0; i < 100; ++i) {
+        diagnostic.start(500);
+        const auto start = clock.elapsed();
+        if (i % 3 == 0) {
+            filter->setText("GGIO2");
+            QTRY_VERIFY_WITH_TIMEOUT(table->model()->rowCount() == 100 &&
+                table->model()->index(0, 0).data().toString().contains("GGIO2"), 3000);
+        } else if (i % 3 == 1) {
+            Query query;
+            query.exactKey = edits[i].key;
+            session->SetQuery(query);
+            QTRY_VERIFY_WITH_TIMEOUT(table->model()->rowCount() == 1 &&
+                table->model()->index(0, 0).data().toString() == query.exactKey, 3000);
+        } else {
+            filter->clear();
+            QTRY_COMPARE(table->model()->rowCount(), 100);
+            table->scrollToBottom();
+        }
+        table->viewport()->repaint();
+        diagnostic.stop();
+        timings.append(clock.elapsed() - start);
+        QTest::qWait(100);
+    }
+    update.stop();
+    QTRY_VERIFY(!session->busy());
+    const auto duration = clock.elapsed();
+    const auto commits = session->status().revision.commit;
+    QCOMPARE(commits, quint64(submitted));
+    QCOMPARE(session->result().changes.size(), 200);
+    const auto output = qEnvironmentVariable("IEC61850_T47_OUTPUT");
+    if (!output.isEmpty()) QVERIFY(window.grab().save(output + "/loaded.png"));
+    const auto dispatch = clock.elapsed();
+    window.findChild<QPushButton*>("IedSimStop")->click();
+    const auto dispatchMs = clock.elapsed() - dispatch;
+    QTRY_VERIFY(!session->busy() && !session->running());
+    std::sort(timings.begin(), timings.end());
+    qInfo() << "Loaded scale DPI" << window.devicePixelRatioF() << "elapsed" << duration << "commits" << commits
+            << "missed" << missed << "updates/s" << 200000. * commits / duration << "p95" << timings[94]
+            << "max" << timings.last() << "stop dispatch" << dispatchMs;
+    window.close();
+}
+
 void MainWindowBaselineTest::IedSimScale_data()
 {
     QTest::addColumn<int>("leaves");
     QTest::newRow("1k") << 1000;
     QTest::newRow("10k") << 10000;
     QTest::newRow("100k") << 100000;
+    if (qEnvironmentVariableIsSet("IEC61850_T47_OUTPUT")) {
+        QTest::newRow("warm-1k") << 1000;
+        QTest::newRow("warm-10k") << 10000;
+        QTest::newRow("warm-100k") << 100000;
+    }
 }
 
 void MainWindowBaselineTest::IedSimScale()
@@ -419,6 +649,13 @@ void MainWindowBaselineTest::IedSimScale()
     window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
     auto* view = window.findChild<IedSimWorkbench*>(); QVERIFY(view);
     auto* session = view->Session();
+#ifdef Q_OS_WIN
+    PROCESS_MEMORY_COUNTERS baseline{};
+    baseline.cb = sizeof(baseline);
+    QVERIFY(GetProcessMemoryInfo(GetCurrentProcess(), &baseline, sizeof(baseline)));
+    qInfo() << "Scale base" << leaves << "bytes" << baseline.WorkingSetSize << "DPI" << window.devicePixelRatioF()
+            << "SHA256" << QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
+#endif
     QElapsedTimer elapsed, heartbeat; elapsed.start(); heartbeat.start();
     qint64 maxGap = 0; QTimer timer;
     connect(&timer, &QTimer::timeout, this, [&] { maxGap = qMax(maxGap, heartbeat.restart()); }); timer.start(20);
@@ -445,7 +682,9 @@ void MainWindowBaselineTest::IedSimScale()
     PROCESS_MEMORY_COUNTERS counters{}; counters.cb = sizeof(counters);
     QVERIFY(GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)));
     qInfo() << "Scale" << leaves << "SCL ms" << parsed << "compile/load ms" << compile << "page ms" << firstPage
-        << "search/locate ms" << filtered << "max GUI heartbeat gap ms" << maxGap << "working set bytes" << counters.WorkingSetSize;
+        << "search/locate ms" << filtered << "max GUI heartbeat gap ms" << maxGap << "working set bytes" << counters.WorkingSetSize
+        << "delta" << qint64(counters.WorkingSetSize) - qint64(baseline.WorkingSetSize)
+        << "process peak" << counters.PeakWorkingSetSize;
 #endif
     window.close();
 }

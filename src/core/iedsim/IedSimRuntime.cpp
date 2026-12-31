@@ -55,6 +55,7 @@ bool Runtime::Start()
 {
     if (!m_model || m_running) return false;
     ++m_identity.epoch;
+    m_generatorSteps.clear();
     m_running = true;
     return true;
 }
@@ -137,6 +138,21 @@ CommitResult Runtime::Submit(RuntimeIdentity identity, const QVector<Edit>& edit
                              const ValueValidator& validator)
 {
     return SubmitImpl(identity, edits, clock, ValueSource::Manual, validator);
+}
+
+CommitResult Runtime::Generate(RuntimeIdentity run, const QString& key, quint64 expectedRevision,
+                               const CommitClock& clock, const ValueValidator& validator)
+{
+    if (!m_running || !(run == m_identity) || !m_scenario.generators.contains(key))
+        return {revision(), "generator-denied-or-stale", {}, {}};
+    const auto step = m_generatorSteps.value(key);
+    Edit edit;
+    edit.key = key;
+    edit.expectedRevision = expectedRevision;
+    edit.value = QString::number(m_scenario.generators.value(key).at(step));
+    auto result = SubmitImpl(run, {edit}, clock, ValueSource::Generator, validator);
+    if (!result.changes.isEmpty()) m_generatorSteps[key] = step + 1;
+    return result;
 }
 
 CommitResult Runtime::SubmitMms(RuntimeIdentity identity, SlotId slot, const QString& text,

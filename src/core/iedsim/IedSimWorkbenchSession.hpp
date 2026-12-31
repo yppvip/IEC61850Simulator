@@ -61,6 +61,7 @@ public:
     void SetQuery(Query);
     void SetVisible(bool);
     void Submit(RuntimeIdentity, QVector<Edit>);
+    void Generate(RuntimeIdentity, const QString& key, quint64 revision);
     void ApplyFixed(RuntimeIdentity);
     void ExportAudit(const QString&);
 
@@ -79,7 +80,7 @@ private:
 
     QThread m_thread;
     MmsService* m_service = nullptr;
-    SclAnalysisService m_scl;
+    SclAnalysisService m_scl{nullptr, SclAnalysisService::InputProfile::Simulation};
     QFileSystemWatcher m_watch;
     QTimer m_poll;
     QFutureWatcher<QString> m_export;

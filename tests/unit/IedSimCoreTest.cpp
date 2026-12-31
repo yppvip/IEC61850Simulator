@@ -27,9 +27,10 @@ const QString Wide = "LAB_DOMAIN/AGGIO1$SP$Set1$wide";
 const Target Primary{"LAB_IED", "AP2", {}};
 const auto At = QDateTime::fromString(QStringLiteral("2026-12-17T08:00:00.000Z"), Qt::ISODateWithMs);
 
-std::shared_ptr<const SclSnapshot> Open(const QString& path)
+std::shared_ptr<const SclSnapshot> Open(const QString& path,
+    SclAnalysisService::InputProfile profile = SclAnalysisService::InputProfile::Standard)
 {
-    SclAnalysisService service;
+    SclAnalysisService service(nullptr, profile);
     QSignalSpy spy(&service, &SclAnalysisService::Changed);
     QElapsedTimer timer;
     timer.start();
@@ -83,6 +84,7 @@ private slots:
     void CompileTargetsAndEvidence();
     void AmbiguityAndUnsupported();
     void RuntimeTransactions();
+    void GeneratorAndIid();
     void ScenarioRoundTripAndConflicts();
     void LargeBoundedProjection();
 };
@@ -195,6 +197,92 @@ void IedSimCoreTest::AmbiguityAndUnsupported()
 
     for (const auto& type : {"icd", "cid"})
         QCOMPARE(compile(QString("model.") + type, raw).status, CompileResult::Status::Ready);
+}
+
+void IedSimCoreTest::GeneratorAndIid()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto iid = dir.filePath("Lab.iid");
+    QVERIFY(QFile::copy(QStringLiteral(IED_SIM_FIXTURE_DIR "/LoopbackModel.scd"), iid));
+    const auto target = Target{"LAB_IED", "AP1", {}};
+    QVERIFY(!Open(iid));
+    const auto compiled = Compile(Open(iid, SclAnalysisService::InputProfile::Simulation), target);
+    QCOMPARE(compiled.status, CompileResult::Status::Ready);
+    const auto key = QStringLiteral("LAB_DOMAIN/GGIO1$SP$Set1$counter");
+    Scenario scene;
+    scene.identity = compiled.model->identity;
+    scene.sourceFile = iid;
+    scene.name = "Generator";
+    scene.favorites = {key};
+    Generator generator{Generator::Mode::Periodic, -3, 9, 4, 17};
+    QCOMPARE(generator.at(0), -3);
+    QCOMPARE(generator.at(2), 9);
+    QCOMPARE(generator.at(4), -3);
+    generator.mode = Generator::Mode::Step;
+    QCOMPARE(generator.at(3), -3);
+    QCOMPARE(generator.at(4), 9);
+    generator.mode = Generator::Mode::Increasing;
+    QCOMPARE(generator.at(1), 1);
+    QCOMPARE(generator.at(3), 9);
+    generator.mode = Generator::Mode::Decreasing;
+    QCOMPARE(generator.at(1), 5);
+    QCOMPARE(generator.at(3), -3);
+    generator.mode = Generator::Mode::Random;
+    for (int i = 0; i < 100; ++i) {
+        QVERIFY(generator.at(i) >= -3 && generator.at(i) <= 9);
+        Generator replay = generator;
+        QCOMPARE(generator.at(i), replay.at(i));
+    }
+    generator.mode = Generator::Mode::Increasing;
+    scene.generators.insert(key, generator);
+    const auto path = dir.filePath("run.iedsim.json");
+    QVERIFY(SaveScenario(path, scene, *compiled.model).revision);
+    const auto reopened = ReadScenario(path);
+    QVERIFY2(reopened.scenario, qPrintable(reopened.error));
+    QCOMPARE(reopened.scenario->generators.value(key).at(2), 5);
+    Runtime runtime;
+    QCOMPARE(runtime.Load(compiled.model, *reopened.scenario), QString());
+    QVERIFY(runtime.Start());
+    const auto run = runtime.revision().run;
+    const auto first = runtime.Generate(run, key, 0, {At, 1});
+    QCOMPARE(first.changes.size(), 1);
+    QCOMPARE(first.changes[0].record.source, ValueSource::Generator);
+    QCOMPARE(runtime.Generate(run, key, 0, {At, 2}).changes.size(), 0);
+    const auto second = runtime.Generate(run, key, 1, {At, 3});
+    QCOMPARE(second.changes.size(), 1);
+    QCOMPARE(second.changes[0].record.value, ParseValue(FieldAt(*compiled.model, key).type, "1").value);
+    runtime.Stop();
+    QVERIFY(runtime.Start());
+    QCOMPARE(runtime.Generate(run, key, 2, {At, 4}).error, QString("generator-denied-or-stale"));
+    const auto restarted = runtime.Generate(runtime.revision().run, key, 2, {At, 5});
+    QCOMPARE(restarted.changes.size(), 1);
+    QCOMPARE(restarted.changes[0].record.value, first.changes[0].record.value);
+    Edit force;
+    force.key = key;
+    force.expectedRevision = 3;
+    force.forced = true;
+    QCOMPARE(runtime.Submit(runtime.revision().run, {force}, {At, 6}).changes.size(), 1);
+    const auto blocked = runtime.Generate(runtime.revision().run, key, 4, {At, 7});
+    QCOMPARE(blocked.items.at(0).error, QString("forced"));
+    QVERIFY(blocked.changes.isEmpty());
+    force.expectedRevision = 4;
+    force.forced = false;
+    QCOMPARE(runtime.Submit(runtime.revision().run, {force}, {At, 8}).changes.size(), 1);
+    const auto unlocked = runtime.Generate(runtime.revision().run, key, 5, {At, 9});
+    QCOMPARE(unlocked.changes.at(0).record.value, second.changes.at(0).record.value);
+    runtime.Stop();
+    scene.fields[key].fixedEnabled = true;
+    scene.fields[key].fixed = "10";
+    QCOMPARE(runtime.Load(compiled.model, scene), QString("scene-generator-ineligible"));
+    scene.fields.clear();
+    scene.generators[key].high = -3;
+    QVERIFY(!runtime.Load(compiled.model, scene).isEmpty());
+    const auto missing = dir.filePath("Missing.iid");
+    auto incomplete = Bytes(iid);
+    incomplete.replace("<Server>", "<ServerMissing>").replace("</Server>", "</ServerMissing>");
+    QVERIFY(Write(missing, incomplete));
+    QVERIFY(Compile(Open(missing, SclAnalysisService::InputProfile::Simulation), target).status != CompileResult::Status::Ready);
 }
 
 void IedSimCoreTest::RuntimeTransactions()

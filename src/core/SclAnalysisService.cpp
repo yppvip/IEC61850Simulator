@@ -9,8 +9,8 @@
 namespace iec61850sim
 {
 
-SclAnalysisService::SclAnalysisService(QObject* parent)
-    : QObject(parent)
+SclAnalysisService::SclAnalysisService(QObject* parent, InputProfile profile)
+    : QObject(parent), m_profile(profile)
 {
     m_progress.setInterval(40);
     connect(&m_progress, &QTimer::timeout, this, [this] {
@@ -53,9 +53,12 @@ void SclAnalysisService::Open(const QString& path)
     m_failure = {};
     m_requestedPath = QFileInfo(path).absoluteFilePath();
     const auto suffix = QFileInfo(path).suffix().toLower();
-    if (suffix != "icd" && suffix != "scd" && suffix != "cid" && suffix != "ccd")
+    if (suffix != "icd" && suffix != "scd" && suffix != "cid" && suffix != "ccd" &&
+        !(m_profile == InputProfile::Simulation && suffix == "iid"))
     {
-        m_failure.diagnostic = {Scl::Error::File, QStringLiteral("仅支持 ICD、SCD、CID 和 CCD 文件。")};
+        m_failure.diagnostic = {Scl::Error::File, m_profile == InputProfile::Simulation
+            ? QStringLiteral("仅支持 ICD、SCD、CID、CCD 和 IID 文件。")
+            : QStringLiteral("仅支持 ICD、SCD、CID 和 CCD 文件。")};
         m_state = State::Failed;
     }
     else

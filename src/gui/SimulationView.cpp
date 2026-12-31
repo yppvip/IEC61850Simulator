@@ -144,6 +144,7 @@ SimulationView::SimulationView(SimulationService* service,QWidget* parent):QWidg
     connect(m_mode,&QComboBox::currentIndexChanged,this,[this](int index){
         if(index==1&&!m_experiment){
             m_experiment=new IedSimWorkbench;
+            m_experiment->ObserveFavorites(m_observation);
             m_modePages->addWidget(m_experiment);m_navigationPages->addWidget(m_experiment->Navigation());m_inspectorPages->addWidget(m_experiment->Inspector());
             connect(m_experiment,&IedSimWorkbench::ContextChanged,this,&SimulationView::ContextChanged);
             connect(m_experiment,&IedSimWorkbench::RequestInspector,this,&SimulationView::RequestInspector);

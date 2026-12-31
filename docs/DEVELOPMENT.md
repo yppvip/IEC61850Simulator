@@ -118,6 +118,8 @@ ObservationService 校验 UUID/kind/指纹/IED/完整键，共享变量采样和
 
 [T4.5](Tasks/Task4.md#t45-goose-内存预演) 的 `GooseScheduler` 在运行所有者线程生成和调度有界计划。装载时复用 `SclTaskIndex::FindStream`、MMS 端点及编译后的 FCDA 叶槽位，协议编码在 `src/iec61850/goose/GooseFrame.cpp`。Runtime 完成整批写入后同步通知调度器，按变更槽位生成完整有序快照；同值、强制标志和无关提交不增加 stNum。5 ms 所有者定时器轮询最多 4 个块的单调截止时间，错过时记录晚发并从实际时刻重新调度，避免补发突发。启动票据绑定完整键、代次和运行 revision。预演使用同步内存 transport，独立于 MMS 开关，保留最新帧与状态；实机链路需单独适配和验收。
 
+[T4.7](Tasks/Task4.md#t47-集成性能与内部交付) 的仿真专用 `SclAnalysisService::InputProfile::Simulation` 增加 IID 后缀。生成器在 `Runtime::Generate` 中用当前运行代次、完整键和 revision 提交，计数只在成功后推进。v4 配置可与 v3 波形及 v2 控制意图共存。收藏快照随状态 DTO 传入观测服务，`LAB` 只读来源使用实例 UUID 和指纹，停止保留样本，换实例使旧绑定失效。
+
 [T4.6](Tasks/Task4.md#t46-sv-离线预演) 的 `SvScheduler` 复用 SCL 快照的 SVCB、端点和有序成员索引。唯一明确的 SAV 叶对形成通道，比例和波形意图经场景 v3 绑定完整控制块与成员键。每流独立预检代次，`Tick` 接收纳秒单调虚拟时间，`Advance` 每次最多推进 4000 个样本并检查取消。整组波形通过 `Queue` 在下一帧边界生效，比例或单位变化须重启。内存编码器 `SvFrame` 预先确定 BER 结构和字段偏移，只更新计数及通道字。离线调度由所有者显式推进，独立于 MMS/GOOSE 定时器，保留最新成功帧和有界统计。
 
 ## 单位修订

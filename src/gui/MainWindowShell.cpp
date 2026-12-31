@@ -11,6 +11,7 @@
 #include "ObservationView.hpp"
 #include "SclObservationCatalogue.hpp"
 #include <QShortcut>
+#include <algorithm>
 #include "ResponsiveDockController.hpp"
 #include "UiLayoutStore.hpp"
 #include "AppSettings.hpp"
@@ -144,6 +145,7 @@ WorkbenchModule* MainWindow::EnsureModule(ModuleId id)
     if(m_modules[index]) return m_modules[index];
     auto* reader=id==ModuleId::ModelRead ? new ModelReadView : nullptr;
     auto* simulation=id==ModuleId::Simulation ? new SimulationView(m_simulationService) : nullptr;
+    if (simulation) simulation->SetObservationService(m_observationService);
     auto* monitoring=id==ModuleId::Monitoring ? new MonitoringView(m_monitoringService,m_profiles) : nullptr;
     auto* observation=id==ModuleId::Observation ? new ObservationView(m_observationService,m_profiles) : nullptr;
     auto* settings=id==ModuleId::Settings ? new SettingsView(m_uiSettings,m_commandsRegistry) : nullptr;
@@ -225,7 +227,13 @@ void MainWindow::RetranslateShell()
         m_documentTitle->setText(mode + " · " + UiShellText("模型读取"));
     }
     if(m_module==ModuleId::Monitoring)m_documentTitle->setText("DEMO · MON · "+UiShellText("数据监控"));
-    if(m_module==ModuleId::Observation)m_documentTitle->setText("FILE / DEMO · "+UiShellText("观测台"));
+    if(m_module==ModuleId::Observation){
+        const auto& sources = m_observationService->Sources();
+        const bool hasLab = std::any_of(sources.cbegin(), sources.cend(), [](const auto& source) {
+            return source.kind == "LAB";
+        });
+        m_documentTitle->setText((hasLab ? "FILE / DEMO / LAB · " : "FILE / DEMO · ") + UiShellText("观测台"));
+    }
     if(m_module==ModuleId::Simulation){const auto* simulation=findChild<SimulationView*>();m_documentTitle->setText(simulation&&simulation->ExperimentSelected()?UiShellText("MMS 实验工作台"):"DEMO · SIM · "+UiShellText("IED 仿真"));}
     if(m_layoutNotice->isVisible()) m_layoutNotice->setText(UiShellText("布局已恢复默认，原设置已备份"));
     m_documentTitle->setToolTip(snapshot && m_module==ModuleId::Scl ? snapshot->path : m_documentTitle->text());

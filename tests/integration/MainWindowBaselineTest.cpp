@@ -2,6 +2,7 @@
 #include "ModelReadView.hpp"
 #include "SimulationView.hpp"
 #include "iedsim/IedSimWorkbench.hpp"
+#include "ObservationService.hpp"
 #include "MonitoringView.hpp"
 #include "ObservationView.hpp"
 #include <QMdiArea>
@@ -378,6 +379,8 @@ private slots:
     void IedSimSvWorkflow();
     void IedSimScale_data();
     void IedSimScale();
+    void IedSimIntegratedWorkflow();
+    void IedSimLoadedScale();
     void ModelReadWorkflow_data();
     void ModelReadWorkflow();
     void Task3ModelReadPresentation();

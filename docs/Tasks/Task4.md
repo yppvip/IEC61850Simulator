@@ -552,6 +552,53 @@ ctest --test-dir build/windows-ucrt64-debug -R '^(Task4IedSimWorkflow|Task4IedSi
 
 本次样本间隔来自虚拟时钟。实机发送、独立线路抓包、实际抖动和长稳测试暂缓。T4.7 须另行确认。
 
+### T4.7 集成、性能与内部交付
+
+本轮使用自建样本验证本机回环、工作台及内存预演。IID 入口限定为仿真专用解析服务，单装置样本复用既有 SCL 解析和 Server 唯一性检查。缺失 Server 被拒绝。工作台支持 INT32 生成器逐步推进，场景 v4 记录最多 200 个生成器配置，兼容 v1–v3。运行代次和字段 revision 决定提交资格，强制锁及固定策略优先。收藏以 LAB 来源进入观测台，仅提供只读快照。场景重开新建实例，旧卡片需显式重绑。
+
+**复跑。** 使用 Windows UCRT64 Debug、Qt 6.12.1、GCC 16.2.0、Windows 11 26100、i5-13400、16 个逻辑处理器、高性能电源计划。P0 与 P1 采用同一固定协议库，客户端为 Java 8 的 Beanit 1.9.0。验证依赖从已核验的本地目录复用。所有测试选用新的证据目录。
+
+~~~powershell
+$build = 'build/windows-ucrt64-debug'
+$deps = 'build/task4-t40/replay-20261217-163638'
+$evidence = 'build/task4-t47/recheck'
+cmake --build $build --target IedSimPerformanceHost IedSimMmsInteropHost IedSimCoreTest IedSimMmsServiceTest IedSimSvTest MainWindowBaselineTest DeployRuntime
+ctest --test-dir $build -R 'IedSim|Task12(Simulation|Observation|ModelRead)Workflow' -j 1 --output-on-failure
+python tests/prototypes/iedsim_t47/RunLifecycle.py "$build/bin/IedSimMmsInteropHost.exe" "$evidence/lifecycle"
+foreach($dpi in '1','1.5'){
+    ./tests/prototypes/iedsim_t47/RunScale.ps1 -BuildDirectory $build -OutputDirectory "$evidence/scale-$dpi" -Scale $dpi
+    python tests/prototypes/iedsim_t47/ScaleSummary.py "$evidence/scale-$dpi"
+}
+foreach($clients in 1,2){
+    ./tests/prototypes/iedsim_t47/RunPerformance.ps1 -BuildDirectory $build -DependencyDirectory $deps -OutputDirectory "$evidence/perf-$clients" -Clients $clients -Seconds 900
+}
+./scripts/PackageTask12.ps1 -Task4 -BuildDirectory $build -ToolchainDirectory C:/msys64/ucrt64 -OutputDirectory "$evidence/delivery"
+./scripts/VerifyTask5Package.ps1 -Archive "$evidence/delivery/IEC61850Simulator-Task4-Windows-x64.zip" -OutputDirectory "$evidence/unpack"
+~~~
+
+独立负载脚本使用 10,000 个标量叶，目录取得后启动计时。每客户端每秒调度 20 次，主客户端每秒一次 SP 写入并等候 URCB，其他请求为读回。百分位采用最近秩，写入至报告用同一客户端单调时钟，包含写入请求往返。混合档启用两个 GOOSE 块、两个 SV 流，每 100 ms 推进各 80 个虚拟采样点。服务端每 10 s 采集句柄、工作集、私有内存及计数。审计保留最近 512 条，淘汰数单独记录。长稳复跑可显式指定 `-Seconds 28800`，按单客户端、双客户端顺序分别执行。
+
+### T4.7 验收记录
+
+2026-12-31，证据根目录 `build/task4-t47/20261231-01/`。支持范围与操作见 [内部使用交接](../Task4Handoff.md)。
+
+| 验收 | 本次证据 |
+|---|---|
+| A01、A03、A11、A15 | `ctest-47b.log` 21/21，含 SCL、仿真、只读模型读取、观测与 DEMO。混合场景验证模型指纹、生成器、收藏、控制与波形配置的往返。逐项停止 MMS、GOOSE 和 SV，端口冲突后可恢复 MMS，其他预演继续。 |
+| A02–A07、A14 | `p0-05/` 三次独立关联，核对精确监听、受限写、报告、GI、强制锁、速率限制和连接中停止。另 30 次启停句柄均为 194，最长 7 ms。 `p1-07/` 双 URCB、SPC Direct/SBO、BRCB 缓冲续传、溢出、过期拒绝和 PurgeBuf 后 GI 通过。 `goose-05/` 控制反馈联动，`qt-native-05/` 原生窗口两尺寸、GUI 与客户端双向核验通过。 |
+| A08–A10 | `sv-01/` 独立解码 4,001 个内存帧，最大量化误差 0.492043 LSB。GOOSE 联动使用内存预演。实机二层与独立线路捕获暂缓。 |
+| A13 | `life-02/` 预热 10 次后连续 100 次启停，逐次核对监听和 TCP 释放，句柄均为 194，最大停止耗时 9 ms。旧脚本 `p0-01/`、`p0-02/` 的严格句柄一致性断言曾失败，分别观察到 195–198、194–195。 |
+| A13 混合负载 | `perf-p1-900/` 两客户端均完成 18,000 次请求，读回 p95 为 1.381/1.515 ms，900 次写入均收到对应报告，写入至报告 p95 为 19.589 ms。混合预演首块 GOOSE 11,443 帧，首流 SV 720,881 帧，审计淘汰 21,398 条。91 个资源样本，工作集 34,770,944–36,564,992 字节，句柄 242–254，停止 7 ms。 |
+| A12 | `scale-1-02/` 与 `scale-1.5-02/` 各 5 次新进程和同进程重复。1k/10k/100k 从打开 SCL 到首屏的中位数分别为 131/175/691 ms、134/178/692 ms。100k 工作集增量峰值 102,641,664/107,433,984 字节。100 次筛选、定位和滚动在 `recheck-03/`、`scale-1.5-02/` 的 p95 均为 58 ms，停止派发 2/3 ms。以每 200 ms 提交 200 字段为目标，实测 989/994 字段每秒。 |
+| A13 单客户端 | `perf-p0-900/` 按用户要求提前结束，保留 630 个完整秒的客户端日志，11,970 次读取、630 次写入及对应报告。最后一次服务端资源采样在 623.720 s，句柄 235，工作集 35,102,720 字节。客户端终止后测试进程已退出，脚本的提前结束错误保留在 `runner.log`。本轮未完成 15 分钟验收。 |
+| 部署 | `delivery-01/` 通过 `unpack-01/result.json` 的 138 个文件散列核验、清洁 PATH 启动、包内 Qt/ADS 与 Windows 平台插件加载和正常退出。Redis 不可用，设置已隔离。随后更新页面请求调度和观测台标识，生成 `delivery-02/` 内部包，SHA-256 为 `2BF8AF6B853104E670529CECE1DE04FC06452AFD03B43E7D93ABC7ACCD3B38CA`。按用户要求停止测试，第二版未复跑解压验收。 |
+
+**复验记录。** 初次 IID 入口受共享文件白名单限制，改为仿真专用入口后正反样本通过。独立负载测试的 Java 浮点值比较改用数值比较。BRCB 在 `p1-01/`、`p1-02/`、`p1-05/` 分别出现零 EntryID 写拒绝或首条补报标志校验失败。回调日志证实 Beanit 可能乱序交付，改按新关联的序号 0 核对首条报告，并保留完整溢出断言。`p1-06/`、`p1-07/` 通过，后者在断链后 9,379 ms 尝试恢复，接近 10 s 上限。内部联调优先使用 URCB。150% 缩放第 4 轮稀疏检索未在等待窗口内取得游标，保留 `scale-1.5-01/`，调整为旧页面回调退出后立即继续最新请求。
+
+`recheck-01/`、`recheck-02/` 记录定位或筛选超时，后者确认主窗处于最小化状态，隐藏页暂停查询。独立原生复测 `recheck-03/` 通过。保留各轮日志及截图。`ctest-off-01.log` 在线读取启用、仿真 MMS 关闭时通过 8/8，已恢复内部联调构建。
+
+**交付边界。** 当前证据限单、双客户端和合成模型。四客户端、各 8 h 长稳、服务端提交至客户端接收的交叉对时、独立人工走查与实机二层仍待验证。按用户要求停止后续测试，T4.8 等待用户确认。
+
 ## 19. 测试及验收方案
 
 **夹具与分层。** 自建包含两台 IED/多个 AP 的 SCD 和同目标 CID/ICD，固定 SCL 指纹、FC DA、集合成员顺序、接入点、初值、品质与时标；再用重复名、数组、未知类型、坏版次、坏文件与超额模型作反例。协议状态单测采用可控时钟和内存适配器，QtTest 测类型、修订、权限、报告触发、规则、编译、原子读写及线程停止。集成测试有回环、隔离二层两层；同库客户端便于回归，IEDScout 或上位机客户端用于独立验证。回归覆盖原 SCL、模型读取开关、DEMO/观测、原生短窗/深浅主题/语言、设置与干净 PATH 部署。外部样本只在授权本机使用。
@@ -591,7 +638,7 @@ ctest --test-dir build/windows-ucrt64-debug -R '^(Task4IedSimWorkflow|Task4IedSi
 
 ## 21. 待确认事项
 
-首版已确认仅供内部联调，先做本机 IPv4 回环 MMS，包含读取、白名单写入、URCB 和 GI。GOOSE、SV 顺延。用户已确认 T4.5 内存预演和 T4.6 离线开发，实机二层联调暂缓，T4.7 另行确认。下表保留原选项及后续决策依据。
+首版已确认仅供内部联调，先做本机 IPv4 回环 MMS，包含读取、白名单写入、URCB 和 GI。GOOSE、SV 顺延。用户已确认 T4.5 内存预演和 T4.6 离线开发，实机二层联调暂缓，T4.7 已授权内部集成、性能验证及交付。下表保留原选项及后续决策依据。
 
 | 决策与业务意义 | 选项及代价 | 建议 |
 | --- | --- | --- |

@@ -1,5 +1,6 @@
 #include "IedSimWorkbench.hpp"
 #include "UiText.hpp"
+#include "ObservationService.hpp"
 #include "SclTableInteraction.hpp"
 #include <QApplication>
 #include <QAbstractItemModel>
@@ -55,6 +56,7 @@ QString SourceText(ValueSource source)
     case ValueSource::Fixed: return UiText("固定值");
     case ValueSource::Mms: return "MMS";
     case ValueSource::Control: return UiText("控制反馈");
+    case ValueSource::Generator: return UiText("生成器");
     }
     return {};
 }
@@ -308,6 +310,8 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     editForm->addRow(m_force); editForm->addRow(m_override); detailsLayout->addLayout(editForm);
     m_submit = Button("IedSimSubmit", "提交运行值"); m_forceCommit = Button("IedSimForceCommit", "提交强制状态"); m_reload = Button("IedSimReloadValue", "重载当前值");
     for (auto* button : {m_submit, m_forceCommit, m_reload}) detailsLayout->addWidget(button);
+    m_generate = Button("IedSimGenerate", "推进生成器");
+    detailsLayout->addWidget(m_generate);
     detailsLayout->addStretch(); m_inspectorTabs->addTab(Scroll(details), {});
     auto* policies = new QWidget; auto* policiesLayout = new QVBoxLayout(policies);
     auto* policyForm = new QFormLayout; policyForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -318,6 +322,18 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     policyForm->addRow(m_initialUse, m_initial); policyForm->addRow(m_fixedUse, m_fixed); policyForm->addRow(m_allowWrite); policyForm->addRow(m_favorite); policyForm->addRow(FormLabel("分组"), m_group); policyForm->addRow(m_groupRemove); policiesLayout->addLayout(policyForm);
     m_policy = Button("IedSimPolicy", "应用字段场景策略"); policiesLayout->addWidget(m_policy); policiesLayout->addStretch(); m_inspectorTabs->addTab(Scroll(policies), {});
     m_controlMapping = Button("IedSimControlMapping", "配置控制反馈映射"); policiesLayout->insertWidget(policiesLayout->count()-1, m_controlMapping);
+    m_generator = Button("IedSimGenerator", "配置生成器");
+    policiesLayout->insertWidget(policiesLayout->count() - 1, m_generator);
+    connect(m_generator, &QPushButton::clicked, this, &IedSimWorkbench::ConfigureGenerator);
+    connect(m_generate, &QPushButton::clicked, this, [this] {
+        if (!m_shownModel || !(m_shownPage.revision.run == m_session->status().revision.run)) return;
+        const auto slot = m_shownModel->slotsByKey.value(m_selectedKey, NoSlot);
+        for (const auto& row : m_shownPage.rows) {
+            if (row.slot != slot) continue;
+            m_session->Generate(m_shownPage.revision.run, m_selectedKey, row.value.revision);
+            break;
+        }
+    });
     auto* impact = new QWidget; auto* impactLayout = new QVBoxLayout(impact); m_impactInfo = Label(); m_impactInfo->setProperty("UiRawValue", true); m_impactInfo->setTextInteractionFlags(Qt::TextSelectableByMouse); impactLayout->addWidget(m_impactInfo); impactLayout->addStretch(); m_inspectorTabs->addTab(Scroll(impact), {});
     m_preview = Label(); m_preview->setObjectName("IedSimPreview"); m_preview->setProperty("UiRawValue", true); m_preview->setMaximumHeight(60);
     inspectorLayout->addWidget(m_preview); inspectorLayout->addWidget(m_precision);
@@ -327,7 +343,7 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     for (auto* check : {m_initialUse, m_fixedUse}) connect(check, &QCheckBox::toggled, this, [this] { m_validation->start(); });
     m_inspectorTabs->setCurrentIndex(2);
 
-    connect(m_open, &QPushButton::clicked, this, [this] { m_session->OpenScl(QFileDialog::getOpenFileName(this, UiText("打开 SCL 文件"), {}, "SCL (*.scd *.icd *.cid *.ccd)")); });
+    connect(m_open, &QPushButton::clicked, this, [this] { m_session->OpenScl(QFileDialog::getOpenFileName(this, UiText("打开 SCL 文件"), {}, "SCL (*.scd *.icd *.cid *.ccd *.iid)")); });
     connect(m_openScene, &QPushButton::clicked, this, [this] { m_session->OpenScene(QFileDialog::getOpenFileName(this, UiText("打开场景"), {}, "IED SIM (*.iedsim.json)")); });
     connect(m_compile, &QPushButton::clicked, this, [this] { m_session->ChooseTarget(m_targets->currentIndex() - 1); });
     connect(m_targets, &QComboBox::currentIndexChanged, this, &IedSimWorkbench::UpdateControls);
@@ -711,6 +727,96 @@ void IedSimWorkbench::UpdateSv()
     UpdateControls();
 }
 
+void IedSimWorkbench::ObserveFavorites(ObservationService* observation)
+{
+    if (!observation) return;
+    connect(m_session, &QObject::destroyed, observation, [observation] {
+        observation->SetLabSource({}, {}, {}, false);
+    });
+    connect(m_session, &WorkbenchSession::Changed, observation, [this, observation] {
+        const auto model = m_session->model();
+        const auto& status = m_session->status();
+        if (!model || m_session->sourceChanged() || status.observedFavorites.isEmpty()) {
+            observation->SetLabSource({}, {}, {}, false);
+            return;
+        }
+        const ObservationSource source{status.revision.run.instance, "LAB", m_session->scenario().name,
+                                       QString::fromLatin1(model->identity.sha256.toHex())};
+        QVector<ObservationVariable> variables;
+        QHash<QString, ObservationPoint> points;
+        for (const auto& row : status.observedFavorites) {
+            const auto& field = model->fields[row.slot];
+            if (field.fc == "CO" || field.protocolOwned) continue;
+            variables.append({source.id, source.kind, source.fingerprint, model->identity.target.ied,
+                              field.key, field.description, {}});
+            const auto& value = row.value;
+            ObservationPoint point;
+            point.value = ValueText(value.value);
+            if (value.quality) point.quality = QString::number(value.quality->bits);
+            point.hasSourceTime = value.sourceUtc.isValid();
+            if (point.hasSourceTime) point.sourceMs = value.sourceUtc.toMSecsSinceEpoch();
+            points.insert(field.key, point);
+        }
+        observation->SetLabSource(source, std::move(variables), std::move(points), m_session->runtimeRunning());
+    });
+}
+
+void IedSimWorkbench::ConfigureGenerator()
+{
+    if (!m_session->canConfigure() || m_selectedKey.isEmpty()) return;
+    const auto key = m_selectedKey;
+    const auto run = m_session->status().revision.run;
+    const auto& generators = m_session->scenario().generators;
+    const auto current = generators.value(key);
+    QDialog dialog(this);
+    dialog.setWindowTitle(UiText("配置生成器"));
+    auto* form = new QFormLayout(&dialog);
+    auto* enabled = Check("IedSimGeneratorEnabled", "启用生成器");
+    enabled->setChecked(true);
+    auto* mode = new QComboBox;
+    mode->setObjectName("IedSimGeneratorMode");
+    mode->setMinimumHeight(28);
+    mode->addItems({UiText("周期"), UiText("阶跃"), UiText("递增"), UiText("递减"), UiText("种子随机")});
+    mode->setCurrentIndex(int(current.mode));
+    auto spin = [](const char* name, int minimum, int maximum, int value) {
+        auto* box = new QSpinBox;
+        box->setObjectName(name);
+        box->setMinimumHeight(28);
+        box->setRange(minimum, maximum);
+        box->setValue(value);
+        return box;
+    };
+    auto* low = spin("IedSimGeneratorLow", INT32_MIN, INT32_MAX, current.low);
+    auto* high = spin("IedSimGeneratorHigh", INT32_MIN, INT32_MAX, current.high);
+    auto* steps = spin("IedSimGeneratorSteps", 2, 10000, current.steps);
+    auto* seed = spin("IedSimGeneratorSeed", 0, INT32_MAX, int(current.seed));
+    form->addRow(enabled);
+    form->addRow(FormLabel("生成方式"), mode);
+    form->addRow(FormLabel("下限"), low);
+    form->addRow(FormLabel("上限"), high);
+    form->addRow(FormLabel("步数"), steps);
+    form->addRow(FormLabel("随机种子"), seed);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    if (dialog.exec() != QDialog::Accepted || !m_session->canConfigure() || m_selectedKey != key ||
+        !(run == m_session->status().revision.run)) return;
+    auto scene = m_session->scenario();
+    if (enabled->isChecked()) {
+        const Generator generator{Generator::Mode(mode->currentIndex()), low->value(), high->value(),
+                                  steps->value(), quint32(seed->value())};
+        if (!generator.valid()) {
+            Feedback(UiText("生成器下限须小于上限。"));
+            return;
+        }
+        scene.generators.insert(key, generator);
+    } else {
+        scene.generators.remove(key);
+    }
+    m_session->UpdateScenario(std::move(scene));
+}
+
 void IedSimWorkbench::ConfigureSv()
 {
     const auto* state = SelectedSv();
@@ -877,6 +983,12 @@ void IedSimWorkbench::UpdateControls()
     const bool controlModel = slot >= 0 && m_shownModel->fields[slot].cdc == "SPC" &&
         m_shownModel->fields[slot].fc == "CF" && m_shownModel->fields[slot].attributePath == "ctlModel";
     m_controlMapping->setEnabled(configurable && controlModel);
+    const bool generator = slot >= 0 && m_shownModel->fields[slot].basicType == "INT32" &&
+        QStringList{"SP","ST","MX"}.contains(m_shownModel->fields[slot].fc);
+    m_generator->setEnabled(configurable && generator);
+    m_generator->setText(m_session->scenario().generators.contains(m_selectedKey)
+                         ? UiText("修改生成器") : UiText("配置生成器"));
+    m_generate->setEnabled(running && idle && generator && m_session->scenario().generators.contains(m_selectedKey));
     const bool typed = slot >= 0 && m_shownModel->fields[slot].type.kind != ValueKind::Unsupported &&
         !m_shownModel->fields[slot].protocolOwned && !(m_shownModel->fields[slot].cdc == "SPC" && m_shownModel->fields[slot].fc == "CF");
     const bool edit = selected && running && idle && typed;

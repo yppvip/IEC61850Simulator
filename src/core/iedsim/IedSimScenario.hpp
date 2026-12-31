@@ -15,6 +15,16 @@ struct FieldPolicy {
     bool confirmPrecision = false;
 };
 
+struct Generator {
+    enum class Mode { Periodic, Step, Increasing, Decreasing, Random };
+    Mode mode = Mode::Periodic;
+    qint32 low = 0, high = 1;
+    int steps = 2;
+    quint32 seed = 0;
+    bool valid() const;
+    qint32 at(quint64 index) const;
+};
+
 struct Scenario {
     ModelIdentity identity;
     QString sourceFile;
@@ -26,6 +36,7 @@ struct Scenario {
     QStringList favorites;
     QMap<QString, bool> reports;
     QMap<QString, SvSettings> sv;
+    QMap<QString, Generator> generators;
     QMap<QString, QString> controls; // Exact CF ctlModel key -> explicit Boolean ST feedback key.
 };
 

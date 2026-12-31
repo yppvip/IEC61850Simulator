@@ -58,6 +58,8 @@ public:
     quint64 DroppedPoints() const{return m_dropped;}
     int CachedPoints(const ObservationBinding&) const;
     bool ControlledClock() const{return m_controlled;}
+    void SetLabSource(ObservationSource source, QVector<ObservationVariable> variables,
+                      QHash<QString, ObservationPoint> points, bool running);
     void SetFileSource(const QString& fingerprint,const QString& name,QVector<ObservationVariable>);
     QUuid AcceptDraft(const QUuid&,QString* error=nullptr);
     QByteArray SaveScene() const;
@@ -75,7 +77,10 @@ private:
     QVector<ObservationCanvas> m_canvases;
     QVector<ObservationSource> m_sources;
     QVector<ObservationVariable> m_catalogue,m_fileVariables;
-    ObservationSource m_file;
+    ObservationSource m_file, m_lab;
+    QVector<ObservationVariable> m_labVariables;
+    QHash<QString, ObservationPoint> m_labPoints;
+    bool m_labRunning = false;
     SimulationService* m_simulation;MonitoringService* m_monitoring;
     QTimer m_timer;bool m_syncing=false,m_controlled=false;
     qint64 m_clock=1796000000000LL,m_cacheBytes=0;int m_offset=0;bool m_disorder=false,m_missing=false;

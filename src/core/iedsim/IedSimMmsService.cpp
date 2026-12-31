@@ -195,6 +195,25 @@ CommitResult MmsService::Submit(RuntimeIdentity identity, const QVector<Edit>& e
     return result;
 }
 
+CommitResult MmsService::Generate(RuntimeIdentity run, const QString& key, quint64 revision)
+{
+    Q_ASSERT(thread() == QThread::currentThread());
+    Runtime::ValueValidator validator;
+    if (m_status.state == MmsServiceState::Running)
+        validator = [this](SlotId slot, const Value& value) { return m_adapter->Validate(slot, value); };
+    auto result = m_runtime.Generate(run, key, revision, Clock(), validator);
+    if (m_status.state == MmsServiceState::Running) {
+        m_adapter->Apply(result);
+        if (!m_status.error.isEmpty()) {
+            result.error = m_status.error;
+            StopMms();
+            m_status.state = MmsServiceState::Faulted;
+        }
+    }
+    m_adapter->Audit("generator-step", key, result.error.isEmpty() ? result.items.value(0).error : result.error);
+    return result;
+}
+
 FixedResult MmsService::ApplyFixed(RuntimeIdentity identity, int cursor, int limit)
 {
     Q_ASSERT(thread() == QThread::currentThread());
@@ -215,6 +234,13 @@ MmsServiceStatus MmsService::Status() const
     Q_ASSERT(thread() == QThread::currentThread());
     auto status = m_status;
     status.revision = m_runtime.revision();
+    if (m_runtime.model()) {
+        for (const auto& key : m_runtime.scenario().favorites) {
+            if (status.observedFavorites.size() == 200) break;
+            const auto slot = m_runtime.model()->slotsByKey.value(key, NoSlot);
+            if (const auto* record = m_runtime.Record(slot)) status.observedFavorites.append(Row{slot, *record});
+        }
+    }
     status.sv = m_sv.states();
     status.svActive = m_sv.active();
     status.svLimited = m_sv.limited();

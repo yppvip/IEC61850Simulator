@@ -1,6 +1,7 @@
 #include "IedSimMmsFixture.hpp"
 
 #include <windows.h>
+#include <QThreadPool>
 #include <cstdio>
 
 using namespace IedSimMmsFixture;
@@ -59,6 +60,8 @@ int main(int argc, char** argv)
     if (compiled.model) for (const auto& diag : compiled.model->diagnostics)
         if (diag.blocking) std::fprintf(stderr, "DIAG %s %d\n", qPrintable(diag.code), diag.node);
     Check(compiled.status == CompileResult::Status::Ready, "SCL compilation");
+    // Finish the one-off SCL parser pool before measuring the server lifecycle.
+    Check(QThreadPool::globalInstance()->waitForDone(5000), "SCL worker shutdown");
     auto scene = Scene(*compiled.model, port);
     scene.fields[Setpoint].allowWrite = true;
     for (const auto* name : {"counter", "enabled", "precise", "unsigned", "longVal", "small", "mode"})
@@ -78,7 +81,9 @@ int main(int argc, char** argv)
     QTimer input;
     QTimer burst;
     burst.setTimerType(Qt::PreciseTimer);
-    burst.setInterval(8);
+    // Keep the 500 offline changes inside the 10 s resume window even on
+    // Windows hosts with coarse timer scheduling.
+    burst.setInterval(5);
     int pending = 0;
     QObject::connect(&burst, &QTimer::timeout, &app, [&] {
         EditValue(service, Setpoint, pending % 2 ? QStringLiteral("5.0") : QStringLiteral("6.0"));

@@ -19,7 +19,11 @@ public final class ExtendedClient implements ClientEventListener {
         association = sap.associate(InetAddress.getByName("127.0.0.1"), port, null, this);
         model = association.retrieveModel();
     }
-    @Override public void newReport(Report report) { require(reports.offer(report), "report queue"); }
+    @Override public void newReport(Report report) {
+        if ("LAB_BUFFERED".equals(report.getRptId()))
+            System.out.println("BUFFER_REPORT seq=" + report.getSqNum() + " overflow=" + report.getBufOvfl());
+        require(reports.offer(report), "report queue");
+    }
     @Override public void associationClosed(IOException error) {}
     private void close() { association.close(); }
     private static void require(boolean ok, String label) { if (!ok) throw new AssertionError(label); }
@@ -134,17 +138,23 @@ public final class ExtendedClient implements ClientEventListener {
             second.association.setDataValues(report.getPurgeBuf());
             System.out.println("BUFFER_RESUME_PURGE");
         } finally { second.close(); }
+        long disconnectedAt = System.nanoTime();
         System.out.println("FILL_BUFFER");
         require(System.in.read() == 'n', "overflow fill");
+        System.out.println("FILLED_MS " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - disconnectedAt));
         ExtendedClient third = new ExtendedClient(port);
         try {
             Brcb report = third.model.getBrcb(DOMAIN+"LLN0.Buffered01");
+            System.out.println("RECONNECTED_MS " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - disconnectedAt));
             report.getEntryId().setValue(resumedEntry);
             reject(() -> third.association.setDataValues(report.getEntryId()), "evicted entry");
+            System.out.println("RETRY_MS " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - disconnectedAt));
             report.getEntryId().setValue(new byte[8]);
             third.association.setDataValues(report.getEntryId());
             third.association.enableReporting(report);
-            Report recovered = third.await("LAB_BUFFERED", r -> r.getEntryId() != null);
+            // Beanit can dispatch callbacks out of order. Check the first report by
+            // its sequence number on this newly enabled association.
+            Report recovered = third.await("LAB_BUFFERED", r -> r.getSqNum() == 0 && r.getEntryId() != null);
             require(!Arrays.equals(resumedEntry, recovered.getEntryId().getValue()), "new entry after overflow");
             require(Boolean.TRUE.equals(recovered.getBufOvfl()), "wire overflow bit");
             System.out.println("WIRE_OVERFLOW");

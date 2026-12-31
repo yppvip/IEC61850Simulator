@@ -37,6 +37,7 @@ struct MmsServiceStatus {
     int maxClients = 1;
     quint64 readCallbacks = 0, acceptedWrites = 0, rejectedCallbacks = 0, rateRejectedWrites = 0, droppedAudit = 0;
     QVector<MmsReportState> reports;
+    QVector<Row> observedFavorites;
     QVector<GooseStatus> goose;
     QVector<SvStatus> sv;
     bool svActive = false, svLimited = false;
@@ -73,6 +74,7 @@ public:
     void StopSv(const QString& key, quint64 generation);
     Page QueryValues(const Query&, Scl::TaskControl* = nullptr) const;
     CommitResult Submit(RuntimeIdentity, const QVector<Edit>&);
+    CommitResult Generate(RuntimeIdentity, const QString& key, quint64 revision);
     FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit);
     MmsServiceStatus Status() const;
 

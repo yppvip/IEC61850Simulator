@@ -36,6 +36,9 @@ bool HeaderValid(const Scenario& scene)
 
 bool ShapeValid(const Scenario& scene)
 {
+    if (scene.generators.size() > 200) return false;
+    for (auto it = scene.generators.cbegin(); it != scene.generators.cend(); ++it)
+        if (!Text(it.key(), 2048) || !it->valid()) return false;
     if (scene.sv.size() > 64) return false;
     for (auto stream = scene.sv.cbegin(); stream != scene.sv.cend(); ++stream) {
         if (!Text(stream.key(), 2048) || stream->isEmpty() || stream->size() > 16) return false;
@@ -92,9 +95,11 @@ QByteArray Encode(const Scenario& scene)
     const QJsonObject model{{"sourceFile", scene.sourceFile}, {"sha256", QString::fromLatin1(identity.sha256)},
         {"ied", identity.target.ied}, {"accessPoint", identity.target.accessPoint}, {"serverPath", identity.target.serverPath}};
     QJsonObject network{{"address", "127.0.0.1"}, {"port", int(scene.loopbackPort)}};
-    const bool extended = scene.maxClients != 1 || !scene.controls.isEmpty() || !scene.sv.isEmpty();
+    const int version = !scene.generators.isEmpty() ? 4 : !scene.sv.isEmpty() ? 3 :
+        scene.maxClients != 1 || !scene.controls.isEmpty() ? 2 : 1;
+    const bool extended = version >= 2;
     if (extended) network.insert("maxClients", scene.maxClients);
-    QJsonObject root{{"format", Format}, {"schemaVersion", !scene.sv.isEmpty() ? 3 : extended ? 2 : 1}, {"modelVersion", ModelVersion},
+    QJsonObject root{{"format", Format}, {"schemaVersion", version}, {"modelVersion", ModelVersion},
         {"profile", ProtocolProfile}, {"name", scene.name}, {"model", model},
         {"network", network},
         {"fields", fields}, {"groups", groups}, {"favorites", QJsonArray::fromStringList(scene.favorites)},
@@ -122,6 +127,13 @@ QByteArray Encode(const Scenario& scene)
         root.insert("sv", QJsonObject{{"frequencyHz", SvScheduler::FrequencyHz},
             {"samplesPerSecond", SvScheduler::SamplesPerSecond}, {"asduPerFrame", 1}, {"streams", streams}});
     }
+    if (version == 4) {
+        QJsonArray generators;
+        for (auto it = scene.generators.cbegin(); it != scene.generators.cend(); ++it)
+            generators.append(QJsonObject{{"key", it.key()}, {"mode", int(it->mode)}, {"low", it->low},
+                {"high", it->high}, {"steps", it->steps}, {"seed", double(it->seed)}});
+        root.insert("generators", generators);
+    }
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
 
@@ -143,13 +155,14 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
     if (error.error != QJsonParseError::NoError || !document.isObject() || root["format"] != Format)
         return QStringLiteral("scene-invalid-json-or-format");
     const int version = root["schemaVersion"].toInt();
-    if ((version < 1 || version > 3) || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
+    if ((version < 1 || version > 4) || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
         return QStringLiteral("scene-version-or-profile-unsupported");
 
     const auto model = root["model"].toObject();
     const auto network = root["network"].toObject();
     const int port = network["port"].toInt(-1);
-    if (root.size() != 10 + version || (version >= 2 && !root["controls"].isArray()) ||
+    const int expectedSize = version == 4 && !root.contains("sv") ? 13 : 10 + version;
+    if (root.size() != expectedSize || (version >= 2 && !root["controls"].isArray()) ||
         model.size() != 5 || network.size() != (version == 1 ? 2 : 3) || network["address"] != "127.0.0.1" ||
         port < 1024 || port > 65535 || !root["fields"].isArray() || !root["groups"].isArray() ||
         !root["reports"].isArray() || !Members(root["favorites"], scene.favorites))
@@ -210,7 +223,7 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
         if (obj.size() != 2 || scene.controls.contains(key)) return QStringLiteral("scene-invalid-control");
         scene.controls.insert(key, obj["feedback"].toString());
     }
-    if (version == 3) {
+    if (version == 3 || (version == 4 && root.contains("sv"))) {
         const auto sv = root["sv"].toObject();
         const auto streams = sv["streams"].toArray();
         if (sv.size() != 4 || sv["frequencyHz"] != SvScheduler::FrequencyHz ||
@@ -236,6 +249,21 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
                 settings.insert(member, {kind, obj["unit"].toString(), obj["unitsPerCode"].toDouble(),
                     obj["amplitude"].toDouble(), obj["phaseDegrees"].toDouble(), obj["quality"].toInt(-1)});
             }
+        }
+    }
+    if (version == 4) {
+        const auto generators = root["generators"].toArray();
+        if (generators.isEmpty() || generators.size() > 200) return "scene-generators";
+        for (const auto& entry : generators) {
+            const auto obj = entry.toObject();
+            const auto key = obj["key"].toString();
+            const auto seed = obj["seed"].toDouble(-1);
+            const int low = obj["low"].toInt(), high = obj["high"].toInt();
+            if (obj.size() != 6 || scene.generators.contains(key) || obj["low"] != low ||
+                obj["high"] != high || seed < 0 || seed > UINT32_MAX || seed != quint32(seed))
+                return "scene-generator-shape";
+            scene.generators.insert(key, {Generator::Mode(obj["mode"].toInt(-1)), low, high,
+                obj["steps"].toInt(-1), quint32(seed)});
         }
     }
     return ShapeValid(scene) ? QString() : QStringLiteral("scene-invalid-shape");
@@ -273,6 +301,32 @@ ReadSceneResult Read(const QString& path, Scl::TaskControl* task)
 }
 } // namespace
 
+bool Generator::valid() const
+{
+    return int(mode) >= 0 && int(mode) <= int(Mode::Random) && seed <= INT32_MAX && low < high && steps >= 2 && steps <= 10000;
+}
+
+qint32 Generator::at(quint64 index) const
+{
+    const auto position = qint64(index % steps);
+    const auto span = qint64(high) - low;
+    switch (mode) {
+    case Mode::Periodic: return position < steps / 2 ? low : high;
+    case Mode::Step: return index < quint64(steps) ? low : high;
+    case Mode::Increasing: return low + span * position / (steps - 1);
+    case Mode::Decreasing: return high - span * position / (steps - 1);
+    case Mode::Random: {
+        // A counter-based sequence gives the same sample after replay or restart.
+        quint32 word = seed + quint32(index) * 0x9e3779b9u;
+        word ^= word >> 16;
+        word *= 0x7feb352du;
+        word ^= word >> 15;
+        return low + qint64(quint64(word) % (quint64(span) + 1));
+    }
+    }
+    return low;
+}
+
 PreparedScenario PrepareScenario(const Scenario& scene, const Model& model, Scl::TaskControl* task)
 {
     Scl::checkpoint(task);
@@ -293,6 +347,14 @@ PreparedScenario PrepareScenario(const Scenario& scene, const Model& model, Scl:
                     return {"scene-sv-channel-unbound", {}};
             }
         }
+    }
+    for (auto it = scene.generators.cbegin(); it != scene.generators.cend(); ++it) {
+        Scl::checkpoint(task);
+        const auto slot = model.slotsByKey.value(it.key(), NoSlot);
+        if (slot < 0) return {"scene-generator-unbound", {}};
+        const auto& field = model.fields[slot];
+        if (field.basicType != "INT32" || field.protocolOwned || !QStringList{"SP","ST","MX"}.contains(field.fc) ||
+            scene.fields.value(it.key()).fixedEnabled) return {"scene-generator-ineligible", {}};
     }
     PreparedScenario prepared;
     for (auto it = scene.fields.cbegin(); it != scene.fields.cend(); ++it) {

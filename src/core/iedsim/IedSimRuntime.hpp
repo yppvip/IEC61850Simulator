@@ -106,6 +106,7 @@ public:
     Page QueryValues(const Query&, Scl::TaskControl* = nullptr) const;
     const ValueRecord* Record(SlotId slot) const;
     CommitResult Submit(RuntimeIdentity, const QVector<Edit>&, const CommitClock&, const ValueValidator& = {});
+    CommitResult Generate(RuntimeIdentity, const QString& key, quint64 expectedRevision, const CommitClock&, const ValueValidator& = {});
     CommitResult SubmitMms(RuntimeIdentity, SlotId, const QString&, const CommitClock&, const ValueValidator&);
     CommitResult SubmitControl(RuntimeIdentity, const QString& controlKey, bool value, const CommitClock&, const ValueValidator&);
     FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit, const CommitClock&, const ValueValidator& = {});
@@ -120,6 +121,7 @@ private:
     QVector<ValueRecord> m_values;
     QVector<PreparedField> m_fixed;
     QSet<QString> m_favoriteKeys;
+    QHash<QString, quint64> m_generatorSteps;
     QHash<QString, QSet<QString>> m_groupKeys;
     RuntimeIdentity m_identity;
     quint64 m_commit = 0;

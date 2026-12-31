@@ -18,7 +18,7 @@ foreach($record in $manifest){
 }
 $actual=@(Get-ChildItem -LiteralPath $package -Recurse -File | ForEach-Object {[IO.Path]::GetRelativePath($package,$_.FullName).Replace('\','/')} | Where-Object {$_ -ne 'manifest.json'})
 if(Compare-Object ($paths|Sort-Object) ($actual|Sort-Object)){throw 'Package contains unlisted or missing files.'}
-if(@($actual|Where-Object {$_ -match 'Test\.exe$|(?:^|/)Qt6Test\.dll$|\.(scd|icd|cid|ccd)$'}).Count){throw 'Unexpected test binaries or engineering files in the runtime package.'}
+if(@($actual|Where-Object {$_ -match 'Test\.exe$|(?:^|/)Qt6Test\.dll$|\.(scd|icd|cid|ccd|iid)$'}).Count){throw 'Unexpected test binaries or engineering files in the runtime package.'}
 foreach($required in @('IEC61850Simulator.exe','platforms/qwindows.dll','sqldrivers/qsqlite.dll','modelread/Terminology.sqlite','licenses/libIEC61850-COPYING','config/Redis.json')){
     if($required -notin $actual){throw "Missing runtime file: $required"}
 }

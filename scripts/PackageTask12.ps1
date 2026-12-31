@@ -2,7 +2,8 @@ param(
     [string]$BuildDirectory='build/windows-ucrt64-debug',
     [string]$OutputDirectory='build/task12-t1210/delivery-final',
     [string]$ToolchainDirectory='D:/msys64/ucrt64',
-    [switch]$Task5
+    [switch]$Task5,
+    [switch]$Task4
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -11,6 +12,12 @@ $output=[IO.Path]::GetFullPath($OutputDirectory)
 if(Test-Path -LiteralPath $output){throw 'Delivery directories are immutable; choose a new OutputDirectory.'}
 $cache=[IO.File]::ReadAllText((Join-Path $build 'CMakeCache.txt'))
 if($cache -notmatch 'IEC61850_ENABLE_SCL_UNIT_EXPORT:BOOL=OFF(?:\r?\n|$)'){throw 'The standard delivery must use unit export OFF.'}
+if($Task4 -and $Task5){throw 'Select one delivery profile.'}
+if($Task4 -and ($cache -notmatch 'CMAKE_BUILD_TYPE:STRING=Debug(?:\r?\n|$)' -or
+        $cache -notmatch 'IEC61850_ENABLE_MODEL_READ_ONLINE:BOOL=ON(?:\r?\n|$)' -or
+        $cache -notmatch 'IEC61850_ENABLE_IED_SIM_MMS:BOOL=ON(?:\r?\n|$)')){
+    throw 'Task4 internal delivery requires Debug, online read ON, simulation MMS ON.'
+}
 if($Task5 -and ($cache -notmatch 'CMAKE_BUILD_TYPE:STRING=Debug(?:\r?\n|$)' -or
         $cache -notmatch 'IEC61850_ENABLE_MODEL_READ_ONLINE:BOOL=ON(?:\r?\n|$)' -or
         $cache -notmatch 'IEC61850_ENABLE_IED_SIM_MMS:BOOL=OFF(?:\r?\n|$)')){
@@ -35,7 +42,7 @@ $licenses=Join-Path $package 'licenses';New-Item -ItemType Directory -Path $lice
 Copy-Item -LiteralPath (Join-Path $root 'third_party/hiredis-1.3.0/COPYING') -Destination (Join-Path $licenses 'hiredis-COPYING')
 Copy-Item -LiteralPath (Join-Path $root 'third_party/Qt-Advanced-Docking-System-5.0.0/LICENSE') -Destination (Join-Path $licenses 'QtADS-LICENSE')
 $packages=@('qt6-base','brotli','bzip2','double-conversion','freetype','gcc','libgcc','glib2','graphite2','harfbuzz','libb2','libffi','libiconv','libjpeg-turbo','libpng','md4c','pcre2','zlib','zstd','gettext-runtime','icu','winpthreads')
-if($Task5){$packages+=@('sqlite','libstdc++','libwinpthread','crt')}
+if($Task5 -or $Task4){$packages+=@('sqlite','libstdc++','libwinpthread','crt')}
 $copied=@();$missing=@()
 foreach($name in $packages){
     $source=Join-Path $ToolchainDirectory ('share/licenses/'+$name)
@@ -44,7 +51,7 @@ foreach($name in $packages){
 $icu=@(Get-ChildItem (Join-Path $ToolchainDirectory 'share/icu') -Filter LICENSE -File -Recurse -ErrorAction SilentlyContinue)
 if($icu.Count){Copy-Item -LiteralPath $icu[0].FullName -Destination (Join-Path $licenses 'ICU-LICENSE');$missing=@($missing|Where-Object{$_ -ne 'icu'})}
 $handbook=Join-Path $root 'docs/Task12Handoff.md'
-if($Task5){
+if($Task5 -or $Task4){
     Copy-Item -LiteralPath (Join-Path $root 'third_party/Qt-Advanced-Docking-System-5.0.0/gnu-lgpl-v2.1.md') -Destination (Join-Path $licenses 'QtADS-LGPL-2.1.md')
     Copy-Item -LiteralPath (Join-Path $root 'third_party/libiec61850-6e265c5/COPYING') -Destination (Join-Path $licenses 'libIEC61850-COPYING')
     Copy-Item -LiteralPath (Join-Path $root 'third_party/DEPENDENCIES.md') -Destination (Join-Path $licenses 'DEPENDENCIES.md')
@@ -52,6 +59,9 @@ if($Task5){
     if(!(Test-Path -LiteralPath $terminology -PathType Leaf)){throw 'The deployed model-read terminology database is missing.'}
     New-Item -ItemType Directory -Path (Join-Path $package 'modelread') | Out-Null
     Copy-Item -LiteralPath $terminology -Destination (Join-Path $package 'modelread/Terminology.sqlite')
+    if($Task4){
+        Copy-Item -LiteralPath (Join-Path $root 'docs/Task4Handoff.md') -Destination (Join-Path $package 'README.txt')
+    }else{
     WriteUtf8 (Join-Path $package 'README.txt') @'
 IEC61850Simulator · Task5 虚端子与虚回路分析内部交付
 
@@ -77,6 +87,7 @@ F1 打开帮助，Ctrl+K 打开命令面板，Ctrl+Alt+1…6 切换模块。
 文件散列见 manifest.json；依赖来源、版本与许可证见 licenses/。
 本版本针对本机内部使用与验收，完整独立人工工程走查及正式外部分发门槛另行管理。
 '@
+    }
 }else{
 if(Test-Path -LiteralPath $handbook){Copy-Item -LiteralPath $handbook -Destination (Join-Path $package '功能与交接.md')}
 WriteUtf8 (Join-Path $package 'README.txt') @'
@@ -108,8 +119,15 @@ $manifest=@(Get-ChildItem $package -Recurse -File | Sort-Object FullName | ForEa
 })
 WriteUtf8 (Join-Path $package 'manifest.json') (($manifest|ConvertTo-Json -Depth 6)+"`n")
 $details=[ordered]@{SourceCommit=(& git -C $root rev-parse HEAD);UnitExport='OFF';BuildType='Debug';RuntimeFiles=@($manifest|Where-Object{$_.Path -match '\.(exe|dll)$'}).Count;Files=$manifest.Count;LicensesCopied=$copied;LicenseDirectoriesAbsent=$missing;RedisAutoStart=$false;TestExecutablesIncluded=$false}
+if($Task4){
+    $details['Profile']='Task4-internal'
+    $details['ModelReadOnline']='ON'
+    $details['IedSimMms']='ON'
+    $details['TerminologyIncluded']=$true
+    $details['SourceWorkingTree']=@(& git -C $root status --short)
+}
 if($Task5){$details['Profile']='Task5-internal';$details['ModelReadOnline']='ON';$details['IedSimMms']='OFF';$details['TerminologyIncluded']=$true;$details['SourceWorkingTree']=@(& git -C $root status --short)}
 WriteUtf8 (Join-Path $output 'package.json') (($details|ConvertTo-Json -Depth 6)+"`n")
-$archive=if($Task5){'IEC61850Simulator-Task5-Windows-x64.zip'}else{'IEC61850Simulator-Task12-Windows-x64.zip'}
+$archive=if($Task4){'IEC61850Simulator-Task4-Windows-x64.zip'}elseif($Task5){'IEC61850Simulator-Task5-Windows-x64.zip'}else{'IEC61850Simulator-Task12-Windows-x64.zip'}
 Compress-Archive -LiteralPath $package -DestinationPath (Join-Path $output $archive) -CompressionLevel Fastest
 Write-Output ('Packaged '+$manifest.Count+' files; '+$details.RuntimeFiles+' executable/DLL files: '+$package)

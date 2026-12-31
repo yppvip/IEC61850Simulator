@@ -12,12 +12,86 @@ class IedSimMmsServiceTest : public QObject {
     Q_OBJECT
 private slots:
     void Lifecycle();
+    void MixedLifecycle();
     void Unsupported();
     void ExtendedScenario();
     void GoosePreview();
     void GooseLifecycle();
     void GooseLimits();
 };
+
+void IedSimMmsServiceTest::MixedLifecycle()
+{
+    if (!MmsService::Available()) QSKIP("MMS disabled");
+    const auto compiled = CompileFile(Root + "/MixedModel.scd");
+    QCOMPARE(compiled.status, CompileResult::Status::Ready);
+    QTcpServer socket;
+    QVERIFY(socket.listen(QHostAddress::LocalHost, 0));
+    const auto port = socket.serverPort();
+    socket.close();
+    auto scene = Scene(*compiled.model, port);
+    scene.maxClients = 2;
+    scene.reports[Report] = true;
+    scene.controls["LAB_DOMAIN/GGIO1$CF$Ctl1$ctlModel"] = StatusKey;
+    const auto counter = QStringLiteral("LAB_DOMAIN/GGIO1$SP$Set1$counter");
+    scene.favorites = {counter};
+    scene.generators[counter] = {Generator::Mode::Increasing, 0, 10, 3, 0};
+    for (const auto& block : compiled.model->blocks) {
+        if (block.kind != ControlBlock::Kind::SampledValues) continue;
+        auto& settings = scene.sv[block.key];
+        for (int i = 1; i <= 3; ++i)
+            settings["LAB_DOMAIN/TCTR" + QString::number(i) + "$MX$Amp$instMag$i"] =
+                {SvWaveform::Mode::Rms, "A", .001, 100, i == 1 ? 0. : i == 2 ? -120. : 120., 0};
+        settings["LAB_DOMAIN/TVTR1$MX$Vol$instMag$i"] = {SvWaveform::Mode::Fixed, "V", .01, -123.45, 0, 1};
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath("mixed.iedsim.json");
+    QVERIFY(SaveScenario(path, scene, *compiled.model).revision);
+    const auto reopened = ReadScenario(path);
+    QVERIFY2(reopened.scenario, qPrintable(reopened.error));
+    MmsService service;
+    QCOMPARE(service.Load(compiled.model, *reopened.scenario), QString());
+    QCOMPARE(service.Start(), QString());
+    const auto initial = service.Status();
+    QCOMPARE(initial.sv.size(), 2);
+    for (int i = 0; i < initial.sv.size(); ++i) {
+        const auto& sv = initial.sv[i];
+        QCOMPARE(service.CheckSv(sv.plan.key), QString());
+        const auto generation = service.Status().sv[i].generation;
+        QCOMPARE(service.StartSv(sv.plan.key, generation), QString());
+    }
+    for (int i = 0; i < 2; ++i) {
+        const auto key = initial.goose.at(i).plan.key;
+        QCOMPARE(service.CheckGoose(key, false, false), QString());
+        QCOMPARE(service.StartGoose(key, service.Status().goose.at(i).generation), QString());
+    }
+    const auto active = service.Status();
+    const auto sv = active.sv[0];
+    const auto goose = active.goose[0];
+    QCOMPARE(service.Generate(active.revision.run, counter, 0).changes.size(), 1);
+    QCOMPARE(service.Status().observedFavorites.first().value.source, ValueSource::Generator);
+    QCOMPARE(service.AdvanceSv(sv.plan.key, sv.generation, 80), QString());
+    service.StopMms();
+    QVERIFY(service.Status().releaseVerified);
+    QVERIFY(service.Status().gooseActive && service.Status().svActive);
+    QVERIFY(socket.listen(QHostAddress::LocalHost, port));
+    QCOMPARE(service.Start(), QString("port-in-use"));
+    QCOMPARE(service.AdvanceSv(sv.plan.key, sv.generation, 80), QString());
+    socket.close();
+    QCOMPARE(service.Start(), QString());
+    QCOMPARE(service.Status().revision.run, active.revision.run);
+    service.StopGoose(goose.plan.key, goose.generation);
+    service.StopSv(sv.plan.key, sv.generation);
+    const auto remaining = service.Status();
+    QVERIFY(remaining.listenerVerified && remaining.goose[1].active && remaining.sv[1].active);
+    QCOMPARE(service.AdvanceSv(remaining.sv[1].plan.key, remaining.sv[1].generation, 80), QString());
+    QVERIFY(!service.AdvanceSv(sv.plan.key, sv.generation, 1).isEmpty());
+    service.Stop();
+    const auto stopped = service.Status();
+    QVERIFY(stopped.releaseVerified && !stopped.gooseActive && !stopped.svActive);
+    QVERIFY(socket.listen(QHostAddress::LocalHost, port));
+}
 
 void IedSimMmsServiceTest::Lifecycle()
 {

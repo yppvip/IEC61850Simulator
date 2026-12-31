@@ -495,9 +495,14 @@ void WorkbenchSession::Refresh()
         QMetaObject::invokeMethod(this, [this, generation, queryGeneration, visible, page = std::move(page), status = std::move(status)]() mutable {
             m_refreshPending = false;
             m_queryControl.reset();
-            if (m_generation != generation || busy()) return;
+            if (busy()) return;
+            if (m_generation != generation || m_queryGeneration != queryGeneration || m_visible != visible) {
+                // A newer request arrived while the previous page was in flight.
+                Refresh();
+                return;
+            }
             m_status = std::move(status);
-            if (m_visible && visible && m_queryGeneration == queryGeneration && page.error != "cancelled") m_page = std::move(page);
+            if (visible && page.error != "cancelled") m_page = std::move(page);
             Notify();
         }, Qt::QueuedConnection);
     }, Qt::QueuedConnection);
@@ -508,6 +513,17 @@ void WorkbenchSession::Submit(RuntimeIdentity run, QVector<Edit> edits)
     if (busy() || !runtimeRunning()) return;
     Run([run, edits = std::move(edits)](MmsService& service, Scl::TaskControl*) { return service.Submit(run, edits); },
         [this](CommitResult result) { m_result = std::move(result); m_message = m_result.error.isEmpty() ? QStringLiteral("commit-result") : m_result.error; });
+}
+
+void WorkbenchSession::Generate(RuntimeIdentity run, const QString& key, quint64 revision)
+{
+    if (busy() || !runtimeRunning()) return;
+    Run([run, key, revision](MmsService& service, Scl::TaskControl*) {
+        return service.Generate(run, key, revision);
+    }, [this](CommitResult result) {
+        m_result = std::move(result);
+        m_message = m_result.error.isEmpty() ? QStringLiteral("commit-result") : m_result.error;
+    });
 }
 
 void WorkbenchSession::ApplyFixed(RuntimeIdentity run)

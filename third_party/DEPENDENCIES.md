@@ -35,6 +35,8 @@ T4.4 使用同一固定库的报告、选择/执行及关联状态机，独立�
 
 T4.5 内存预演使用自有 BER 编码和 Qt 时间/字节处理，复用现有独立 Beanit 客户端校验 MMS 控制反馈。Windows 本地驱动只读检查发现 WinPcap 4.1.0.2980，未检测到 Npcap 和 Tshark。该版本仅作为环境记录，未选作二层发布依赖。隔离网卡、Npcap 驱动/SDK 版本与许可和独立捕获工具仍需实机评审。 [T4.5 记录](../docs/Tasks/Task4.md#t45-goose-内存预演)
 
+T4.7 复用 T4.0 固定 JAR、ECJ 和回环服务，独立负载与生命周期脚本仅用于验证。内部包含已部署的 Qt、ADS、SQLite、依赖及许可证，MMS 服务与在线读取均启用，单位导出关闭。 [性能复跑入口](../tests/prototypes/iedsim_t47/RunPerformance.ps1) · [内部交接](../docs/Task4Handoff.md)
+
 T4.6 SV 离线档使用 Qt 字节序工具、自有 BER 帧布局和 C++ 数值计算，独立参考解码器使用 Python 标准库。复跑脚本保存测试二进制、夹具、解码器和内存帧的 SHA-256。二层驱动及实机联调暂缓。 [T4.6 复跑入口](../tests/prototypes/iedsim_t46/RunPreview.ps1)
 
 ## Task12 T12.0 依赖核查（2026-12-01）

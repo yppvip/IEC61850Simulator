@@ -30,7 +30,8 @@ class SclAnalysisService final : public QObject
     Q_OBJECT
 public:
     enum class State { Idle, Loading, Ready, Failed, Cancelled };
-    explicit SclAnalysisService(QObject* parent = nullptr);
+    enum class InputProfile { Standard, Simulation };
+    explicit SclAnalysisService(QObject* parent = nullptr, InputProfile profile = InputProfile::Standard);
     ~SclAnalysisService() override;
 
     void Open(const QString& path);
@@ -65,6 +66,7 @@ private:
     std::shared_ptr<Scl::TaskControl> m_control;
     std::shared_ptr<const SclSnapshot> m_snapshot;
     Scl::Result m_failure;
+    const InputProfile m_profile;
     QString m_requestedPath;
     QString m_pendingPath;
     State m_state = State::Idle;
