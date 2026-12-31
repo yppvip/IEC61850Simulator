@@ -94,6 +94,9 @@ public:
     using ValueValidator = std::function<QString(SlotId, const Value&)>;
     QString Load(std::shared_ptr<const Model>, const Scenario&, Scl::TaskControl* = nullptr);
     bool Start();
+    void SetCommitObserver(std::function<void(const CommitResult&, const CommitClock&)> observer) {
+        m_observer = std::move(observer);
+    }
     void Stop();
     bool running() const { return m_running; }
     ViewRevision revision() const { return {m_identity, m_commit}; }
@@ -122,6 +125,7 @@ private:
     quint64 m_commit = 0;
     qint64 m_monotonic = -1;
     bool m_running = false;
+    std::function<void(const CommitResult&, const CommitClock&)> m_observer;
 };
 
 } // namespace iec61850sim::iedsim

@@ -111,6 +111,10 @@ target_link_libraries(SclApplication PUBLIC SclAnalysis UiPreferencesCore PRIVAT
 add_library(IedSimCore STATIC
     src/core/iedsim/IedSimModel.cpp src/core/iedsim/IedSimModel.hpp
     src/core/iedsim/IedSimRuntime.cpp src/core/iedsim/IedSimRuntime.hpp
+    src/core/iedsim/IedSimGoose.cpp src/core/iedsim/IedSimGoose.hpp
+    src/core/iedsim/IedSimSv.cpp src/core/iedsim/IedSimSv.hpp src/core/iedsim/IedSimSvWaveform.hpp
+    src/iec61850/sv/SvFrame.cpp src/iec61850/sv/SvFrame.hpp
+    src/iec61850/goose/GooseFrame.cpp src/iec61850/goose/GooseFrame.hpp
     src/core/iedsim/IedSimScenario.cpp src/core/iedsim/IedSimScenario.hpp)
 target_link_libraries(IedSimCore PUBLIC SclApplication PRIVATE SimulationCore)
 add_library(IedSimMmsCore STATIC src/core/iedsim/IedSimMmsService.cpp src/core/iedsim/IedSimMmsService.hpp
@@ -322,6 +326,12 @@ option(IEC61850_BUILD_MMS_PROTOTYPE "Build the synthetic T6.1 MMS interaction pr
 option(IEC61850_BUILD_SCL_EDIT_PROTOTYPE "Build the isolated T11.3 SCL unit edit prototype" OFF)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(IedSimSvTest tests/unit/IedSimSvTest.cpp)
+    target_link_libraries(IedSimSvTest PRIVATE IedSimMmsCore Qt${QT_VERSION_MAJOR}::Test)
+    target_compile_definitions(IedSimSvTest PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
+    set_target_properties(IedSimSvTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME IedSimSvTest COMMAND IedSimSvTest -o -,txt)
+    set_tests_properties(IedSimSvTest PROPERTIES TIMEOUT 120)
     add_executable(IedSimMmsServiceTest tests/unit/IedSimMmsServiceTest.cpp)
     target_link_libraries(IedSimMmsServiceTest PRIVATE IedSimMmsCore Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::Network)
     target_compile_definitions(IedSimMmsServiceTest PRIVATE IED_SIM_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/iedsim")
@@ -534,6 +544,10 @@ if(BUILD_TESTING)
         add_test(NAME Task4IedSimWorkflow COMMAND MainWindowBaselineTest IedSimWorkflow -o -,txt)
         set_tests_properties(Task4IedSimWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)
         add_test(NAME Task4IedSimScale COMMAND MainWindowBaselineTest IedSimScale -o -,txt)
+        add_test(NAME Task4IedSimSvWorkflow COMMAND MainWindowBaselineTest IedSimSvWorkflow -o -,txt)
+        set_tests_properties(Task4IedSimSvWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+        add_test(NAME Task4IedSimGooseWorkflow COMMAND MainWindowBaselineTest IedSimGooseWorkflow -o -,txt)
+        set_tests_properties(Task4IedSimGooseWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         add_test(NAME Task4IedSimExtendedWorkflow COMMAND MainWindowBaselineTest IedSimExtendedWorkflow -o -,txt)
         set_tests_properties(Task4IedSimExtendedWorkflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         set_tests_properties(Task4IedSimScale PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 100)

@@ -277,7 +277,7 @@ void WorkbenchSession::SaveScene(const QString& path, bool replace)
 
 void WorkbenchSession::CheckStart()
 {
-    if (!canConfigure() || !m_model || m_sourceChanged) return;
+    if (busy() || mmsRunning() || !m_model || m_sourceChanged) return;
     m_checked = false;
     m_message = QStringLiteral("checking-preflight");
     const auto model = m_model;
@@ -294,7 +294,7 @@ void WorkbenchSession::CheckStart()
 
 void WorkbenchSession::Start()
 {
-    if (!canConfigure() || !m_checked || m_sourceChanged) return;
+    if (busy() || mmsRunning() || !m_checked || m_sourceChanged) return;
     m_checked = false;
     m_message = QStringLiteral("starting-mms");
     const auto model = m_model;
@@ -307,6 +307,108 @@ void WorkbenchSession::Start()
         m_status = std::move(result.second);
         m_message = result.first.isEmpty() ? QStringLiteral("started") : result.first;
         m_fixedCursor = 0;
+    });
+}
+
+void WorkbenchSession::CheckGoose(const QString& key, bool test, bool simulation)
+{
+    if (busy() || !m_model || m_sourceChanged) return;
+    const auto model = m_model;
+    Run([model, key, test, simulation](MmsService& service, Scl::TaskControl* control) {
+        const auto matches = SourceMatches(*model, control);
+        const auto error = control->cancelled.load() ? QStringLiteral("cancelled") :
+            !matches ? QStringLiteral("source-changed") : service.CheckGoose(key, test, simulation);
+        return std::make_pair(error, service.Status());
+    }, [this](auto result) {
+        if (result.first == "source-changed") m_sourceChanged = true;
+        m_status = std::move(result.second);
+        m_message = result.first;
+    });
+}
+
+void WorkbenchSession::StartGoose(const QString& key, quint64 generation)
+{
+    if (busy() || !m_model || m_sourceChanged) return;
+    const auto model = m_model;
+    Run([model, key, generation](MmsService& service, Scl::TaskControl* control) {
+        const auto matches = SourceMatches(*model, control);
+        const auto error = control->cancelled.load() ? QStringLiteral("cancelled") :
+            !matches ? QStringLiteral("source-changed") : service.StartGoose(key, generation);
+        return std::make_pair(error, service.Status());
+    }, [this](auto result) {
+        if (result.first == "source-changed") m_sourceChanged = true;
+        m_status = std::move(result.second);
+        m_message = result.first;
+    });
+}
+
+void WorkbenchSession::StopGoose(const QString& key, quint64 generation)
+{
+    if (busy()) return;
+    Run([key, generation](MmsService& service, Scl::TaskControl*) {
+        service.StopGoose(key, generation);
+        return service.Status();
+    }, [this](MmsServiceStatus status) {
+        m_status = std::move(status);
+        m_message.clear();
+    });
+}
+
+void WorkbenchSession::CheckSv(const QString& key)
+{
+    SvCommand(key, 0, 0);
+}
+
+void WorkbenchSession::StartSv(const QString& key, quint64 generation)
+{
+    if (generation) SvCommand(key, generation, 0);
+}
+
+void WorkbenchSession::AdvanceSv(const QString& key, quint64 generation, int count)
+{
+    if (generation && count > 0) SvCommand(key, generation, count);
+}
+
+void WorkbenchSession::SvCommand(const QString& key, quint64 generation, int count)
+{
+    if (busy() || !m_model || m_sourceChanged) return;
+    const auto model = m_model;
+    Run([model, key, generation, count](MmsService& service, Scl::TaskControl* control) {
+        QString error;
+        if (count) error = service.AdvanceSv(key, generation, count, control);
+        else if (!SourceMatches(*model, control))
+            error = control->cancelled.load() ? QStringLiteral("cancelled") : QStringLiteral("source-changed");
+        else if (!generation) error = service.CheckSv(key);
+        else error = service.StartSv(key, generation);
+        return std::make_pair(error, service.Status());
+    }, [this](auto result) {
+        if (result.first == "source-changed") m_sourceChanged = true;
+        m_status = std::move(result.second);
+        m_message = result.first;
+    });
+}
+
+void WorkbenchSession::StopSv(const QString& key, quint64 generation)
+{
+    if (busy()) return;
+    Run([key, generation](MmsService& service, Scl::TaskControl*) {
+        service.StopSv(key, generation);
+        return service.Status();
+    }, [this](MmsServiceStatus status) {
+        m_status = std::move(status);
+        m_message.clear();
+    });
+}
+
+void WorkbenchSession::StopMms()
+{
+    if (busy() || !mmsRunning()) return;
+    Run([](MmsService& service, Scl::TaskControl*) {
+        service.StopMms();
+        return service.Status();
+    }, [this](MmsServiceStatus status) {
+        m_status = std::move(status);
+        m_message = m_status.error;
     });
 }
 
@@ -403,14 +505,14 @@ void WorkbenchSession::Refresh()
 
 void WorkbenchSession::Submit(RuntimeIdentity run, QVector<Edit> edits)
 {
-    if (busy() || !running()) return;
+    if (busy() || !runtimeRunning()) return;
     Run([run, edits = std::move(edits)](MmsService& service, Scl::TaskControl*) { return service.Submit(run, edits); },
         [this](CommitResult result) { m_result = std::move(result); m_message = m_result.error.isEmpty() ? QStringLiteral("commit-result") : m_result.error; });
 }
 
 void WorkbenchSession::ApplyFixed(RuntimeIdentity run)
 {
-    if (busy() || !running()) return;
+    if (busy() || !runtimeRunning()) return;
     const int cursor = m_fixedCursor;
     Run([run, cursor](MmsService& service, Scl::TaskControl*) { return service.ApplyFixed(run, cursor, 200); },
         [this](FixedResult result) {

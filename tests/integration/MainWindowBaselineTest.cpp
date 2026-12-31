@@ -374,6 +374,8 @@ private slots:
     void IedSimWorkflow_data();
     void IedSimWorkflow();
     void IedSimExtendedWorkflow();
+    void IedSimGooseWorkflow();
+    void IedSimSvWorkflow();
     void IedSimScale_data();
     void IedSimScale();
     void ModelReadWorkflow_data();

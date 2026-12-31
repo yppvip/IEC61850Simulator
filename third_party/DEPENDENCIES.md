@@ -33,6 +33,10 @@ T4.3 在 Qt 工作台接入同一 `IedSimMmsCore`，并使用同一批固定 JAR
 
 T4.4 使用同一固定库的报告、选择/执行及关联状态机，独立测试覆盖 URCB 双关联、单客户端 BRCB 和 SPC normal 控制；受固定库 Owner 的 IP 语义约束，回环 BRCB 独立限制为单客户端。复用 T4.0 校验 JAR 和编译器，记录 fixture、测试程序及依赖 SHA-256，无新增驱动或依赖。 [T4.4 复跑脚本](../tests/prototypes/iedsim_t44/RunInterop.ps1)
 
+T4.5 内存预演使用自有 BER 编码和 Qt 时间/字节处理，复用现有独立 Beanit 客户端校验 MMS 控制反馈。Windows 本地驱动只读检查发现 WinPcap 4.1.0.2980，未检测到 Npcap 和 Tshark。该版本仅作为环境记录，未选作二层发布依赖。隔离网卡、Npcap 驱动/SDK 版本与许可和独立捕获工具仍需实机评审。 [T4.5 记录](../docs/Tasks/Task4.md#t45-goose-内存预演)
+
+T4.6 SV 离线档使用 Qt 字节序工具、自有 BER 帧布局和 C++ 数值计算，独立参考解码器使用 Python 标准库。复跑脚本保存测试二进制、夹具、解码器和内存帧的 SHA-256。二层驱动及实机联调暂缓。 [T4.6 复跑入口](../tests/prototypes/iedsim_t46/RunPreview.ps1)
+
 ## Task12 T12.0 依赖核查（2026-12-01）
 
 独立基线及探针复用 Qt 6.12.0 / GCC 16.2.0、仓库 QtADS 5.0.0 与 hiredis 1.3.0，没有新增库、字体或独立运行工具。探针在 `tests/prototypes/task12/` 独立构建，导入本轮 Debug ADS 库，不向正式构建添加依赖。双主题图标先使用现有本地图标 PNG，物理像素/DPR 解析路线通过四档程序驱动缩放；不分发新的图标库。本机未安装 QtSvg 和 LinguistTools，后续如引入须另记固定版本、来源和部署验证。本轮冻结依赖清单在 `build/task12-t120/frozen-baseline/manifest.json`，不作为包含完整许可证的发行包。详情见 [T12.0](../docs/Tasks/Task12T12.0.md)。

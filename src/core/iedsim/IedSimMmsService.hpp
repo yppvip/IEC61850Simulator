@@ -1,6 +1,7 @@
 #pragma once
 
-#include "IedSimRuntime.hpp"
+#include "IedSimGoose.hpp"
+#include "IedSimSv.hpp"
 #include <QElapsedTimer>
 #include <QObject>
 #include <memory>
@@ -36,6 +37,10 @@ struct MmsServiceStatus {
     int maxClients = 1;
     quint64 readCallbacks = 0, acceptedWrites = 0, rejectedCallbacks = 0, rateRejectedWrites = 0, droppedAudit = 0;
     QVector<MmsReportState> reports;
+    QVector<GooseStatus> goose;
+    QVector<SvStatus> sv;
+    bool svActive = false, svLimited = false;
+    bool gooseLimited = false, gooseActive = false;
     QVector<MmsAuditEvent> audit;
 };
 
@@ -58,6 +63,14 @@ public:
     MmsPreflight CheckStart();
     QString Start();
     void Stop();
+    void StopMms();
+    QString CheckGoose(const QString& key, bool test, bool simulation);
+    QString StartGoose(const QString& key, quint64 generation);
+    void StopGoose(const QString& key, quint64 generation);
+    QString CheckSv(const QString& key);
+    QString StartSv(const QString& key, quint64 generation);
+    QString AdvanceSv(const QString& key, quint64 generation, int count, Scl::TaskControl* task = nullptr);
+    void StopSv(const QString& key, quint64 generation);
     Page QueryValues(const Query&, Scl::TaskControl* = nullptr) const;
     CommitResult Submit(RuntimeIdentity, const QVector<Edit>&);
     FixedResult ApplyFixed(RuntimeIdentity, int cursor, int limit);
@@ -66,7 +79,10 @@ public:
 private:
     CommitClock Clock() const;
     void Pump();
+    void StopIfIdle();
     Runtime m_runtime;
+    GooseScheduler m_goose;
+    SvScheduler m_sv;
     QElapsedTimer m_clock;
     MmsServiceStatus m_status;
     std::unique_ptr<MmsServerAdapter> m_adapter;

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$BuildDirectory,
     [Parameter(Mandatory)][string]$DependencyDirectory,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$GoosePreview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,11 @@ $python = (Get-Command python.exe -CommandType Application | Select-Object -Firs
 $client = Join-Path $PSScriptRoot 'ExtendedClient.java'
 $runner = Join-Path $PSScriptRoot 'RunExtended.py'
 $fixture = Join-Path $root 'tests/fixtures/iedsim/ExtendedModel.scd'
+$extra = @()
+if ($GoosePreview) {
+    $fixture = Join-Path $root 'tests/fixtures/iedsim/GooseModel.scd'
+    $extra = @('--goose-preview')
+}
 $artifacts = [ordered]@{
     'iec61850bean-1.9.0.jar' = 'DF114F512C4F9855AC977E52D204EB954D6E4F68842AC00F28CE9A678E879BCB'
     'asn1bean-1.12.0.jar' = '9FA33202DCF1D00F84F289000B0F937AA910B74F771976A625FD638B6F270878'
@@ -47,6 +53,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Client compilation failed.' }
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $run 'manifest.json') -Encoding utf8NoBOM
 
 & $python $runner --server $server --java $java --classpath "$classes$([IO.Path]::PathSeparator)$classpath" `
-    --evidence (Join-Path $run 'interop') *> (Join-Path $run 'runner.log')
+    --evidence (Join-Path $run 'interop') @extra *> (Join-Path $run 'runner.log')
 if ($LASTEXITCODE -ne 0) { throw "Interoperability failed. See $run/runner.log and interop logs." }
 Get-Content -LiteralPath (Join-Path $run 'interop/summary.log')

@@ -35,7 +35,7 @@ SCL 能力覆盖已实现的规则子集，完整 XSD、CDC/NSD 和在线验证�
 | [模型读取设计与执行方案](docs/Tasks/Task1.md) | 实验网只读连接、限定发现、模型浏览、SCL 对照及实施验收 |
 | [在线模型与定值读取完善方案](docs/Tasks/Task2.md) | 模型读取退出 DEMO、在线进度、一次性定值快照及 Task2.0 实体验证 |
 | [Task3 模型读取覆盖与可读性](docs/Tasks/Task3.md) | 分批读取、定值和数据集可读性改进已交付。P4 本机回归记录在线覆盖、原生 Qt 和独立包启动，保留短窗视觉与实体复验缺口 |
-| [Task4 单 IED 仿真设计](docs/Tasks/Task4.md) | T4.0–T4.4 内部实验：SCL 编译、场景、回环 MMS 工作台、双客户端 URCB、单客户端 BRCB、SPC Direct/SBO normal 控制及显式反馈。T4.5 待确认 |
+| [Task4 单 IED 仿真设计](docs/Tasks/Task4.md) | T4.0–T4.4 内部实验：SCL 编译、场景、回环 MMS 工作台、双客户端 URCB、单客户端 BRCB、SPC Direct/SBO normal 控制及显式反馈。T4.5–T4.6 提供 GOOSE 与 SV 内存预演，实机二层联调暂缓 |
 | [Task5 虚端子与虚回路分析](docs/Tasks/Task5.md) | SCL 分析内查阅输入/输出虚端子、信号级与设备级回路、单跳关系图及规则覆盖，支持双向追踪、统一原文/历史和安全 CSV。T5.5 内部质量验证与运行包见 [验收记录](docs/Tasks/Task5.md#t55-综合质量验证与交付)，独立人工复核待验 |
 | [SCL / MMS 规则](docs/SclRules.md)、[单位规则](docs/SclUnitRules.md) | 规则 ID、适用范围与证据约束 |
 | [第三方依赖](third_party/DEPENDENCIES.md) | 固定版本、来源、许可证与补丁 |
@@ -59,6 +59,10 @@ ctest --test-dir build/windows-ucrt64-debug --output-on-failure -j 1
 ```
 
 `BuildUcrt64.sh` 默认启用只读在线模型读取，协议库从已校验的本地源码归档构建。需要离线构建时，运行 `IEC61850_ENABLE_MODEL_READ_ONLINE=OFF ./scripts/BuildUcrt64.sh`。实验仿真服务使用独立开关 `IEC61850_ENABLE_IED_SIM_MMS`，默认 OFF，仅绑定本机 `127.0.0.1`。内部联调使用 `IEC61850_ENABLE_IED_SIM_MMS=ON ./scripts/BuildUcrt64.sh`，在 IED 仿真模块顶部切换到 MMS 实验工作台，打开 SCL 或 `.iedsim.json`，应用场景配置并显式预检、启动。现有 DEMO 入口继续提供其本地演示流程。 [工作台与支持边界](docs/Tasks/Task4.md#t43-qt-工作台)
+
+在「IED 仿真 → MMS 实验工作台 → 报告与数据集 → GOOSE 预演」选择控制块，预检后逐块启动。可查看成员顺序、VLAN、APPID、状态序号、重传、TTL 和最新帧。预演仅在内存中运行，二层发送关闭，MMS 开关关闭时仍可使用。 [GOOSE 内存预演](docs/Tasks/Task4.md#t45-goose-内存预演)
+
+在「报告与数据集 → SV 预演」逐通道设置单位、每码物理量、固定值或正弦幅相及质量码。预检并启动后可推进一帧或一个周期，查看采样计数、量化结果及最新帧。使用 50 Hz、4000 samples/s、1 ASDU/frame 的未同步虚拟时钟档。 [SV 离线预演](docs/Tasks/Task4.md#t46-sv-离线预演)
 
 直接使用 CMake 时，新构建目录中的两个 MMS 开关默认关闭，可显式启用：
 

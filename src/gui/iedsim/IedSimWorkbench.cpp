@@ -6,6 +6,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -190,7 +191,8 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     m_state = Label(); m_state->setObjectName("IedSimState"); outer->addWidget(m_state);
     m_check = Button("IedSimCheck", "启动预检"); m_start = Button("IedSimStart", "启动 MMS");
     m_stop = Button("IedSimStop", "全停"); m_cancel = Button("IedSimCancel", "取消任务");
-    Actions(outer, {m_check, m_start, m_stop, m_cancel});
+    m_stopMms = Button("IedSimStopMms", "停止 MMS");
+    Actions(outer, {m_check, m_start, m_stopMms, m_stop, m_cancel});
     m_message = Label(); m_message->setObjectName("IedSimFeedback"); m_message->setProperty("UiRawValue", true); outer->addWidget(m_message);
     m_tabs = new QTabWidget; m_tabs->setObjectName("IedSimPages"); m_tabs->setMinimumSize(0, 0); outer->addWidget(m_tabs, 1);
 
@@ -210,7 +212,7 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     m_applyScene = Button("IedSimApplyScene", "应用场景配置"); m_save = Button("IedSimSave", "保存场景"); m_saveAs = Button("IedSimSaveAs", "另存场景"); Actions(setupLayout, {m_applyScene, m_save, m_saveAs});
     setupLayout->addWidget(Label("仅 127.0.0.1 · BRCB 限单客户端 · SP 写和报告单独授权"));
     m_planInfo = Label(); setupLayout->addWidget(m_planInfo);
-    setupLayout->addWidget(Label("GOOSE / SV 后续阶段；场景重开为停止态。")); setupLayout->addStretch(); m_tabs->addTab(Scroll(setup), {});
+    setupLayout->addWidget(Label("GOOSE 仅内存预演，场景重开为停止态。")); setupLayout->addStretch(); m_tabs->addTab(Scroll(setup), {});
 
     auto* variables = new QWidget; auto* variableLayout = new QVBoxLayout(variables);
     m_filter = Line("IedSimFilter", 256); m_fc = new QComboBox; m_fc->setObjectName("IedSimFc"); m_fc->setMinimumHeight(28); m_fc->addItem("", "");
@@ -231,7 +233,51 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     m_reportPermit = Button("IedSimReportPermit", "切换所选报告授权"); Actions(reportLayout, {m_reportPermit});
     m_sets = new QComboBox; m_sets->setObjectName("IedSimDataSets"); m_sets->setProperty("UiRawChoices", true); m_sets->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed); reportLayout->addWidget(m_sets);
     m_sets->addItem(UiText("请选择静态数据集"));
-    m_members = Table("IedSimMembers", m_membersModel); reportLayout->addWidget(m_members, 1); m_tabs->addTab(reports, {});
+    m_members = Table("IedSimMembers", m_membersModel); reportLayout->addWidget(m_members, 1);
+    m_publications = new QTabWidget;
+    m_publications->setObjectName("IedSimPublications");
+    m_publications->addTab(reports, {});
+    auto* preview = new QWidget;
+    auto* previewLayout = new QVBoxLayout(preview);
+    previewLayout->addWidget(Label("GOOSE 内存预演 · 二层发送未启用"));
+    m_goose = Table("IedSimGoose", m_gooseModel);
+    previewLayout->addWidget(m_goose, 2);
+    m_gooseTest = Check("IedSimGooseTest", "测试标志");
+    m_gooseSimulation = Check("IedSimGooseSimulation", "仿真标志");
+    Actions(previewLayout, {m_gooseTest, m_gooseSimulation});
+    m_gooseCheck = Button("IedSimGooseCheck", "预检所选块");
+    m_gooseStart = Button("IedSimGooseStart", "启动预演");
+    m_gooseStop = Button("IedSimGooseStop", "停止预演");
+    Actions(previewLayout, {m_gooseCheck, m_gooseStart, m_gooseStop});
+    m_gooseInfo = Label();
+    m_gooseInfo->setObjectName("IedSimGooseInfo");
+    m_gooseInfo->setProperty("UiRawValue", true);
+    m_gooseInfo->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    previewLayout->addWidget(Scroll(m_gooseInfo), 1);
+    m_publications->addTab(preview, {});
+    auto* svPage = new QWidget;
+    auto* svLayout = new QVBoxLayout(svPage);
+    svLayout->addWidget(Label("SV 内存预演 · 未同步 · 虚拟时钟"));
+    svLayout->addWidget(Label("50 Hz · 4,000 samples/s · 1 ASDU/frame · 4,000 frames/s"));
+    m_sv = Table("IedSimSv", m_svModel);
+    m_svChannels = Table("IedSimSvChannels", m_svChannelsModel);
+    svLayout->addWidget(m_sv, 1);
+    svLayout->addWidget(m_svChannels, 2);
+    m_svConfigure = Button("IedSimSvConfigure", "配置 SV 通道");
+    m_svCheck = Button("IedSimSvCheck", "预检所选块");
+    m_svStart = Button("IedSimSvStart", "启动预演");
+    m_svStep = Button("IedSimSvStep", "推进一帧");
+    m_svCycle = Button("IedSimSvCycle", "推进一周期");
+    m_svStop = Button("IedSimSvStop", "停止预演");
+    Actions(svLayout, {m_svConfigure, m_svCheck, m_svStart});
+    Actions(svLayout, {m_svStep, m_svCycle, m_svStop});
+    m_svInfo = Label();
+    m_svInfo->setObjectName("IedSimSvInfo");
+    m_svInfo->setProperty("UiRawValue", true);
+    m_svInfo->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    svLayout->addWidget(Scroll(m_svInfo), 1);
+    m_publications->addTab(Scroll(svPage), {});
+    m_tabs->addTab(m_publications, {});
 
     auto* diagnostics = new QWidget; auto* diagLayout = new QVBoxLayout(diagnostics);
     m_diagnostics = Table("IedSimDiagnostics", m_diagnosticsModel); diagLayout->addWidget(m_diagnostics, 1);
@@ -353,6 +399,39 @@ IedSimWorkbench::IedSimWorkbench(QWidget* parent) : QWidget(parent), m_session(n
     connect(m_export, &QPushButton::clicked, this, [this] { m_session->ExportAudit(QFileDialog::getSaveFileName(this, UiText("导出审计 JSON"), "IED-SIM.Audit.json", "JSON (*.json)", nullptr, QFileDialog::DontConfirmOverwrite)); });
     connect(m_auditFilter, &QLineEdit::textChanged, this, &IedSimWorkbench::UpdateDiagnostics);
     connect(m_auditFrozen, &QCheckBox::toggled, this, &IedSimWorkbench::UpdateDiagnostics);
+    connect(m_stopMms, &QPushButton::clicked, m_session, &WorkbenchSession::StopMms);
+    connect(m_publications, &QTabWidget::currentChanged, this, [this] { Refresh(); });
+    connect(m_goose->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { Refresh(); });
+    connect(m_gooseTest, &QCheckBox::toggled, this, &IedSimWorkbench::UpdateControls);
+    connect(m_gooseSimulation, &QCheckBox::toggled, this, &IedSimWorkbench::UpdateControls);
+    connect(m_gooseCheck, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedGoose())
+            m_session->CheckGoose(state->plan.key, m_gooseTest->isChecked(), m_gooseSimulation->isChecked());
+    });
+    connect(m_gooseStart, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedGoose()) m_session->StartGoose(state->plan.key, state->generation);
+    });
+    connect(m_gooseStop, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedGoose()) m_session->StopGoose(state->plan.key, state->generation);
+    });
+    connect(m_sv->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { Refresh(); });
+    connect(m_svChannels->selectionModel(), &QItemSelectionModel::currentChanged, this, &IedSimWorkbench::UpdateControls);
+    connect(m_svConfigure, &QPushButton::clicked, this, &IedSimWorkbench::ConfigureSv);
+    connect(m_svCheck, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedSv()) m_session->CheckSv(state->plan.key);
+    });
+    connect(m_svStart, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedSv()) m_session->StartSv(state->plan.key, state->generation);
+    });
+    connect(m_svStep, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedSv()) m_session->AdvanceSv(state->plan.key, state->generation, 1);
+    });
+    connect(m_svCycle, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedSv()) m_session->AdvanceSv(state->plan.key, state->generation, SvScheduler::SamplesPerCycle);
+    });
+    connect(m_svStop, &QPushButton::clicked, this, [this] {
+        if (const auto* state = SelectedSv()) m_session->StopSv(state->plan.key, state->generation);
+    });
     connect(m_session, &WorkbenchSession::Changed, this, &IedSimWorkbench::Refresh);
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] { Refresh(); });
     Retranslate();
@@ -420,7 +499,7 @@ void IedSimWorkbench::PreviewDraft()
         const auto detail = parsed.error.isEmpty() ? (parsed.precisionChanged ? UiText("精度预览") + " · " : UiText("预览") + " · ") + ValueText(parsed.value) : parsed.error;
         previews.append(title + ": " + detail);
     };
-    if (m_session->running()) inspect(UiText("运行值"), m_value->text());
+    if (m_session->runtimeRunning()) inspect(UiText("运行值"), m_value->text());
     else {
         if (m_initialUse->isChecked()) inspect(UiText("覆盖初值"), m_initial->text());
         if (m_fixedUse->isChecked()) inspect(UiText("固定值"), m_fixed->text());
@@ -454,7 +533,7 @@ void IedSimWorkbench::ApplyPolicy()
 
 void IedSimWorkbench::SubmitValue(bool forceOnly)
 {
-    if (!m_shownModel || m_selectedKey.isEmpty() || !m_session->running()) return;
+    if (!m_shownModel || m_selectedKey.isEmpty() || !m_session->runtimeRunning()) return;
     const auto slot = m_shownModel->slotsByKey.value(m_selectedKey, NoSlot);
     if (slot < 0) return;
     Edit edit; edit.key = m_selectedKey; edit.expectedRevision = m_editRevision;
@@ -480,7 +559,7 @@ void IedSimWorkbench::SubmitValue(bool forceOnly)
 
 void IedSimWorkbench::PreviewBatch()
 {
-    if (!m_shownModel || !m_session->running()) return;
+    if (!m_shownModel || !m_session->runtimeRunning()) return;
     const auto selection = m_values->selectionModel()->selectedRows();
     if (selection.isEmpty()) return;
     const auto page = m_shownPage;
@@ -523,6 +602,180 @@ void IedSimWorkbench::UpdateReports()
             .arg(UiText("读回调")).arg(m_session->status().readCallbacks).arg(UiText("写入接受")).arg(m_session->status().acceptedWrites)
             .arg(UiText("写入拒绝")).arg(m_session->status().rejectedCallbacks).arg(UiText("审计淘汰")).arg(m_session->status().droppedAudit) +
             '\n' + UiText("客户端") + " · " + m_session->status().client);
+}
+
+const GooseStatus* IedSimWorkbench::SelectedGoose() const
+{
+    const auto index = m_goose->currentIndex();
+    const auto& states = m_session->status().goose;
+    if (!index.isValid() || index.row() >= states.size()) return nullptr;
+    const auto& state = states[index.row()];
+    return state.plan.key == m_gooseModel->index(index.row(), 0).data(SclTableInteraction::FullValueRole).toString()
+        ? &state : nullptr;
+}
+
+void IedSimWorkbench::UpdateGoose()
+{
+    const auto& status = m_session->status();
+    QVector<QStringList> rows;
+    for (const auto& state : status.goose) {
+        const auto& p = state.plan;
+        const auto& f = state.frame;
+        const auto reason = !p.error.isEmpty() ? p.error : state.fault;
+        const auto mode = !reason.isEmpty() ? UiText("故障") : state.active ? UiText("预演中") :
+            state.checked ? UiText("预检通过") : UiText("已停止");
+        const auto number = [&](quint64 value) { return state.frames ? QString::number(value) : QString(); };
+        rows.append({p.key, mode, p.goId, p.destination.isEmpty() ? QString() : QString::number(p.appId, 16).rightJustified(4, '0').toUpper(),
+            p.destination.toHex('-').toUpper(), p.vlan < 0 ? QString() : QString::number(p.vlan),
+            p.priority < 0 ? QString() : QString::number(p.priority), QString::number(p.minMs), QString::number(p.maxMs),
+            number(f.stNum), number(f.sqNum), number(f.ttl), QString::number(state.frames),
+            QString::number(state.late), QString::number(state.failures), number(state.commit), reason});
+    }
+    m_gooseModel->Rows(std::move(rows));
+    const auto* state = SelectedGoose();
+    const auto key = state ? state->plan.key : QString();
+    if (key != m_gooseKey) {
+        m_gooseKey = key;
+        m_gooseTest->setChecked(state && (state->checked ? state->checkedTest : state->frame.test));
+        m_gooseSimulation->setChecked(state && (state->checked ? state->checkedSimulation : state->frame.simulation));
+    }
+    if (!state) {
+        m_gooseInfo->setText(status.gooseLimited ? QStringLiteral("goose-plan-budget") :
+            status.goose.isEmpty() ? UiText("当前模型没有 GOOSE 控制块") : UiText("请选择 GOOSE 控制块"));
+    } else {
+        const auto& p = state->plan;
+        m_gooseInfo->setText(p.reference + '\n' + p.dataSet + " · ConfRev " + QString::number(p.confRev) +
+            '\n' + p.members.join('\n') + '\n' + state->frame.changedUtc.toString(Qt::ISODateWithMs) +
+            '\n' + QString::fromLatin1(state->latest.toHex(' ')));
+    }
+    UpdateControls();
+}
+
+const SvStatus* IedSimWorkbench::SelectedSv() const
+{
+    const auto index = m_sv->currentIndex();
+    const auto& states = m_session->status().sv;
+    if (!index.isValid() || index.row() >= states.size()) return nullptr;
+    const auto& state = states[index.row()];
+    return state.plan.key == m_svModel->index(index.row(), 0).data(SclTableInteraction::FullValueRole).toString()
+        ? &state : nullptr;
+}
+
+void IedSimWorkbench::UpdateSv()
+{
+    const auto& status = m_session->status();
+    QVector<QStringList> rows;
+    for (const auto& state : status.sv) {
+        const auto& p = state.plan;
+        const auto& link = p.layout;
+        const auto reason = !p.error.isEmpty() ? p.error : state.fault;
+        const bool configured = std::all_of(p.channels.begin(), p.channels.end(), [](const auto& c) { return c.waveform.valid(); });
+        const auto mode = !reason.isEmpty() ? UiText("故障") : state.active ? UiText("预演中") :
+            state.checked ? UiText("预检通过") : configured ? UiText("已停止") : UiText("未配置");
+        rows.append({p.key, mode, QString::fromLatin1(link.svId),
+            link.destination.isEmpty() ? QString() : QString::number(link.appId, 16).rightJustified(4, '0').toUpper(),
+            link.destination.toHex('-').toUpper(), link.vlan < 0 ? QString() : QString::number(link.vlan),
+            link.priority < 0 ? QString() : QString::number(link.priority), QString::number(link.confRev),
+            state.frames ? QString::number(state.sampleIndex % SvScheduler::SamplesPerSecond) : QString(),
+            QString::number(state.frames), QString::number(state.late), QString::number(state.missed),
+            QString::number(state.saturated), QString::number(state.failures), reason});
+    }
+    m_svModel->Rows(std::move(rows));
+    const auto* state = SelectedSv();
+    const auto key = state ? state->plan.key : QString();
+    if (key != m_svKey) {
+        m_svKey = key;
+        m_svChannelsModel->Rows({});
+    }
+    QVector<QStringList> channels;
+    if (!state) {
+        m_svInfo->setText(status.svLimited ? QStringLiteral("sv-plan-budget") :
+            status.sv.isEmpty() ? UiText("当前模型没有 SV 控制块") : UiText("请选择 SV 控制块"));
+    } else {
+        for (int i = 0; i < state->plan.channels.size(); ++i) {
+            const auto& channel = state->plan.channels[i];
+            const auto& wave = channel.waveform;
+            const auto mode = wave.mode == SvWaveform::Mode::Fixed ? UiText("固定值") :
+                wave.mode == SvWaveform::Mode::Rms ? UiText("有效值") : UiText("峰值");
+            const auto number = [&](double value) { return wave.valid() ? QString::number(value, 'g', 12) : QString(); };
+            channels.append({channel.key, channel.qualityKey, wave.unit, number(wave.unitsPerCode),
+                wave.valid() ? mode : UiText("未配置"), number(wave.amplitude), number(wave.peak()),
+                number(wave.phaseDegrees), wave.valid() ? QString::number(wave.quality) : QString(),
+                state->frames ? QString::number(state->codes[i].value) : QString(),
+                state->frames ? QString::number(state->codes[i].quality) : QString()});
+        }
+        m_svInfo->setText(state->plan.dataSet + " · smpSynch=0 · " + UiText("未同步") +
+            '\n' + QString::fromLatin1(state->latest.toHex(' ')));
+    }
+    m_svChannelsModel->Rows(std::move(channels));
+    UpdateControls();
+}
+
+void IedSimWorkbench::ConfigureSv()
+{
+    const auto* state = SelectedSv();
+    const auto row = m_svChannels->currentIndex().row();
+    if (!state || !m_session->canConfigure() || row < 0 || row >= state->plan.channels.size()) return;
+    const auto run = m_session->status().revision.run;
+    const auto key = state->plan.key;
+    const auto channel = state->plan.channels[row];
+    const auto& wave = channel.waveform;
+    QDialog dialog(this);
+    dialog.setWindowTitle(UiText("配置 SV 通道"));
+    auto* form = new QFormLayout(&dialog);
+    auto* name = Label();
+    name->setProperty("UiRawValue", true);
+    name->setText(channel.key);
+    form->addRow(name);
+    auto* unit = new QComboBox;
+    unit->setObjectName("IedSimSvUnit");
+    unit->addItems({"A", "V"});
+    unit->setCurrentIndex(unit->findText(wave.unit));
+    auto* mode = new QComboBox;
+    mode->setObjectName("IedSimSvMode");
+    mode->addItems({UiText("固定值"), UiText("峰值"), UiText("有效值")});
+    mode->setCurrentIndex(int(wave.mode));
+    auto* scale = Line("IedSimSvScale", 32);
+    auto* amplitude = Line("IedSimSvAmplitude", 32);
+    auto* phase = Line("IedSimSvPhase", 32);
+    auto* quality = new QSpinBox;
+    quality->setRange(0, 8191);
+    quality->setValue(wave.quality);
+    for (auto* control : {static_cast<QWidget*>(unit), static_cast<QWidget*>(mode), static_cast<QWidget*>(quality)})
+        control->setMinimumHeight(28);
+    if (wave.valid()) {
+        scale->setText(QString::number(wave.unitsPerCode, 'g', 17));
+        amplitude->setText(QString::number(wave.amplitude, 'g', 17));
+    }
+    phase->setText(QString::number(wave.phaseDegrees, 'g', 17));
+    form->addRow(FormLabel("单位"), unit);
+    form->addRow(FormLabel("波形"), mode);
+    form->addRow(FormLabel("每码物理量"), scale);
+    form->addRow(FormLabel("固定值或幅值"), amplitude);
+    form->addRow(FormLabel("相位（度）"), phase);
+    form->addRow(FormLabel("质量码"), quality);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    const auto phaseMode = [phase](int index) {
+        phase->setEnabled(index != 0);
+        if (index == 0) phase->setText("0");
+    };
+    connect(mode, &QComboBox::currentIndexChanged, &dialog, phaseMode);
+    phaseMode(mode->currentIndex());
+    if (dialog.exec() != QDialog::Accepted || !(run == m_session->status().revision.run) || !m_session->canConfigure()) return;
+    bool scaleOk = false, amplitudeOk = false, phaseOk = false;
+    const SvWaveform value{SvWaveform::Mode(mode->currentIndex()), unit->currentText(),
+        scale->text().toDouble(&scaleOk), amplitude->text().toDouble(&amplitudeOk),
+        phase->text().toDouble(&phaseOk), quality->value()};
+    if (!scaleOk || !amplitudeOk || !phaseOk || !value.valid()) {
+        Feedback(UiText("请核对单位、比例、幅值、相位和质量码。"));
+        return;
+    }
+    auto scene = m_session->scenario();
+    scene.sv[key][channel.key] = value;
+    m_session->UpdateScenario(std::move(scene));
 }
 
 void IedSimWorkbench::UpdateMembers()
@@ -590,7 +843,7 @@ void IedSimWorkbench::UpdateImpact(int slot)
 
 void IedSimWorkbench::UpdateControls()
 {
-    const bool configurable = m_session->canConfigure(), model = bool(m_session->model()), running = m_session->running(), idle = !m_session->busy();
+    const bool configurable = m_session->canConfigure(), model = bool(m_session->model()), running = m_session->runtimeRunning(), idle = !m_session->busy();
     m_open->setEnabled(configurable); m_openScene->setEnabled(configurable); m_targets->setEnabled(configurable);
     m_compile->setEnabled(configurable && m_targets->currentIndex() > 0);
     for (auto* control : {m_applyScene, m_saveAs}) control->setEnabled(configurable && model);
@@ -598,9 +851,26 @@ void IedSimWorkbench::UpdateControls()
     m_name->setEnabled(configurable && model); m_port->setEnabled(configurable && model);
     m_clients->setEnabled(configurable && model);
     const bool applied = m_name->text() == m_session->scenario().name && m_port->value() == m_session->scenario().loopbackPort && m_clients->value() == m_session->scenario().maxClients;
-    m_check->setEnabled(configurable && model && applied && m_session->available() && !m_session->sourceChanged());
+    m_check->setEnabled(idle && !m_session->mmsRunning() && model && applied && m_session->available() && !m_session->sourceChanged());
+    m_stopMms->setEnabled(idle && m_session->mmsRunning());
+    const auto* goose = SelectedGoose();
+    const bool ready = idle && applied && goose && !goose->active && goose->plan.error.isEmpty() && !m_session->sourceChanged();
+    m_gooseTest->setEnabled(ready);
+    m_gooseSimulation->setEnabled(ready);
+    m_gooseCheck->setEnabled(ready);
+    m_gooseStart->setEnabled(ready && goose->checked && goose->checkedTest == m_gooseTest->isChecked() &&
+        goose->checkedSimulation == m_gooseSimulation->isChecked());
+    m_gooseStop->setEnabled(idle && goose && goose->active);
+    const auto* sv = SelectedSv();
+    const bool canCheck = idle && applied && sv && !sv->active && sv->plan.error.isEmpty() && !m_session->sourceChanged();
+    m_svConfigure->setEnabled(canCheck && configurable && m_svChannels->currentIndex().isValid());
+    m_svCheck->setEnabled(canCheck);
+    m_svStart->setEnabled(canCheck && sv->checked);
+    m_svStep->setEnabled(idle && sv && sv->active && !m_session->sourceChanged());
+    m_svCycle->setEnabled(m_svStep->isEnabled());
+    m_svStop->setEnabled(idle && sv && sv->active);
     m_start->setEnabled(m_check->isEnabled() && m_session->checked());
-    m_stop->setEnabled(running || m_session->busy()); m_cancel->setEnabled(m_session->busy() || m_session->exporting());
+    m_stop->setEnabled(m_session->running() || m_session->busy()); m_cancel->setEnabled(m_session->busy() || m_session->exporting());
     m_prev->setEnabled(model && m_cursorIndex > 0); m_next->setEnabled(model && !m_shownPage.exhausted && m_shownPage.next > m_cursors[m_cursorIndex]);
     const bool selected = model && !m_selectedKey.isEmpty();
     const auto slot = selected ? m_shownModel->slotsByKey.value(m_selectedKey, NoSlot) : NoSlot;
@@ -634,6 +904,8 @@ void IedSimWorkbench::Refresh()
         status.state == MmsServiceState::Unavailable ? UiText("MMS 构建未启用") : status.state == MmsServiceState::Faulted ? UiText("故障") : UiText("已停止");
     m_state->setText(QStringLiteral("MMS · %1 · 127.0.0.1:%2 · %3 %4/%5 · %6 %7").arg(state).arg(m_session->scenario().loopbackPort)
         .arg(UiText("客户端")).arg(status.connections).arg(m_session->scenario().maxClients).arg(UiText("监听核验")).arg(YesNo(status.listenerVerified)));
+    if (status.svActive) m_state->setText(m_state->text() + " · " + UiText("SV 预演中"));
+    if (status.gooseActive) m_state->setText(m_state->text() + " · " + UiText("GOOSE 预演中"));
     if (m_lastSessionMessage != m_session->message()) { m_lastSessionMessage = m_session->message(); m_feedback.clear(); }
     auto message = m_feedback.isEmpty() ? m_session->message() : m_feedback;
     if (message == "loading-scl") message = UiText("正在读取 SCL");
@@ -682,6 +954,11 @@ void IedSimWorkbench::Refresh()
     }
     if (m_shownModel != m_session->model()) {
         m_shownModel = m_session->model(); m_treeModel->Set(m_shownModel);
+        m_gooseModel->Rows({});
+        m_gooseKey.clear();
+        m_svModel->Rows({});
+        m_svChannelsModel->Rows({});
+        m_svKey.clear();
         m_selectedKey.clear(); m_cursors = {0}; m_cursorIndex = 0;
         m_exactKey.clear();
         { QSignalBlocker text(m_filter), fc(m_fc), scope(m_scope); m_filter->clear(); m_fc->setCurrentIndex(0); m_scope->setCurrentIndex(0); }
@@ -695,6 +972,8 @@ void IedSimWorkbench::Refresh()
         const bool newInstance = m_shownRun.instance != status.revision.run.instance;
         m_shownRun = status.revision.run;
         if (newInstance) {
+            m_gooseModel->Rows({});
+            m_gooseKey.clear();
             m_name->setText(m_session->scenario().name); m_port->setValue(m_session->scenario().loopbackPort);
             m_clients->setValue(m_session->scenario().maxClients);
             const auto old = m_scope->currentData(); const int oldIndex = m_scope->currentIndex();
@@ -704,7 +983,7 @@ void IedSimWorkbench::Refresh()
             UpdateModelInfo();
         }
         m_selectedKey.clear(); m_selectedInfo->setText(UiText("尚无选择")); m_selectionSummary->setText(UiText("尚无选择")); m_impactInfo->clear(); m_preview->clear(); m_values->clearSelection(); m_values->setCurrentIndex({});
-        m_inspectorTabs->setCurrentIndex(m_session->running() ? 1 : 2);
+        m_inspectorTabs->setCurrentIndex(m_session->runtimeRunning() ? 1 : 2);
     }
     if (isVisible() && !qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
         if (m_shownModel && (m_session->page().revision.run == status.revision.run)) m_shownPage = m_session->page(); else m_shownPage = {};
@@ -718,7 +997,11 @@ void IedSimWorkbench::Refresh()
         m_valuesModel->Rows(std::move(rows));
         if (!m_selectedKey.isEmpty() && !m_values->currentIndex().isValid()) { m_selectedKey.clear(); m_selectedInfo->setText(UiText("尚无选择")); m_selectionSummary->setText(UiText("尚无选择")); m_impactInfo->clear(); }
         m_pageInfo->setText(QStringLiteral("%1 · %2 %3 · commit %4 · %5").arg(m_cursorIndex + 1).arg(UiText("本页")).arg(m_shownPage.rows.size()).arg(m_shownPage.revision.commit).arg(m_shownPage.stale ? UiText("已停止 / 过期") : UiText("运行值")));
-        if (m_tabs->currentIndex() == 2) UpdateReports();
+        if (m_tabs->currentIndex() == 2) {
+            if (m_publications->currentIndex() == 0) UpdateReports();
+            else if (m_publications->currentIndex() == 1) UpdateGoose();
+            else UpdateSv();
+        }
         if (m_tabs->currentIndex() == 3) UpdateDiagnostics();
         QVector<QStringList> results;
         for (const auto& item : m_session->result().items) results.append({item.key, item.error.isEmpty() ? UiText("成功") : item.error});
@@ -742,6 +1025,16 @@ void IedSimWorkbench::Retranslate()
     }
     const char* pages[] = {"模型与场景", "运行变量", "报告与数据集", "诊断与审计"};
     for (int i = 0; i < 4; ++i) m_tabs->setTabText(i, UiText(pages[i]));
+    m_publications->setTabText(0, UiText("报告与数据集"));
+    m_publications->setTabText(1, UiText("GOOSE 预演"));
+    m_publications->setTabText(2, UiText("SV 预演"));
+    m_svModel->Headers({"SVCB", UiText("状态"), "svID", UiText("网络 APPID（十六进制）"), "MAC", "VLAN-ID", "PCP", "ConfRev",
+        "smpCnt", UiText("帧数"), UiText("晚发"), UiText("漏样"), UiText("饱和"), UiText("失败"), UiText("原因")});
+    m_svChannelsModel->Headers({UiText("引用"), UiText("质量引用"), UiText("单位"), UiText("每码物理量"), UiText("波形"),
+        UiText("固定值或幅值"), UiText("峰值"), UiText("相位（度）"), UiText("质量码"), "INT32", UiText("实际质量码")});
+    m_gooseModel->Headers({"GoCB", UiText("状态"), UiText("GOOSE 标识（appID / goID）"), UiText("网络 APPID（十六进制）"),
+        "MAC", "VLAN-ID", "PCP", "MinTime (ms)", "MaxTime (ms)", "stNum", "sqNum", "TTL (ms)",
+        UiText("帧数"), UiText("晚发"), UiText("失败"), "commit", UiText("原因")});
     const char* inspectorPages[] = {"对象", "值与品质", "策略", "影响"};
     for (int i = 0; i < 4; ++i) m_inspectorTabs->setTabText(i, UiText(inspectorPages[i]));
     m_filter->setPlaceholderText(UiText("引用 / 描述筛选")); m_fc->setItemText(0, UiText("全部 FC"));

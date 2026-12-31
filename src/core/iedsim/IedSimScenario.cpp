@@ -1,4 +1,5 @@
 #include "IedSimScenario.hpp"
+#include "IedSimSv.hpp"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -11,6 +12,7 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QTemporaryFile>
+#include <algorithm>
 
 namespace iec61850sim::iedsim {
 namespace {
@@ -34,6 +36,12 @@ bool HeaderValid(const Scenario& scene)
 
 bool ShapeValid(const Scenario& scene)
 {
+    if (scene.sv.size() > 64) return false;
+    for (auto stream = scene.sv.cbegin(); stream != scene.sv.cend(); ++stream) {
+        if (!Text(stream.key(), 2048) || stream->isEmpty() || stream->size() > 16) return false;
+        for (auto channel = stream->cbegin(); channel != stream->cend(); ++channel)
+            if (!Text(channel.key(), 2048) || !channel->valid()) return false;
+    }
     if (scene.maxClients < 1 || scene.maxClients > 2 || scene.controls.size() > 128) return false;
     for (auto it = scene.controls.cbegin(); it != scene.controls.cend(); ++it)
         if (!Text(it.key(), 2048) || !Text(it.value(), 2048)) return false;
@@ -84,9 +92,9 @@ QByteArray Encode(const Scenario& scene)
     const QJsonObject model{{"sourceFile", scene.sourceFile}, {"sha256", QString::fromLatin1(identity.sha256)},
         {"ied", identity.target.ied}, {"accessPoint", identity.target.accessPoint}, {"serverPath", identity.target.serverPath}};
     QJsonObject network{{"address", "127.0.0.1"}, {"port", int(scene.loopbackPort)}};
-    const bool extended = scene.maxClients != 1 || !scene.controls.isEmpty();
+    const bool extended = scene.maxClients != 1 || !scene.controls.isEmpty() || !scene.sv.isEmpty();
     if (extended) network.insert("maxClients", scene.maxClients);
-    QJsonObject root{{"format", Format}, {"schemaVersion", extended ? 2 : 1}, {"modelVersion", ModelVersion},
+    QJsonObject root{{"format", Format}, {"schemaVersion", !scene.sv.isEmpty() ? 3 : extended ? 2 : 1}, {"modelVersion", ModelVersion},
         {"profile", ProtocolProfile}, {"name", scene.name}, {"model", model},
         {"network", network},
         {"fields", fields}, {"groups", groups}, {"favorites", QJsonArray::fromStringList(scene.favorites)},
@@ -96,6 +104,23 @@ QByteArray Encode(const Scenario& scene)
         for (auto it = scene.controls.cbegin(); it != scene.controls.cend(); ++it)
             controls.append(QJsonObject{{"control", it.key()}, {"feedback", it.value()}});
         root.insert("controls", controls);
+    }
+    if (!scene.sv.isEmpty()) {
+        QJsonArray streams;
+        for (auto stream = scene.sv.cbegin(); stream != scene.sv.cend(); ++stream) {
+            QJsonArray channels;
+            for (auto it = stream->cbegin(); it != stream->cend(); ++it) {
+                const auto& wave = it.value();
+                const auto mode = wave.mode == SvWaveform::Mode::Fixed ? "fixed" :
+                    wave.mode == SvWaveform::Mode::Peak ? "peak" : "rms";
+                channels.append(QJsonObject{{"key", it.key()}, {"mode", mode}, {"unit", wave.unit},
+                    {"unitsPerCode", wave.unitsPerCode}, {"amplitude", wave.amplitude},
+                    {"phaseDegrees", wave.phaseDegrees}, {"quality", wave.quality}});
+            }
+            streams.append(QJsonObject{{"key", stream.key()}, {"channels", channels}});
+        }
+        root.insert("sv", QJsonObject{{"frequencyHz", SvScheduler::FrequencyHz},
+            {"samplesPerSecond", SvScheduler::SamplesPerSecond}, {"asduPerFrame", 1}, {"streams", streams}});
     }
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
@@ -118,13 +143,13 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
     if (error.error != QJsonParseError::NoError || !document.isObject() || root["format"] != Format)
         return QStringLiteral("scene-invalid-json-or-format");
     const int version = root["schemaVersion"].toInt();
-    if ((version != 1 && version != 2) || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
+    if ((version < 1 || version > 3) || root["modelVersion"] != ModelVersion || root["profile"] != ProtocolProfile)
         return QStringLiteral("scene-version-or-profile-unsupported");
 
     const auto model = root["model"].toObject();
     const auto network = root["network"].toObject();
     const int port = network["port"].toInt(-1);
-    if (root.size() != (version == 1 ? 11 : 12) || (version == 2 && !root["controls"].isArray()) ||
+    if (root.size() != 10 + version || (version >= 2 && !root["controls"].isArray()) ||
         model.size() != 5 || network.size() != (version == 1 ? 2 : 3) || network["address"] != "127.0.0.1" ||
         port < 1024 || port > 65535 || !root["fields"].isArray() || !root["groups"].isArray() ||
         !root["reports"].isArray() || !Members(root["favorites"], scene.favorites))
@@ -185,6 +210,34 @@ QString Decode(const QByteArray& bytes, Scenario& scene, Scl::TaskControl* task)
         if (obj.size() != 2 || scene.controls.contains(key)) return QStringLiteral("scene-invalid-control");
         scene.controls.insert(key, obj["feedback"].toString());
     }
+    if (version == 3) {
+        const auto sv = root["sv"].toObject();
+        const auto streams = sv["streams"].toArray();
+        if (sv.size() != 4 || sv["frequencyHz"] != SvScheduler::FrequencyHz ||
+            sv["samplesPerSecond"] != SvScheduler::SamplesPerSecond || sv["asduPerFrame"] != 1 ||
+            streams.isEmpty() || streams.size() > 64) return "scene-sv-profile";
+        for (const auto& entry : streams) {
+            Scl::checkpoint(task);
+            const auto stream = entry.toObject();
+            const auto key = stream["key"].toString();
+            const auto channels = stream["channels"].toArray();
+            if (stream.size() != 2 || scene.sv.contains(key) || channels.isEmpty() || channels.size() > 16)
+                return "scene-sv-stream";
+            auto& settings = scene.sv[key];
+            for (const auto& item : channels) {
+                const auto obj = item.toObject();
+                const auto member = obj["key"].toString();
+                const auto mode = obj["mode"].toString();
+                if (obj.size() != 7 || settings.contains(member) || !obj["amplitude"].isDouble() ||
+                    !obj["phaseDegrees"].isDouble() || !obj["unitsPerCode"].isDouble() ||
+                    (mode != "fixed" && mode != "peak" && mode != "rms")) return "scene-sv-channel";
+                const auto kind = mode == "fixed" ? SvWaveform::Mode::Fixed :
+                    mode == "peak" ? SvWaveform::Mode::Peak : SvWaveform::Mode::Rms;
+                settings.insert(member, {kind, obj["unit"].toString(), obj["unitsPerCode"].toDouble(),
+                    obj["amplitude"].toDouble(), obj["phaseDegrees"].toDouble(), obj["quality"].toInt(-1)});
+            }
+        }
+    }
     return ShapeValid(scene) ? QString() : QStringLiteral("scene-invalid-shape");
 }
 
@@ -226,6 +279,21 @@ PreparedScenario PrepareScenario(const Scenario& scene, const Model& model, Scl:
     if (!(scene.identity == model.identity)) return {QStringLiteral("scene-model-mismatch"), {}};
     if (!model.complete() || !HeaderValid(scene) || !ShapeValid(scene))
         return {QStringLiteral("scene-invalid-or-model-incomplete"), {}};
+    if (!scene.sv.isEmpty()) {
+        SvScheduler check({});
+        check.Load(model, scene);
+        for (auto it = scene.sv.cbegin(); it != scene.sv.cend(); ++it) {
+            Scl::checkpoint(task);
+            const auto& states = check.states();
+            const auto found = std::find_if(states.begin(), states.end(), [&](const auto& s) { return s.plan.key == it.key(); });
+            if (found == states.end() || !found->plan.error.isEmpty()) return {"scene-sv-stream-unbound", {}};
+            for (auto channel = it->cbegin(); channel != it->cend(); ++channel) {
+                const auto& members = found->plan.channels;
+                if (std::none_of(members.begin(), members.end(), [&](const auto& c) { return c.key == channel.key(); }))
+                    return {"scene-sv-channel-unbound", {}};
+            }
+        }
+    }
     PreparedScenario prepared;
     for (auto it = scene.fields.cbegin(); it != scene.fields.cend(); ++it) {
         Scl::checkpoint(task);

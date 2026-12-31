@@ -17,11 +17,12 @@ def run(args):
     system = Path(os.environ["SystemRoot"])
     clean = dict(os.environ, PATH=os.pathsep.join((str(system / "System32"), str(system))))
     results = []
-    for profile in ("multi", "buffered"):
+    for profile in (("multi",) if args.goose_preview else ("multi", "buffered")):
+        server_profile = "goose" if args.goose_preview else profile
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
-        with Process([args.server, str(port), profile], root / f"{profile}-server.log", clean) as host:
+        with Process([args.server, str(port), server_profile], root / f"{profile}-server.log", clean) as host:
             host.expect("READY")
             host.send("s")
             host.expect("START ")
@@ -32,6 +33,8 @@ def run(args):
                     line = client.read(timeout=15)
                     if line == "CONTROL_OK":
                         host.send("c")
+                        if args.goose_preview:
+                            require(host.expect("GOOSE ") == "GOOSE commit=2 stNum=2 stopped=Fast active=Slow", "control preview")
                         require(host.expect("CONTROL ") == "CONTROL direct=1 sbo=1 directRev=1 sboRev=1", "exact runtime feedback")
                         client.send("c")
                     elif line == "DISCONNECTED":
@@ -73,4 +76,5 @@ if __name__ == "__main__":
     parser.add_argument("--java", required=True)
     parser.add_argument("--classpath", required=True)
     parser.add_argument("--evidence", required=True, type=Path)
+    parser.add_argument("--goose-preview", action="store_true")
     run(parser.parse_args())

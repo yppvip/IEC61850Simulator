@@ -116,6 +116,10 @@ ObservationService 校验 UUID/kind/指纹/IED/完整键，共享变量采样和
 
 [T4.4](Tasks/Task4.md#t44-报告扩展与控制联动) 扩展同一动态模型和所有者线程。场景 v2 记录客户端上限和 `ctlModel`→Boolean ST 完整键映射；普通单客户端场景兼容 v1。URCB 采用协议关联占用；BRCB 因固定库的 IP 所有者语义限单客户端，16 KiB/RCB，断链 10 s 后禁止续传直至成功 PurgeBuf。读回调预算 1000/s/关联，SP 写 100/s/关联。控制在协议库选择/执行状态机中核验 SPC normal 型式、关联、时间、origin/ctlNum、强制锁及明确反馈权限，`Runtime::SubmitControl` 与手动/MMS 写共享提交、revision 和报告镜像。控制字段和 SPC CF 为协议配置所有，反馈动作只提交一次，不重试。正常安全型使用同步服务结果，增强安全型及其 CommandTermination 留待独立档案验证。
 
+[T4.5](Tasks/Task4.md#t45-goose-内存预演) 的 `GooseScheduler` 在运行所有者线程生成和调度有界计划。装载时复用 `SclTaskIndex::FindStream`、MMS 端点及编译后的 FCDA 叶槽位，协议编码在 `src/iec61850/goose/GooseFrame.cpp`。Runtime 完成整批写入后同步通知调度器，按变更槽位生成完整有序快照；同值、强制标志和无关提交不增加 stNum。5 ms 所有者定时器轮询最多 4 个块的单调截止时间，错过时记录晚发并从实际时刻重新调度，避免补发突发。启动票据绑定完整键、代次和运行 revision。预演使用同步内存 transport，独立于 MMS 开关，保留最新帧与状态；实机链路需单独适配和验收。
+
+[T4.6](Tasks/Task4.md#t46-sv-离线预演) 的 `SvScheduler` 复用 SCL 快照的 SVCB、端点和有序成员索引。唯一明确的 SAV 叶对形成通道，比例和波形意图经场景 v3 绑定完整控制块与成员键。每流独立预检代次，`Tick` 接收纳秒单调虚拟时间，`Advance` 每次最多推进 4000 个样本并检查取消。整组波形通过 `Queue` 在下一帧边界生效，比例或单位变化须重启。内存编码器 `SvFrame` 预先确定 BER 结构和字段偏移，只更新计数及通道字。离线调度由所有者显式推进，独立于 MMS/GOOSE 定时器，保留最新成功帧和有界统计。
+
 ## 单位修订
 
 只读规则投影与 SclEditCore 的写许可独立。正式页支持提案、影响预览、撤销/重做；`IEC61850_ENABLE_SCL_UNIT_EXPORT` 默认 OFF。ON 只对冻结自建样本的 SHA/作用域及独立工程约束开放，真实工程保持提案模式。

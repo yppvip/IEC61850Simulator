@@ -53,7 +53,9 @@ int main(int argc, char** argv)
     const auto port = QString::fromLatin1(argv[1]).toUShort(&ok);
     Check(ok && port >= 1024 && MmsService::Available(), "invalid harness configuration");
     const QString profile = argc == 3 ? QString::fromLatin1(argv[2]) : QString();
-    const auto compiled = CompileFile(Root + (profile.isEmpty() ? "/LoopbackModel.scd" : "/ExtendedModel.scd"));
+    const auto fixture = profile.isEmpty() ? "/LoopbackModel.scd" :
+        profile == "goose" ? "/GooseModel.scd" : "/ExtendedModel.scd";
+    const auto compiled = CompileFile(Root + fixture);
     if (compiled.model) for (const auto& diag : compiled.model->diagnostics)
         if (diag.blocking) std::fprintf(stderr, "DIAG %s %d\n", qPrintable(diag.code), diag.node);
     Check(compiled.status == CompileResult::Status::Ready, "SCL compilation");
@@ -65,7 +67,7 @@ int main(int argc, char** argv)
     if (!profile.isEmpty()) {
         scene.controls["LAB_DOMAIN/GGIO1$CF$Ctl1$ctlModel"] = StatusKey;
         scene.controls["LAB_DOMAIN/GGIO1$CF$Ctl2$ctlModel"] = "LAB_DOMAIN/GGIO1$ST$Ctl2$stVal";
-        if (profile == "multi") {
+        if (profile == "multi" || profile == "goose") {
             scene.maxClients = 2;
             scene.reports["LAB_DOMAIN/LLN0$ReportControl$Disabled$1"] = true;
             scene.reports["LAB_DOMAIN/LLN0$ReportControl$Updates$1"] = true;
@@ -92,6 +94,13 @@ int main(int argc, char** argv)
             if (!error.isEmpty()) std::printf("FAULT %s %s\n", qPrintable(error), qPrintable(status.errorKey));
             else {
                 Check(status.listenerVerified, "verified listener");
+                if (profile == "goose") {
+                    for (int i = 0; i < 2; ++i) {
+                        const auto key = status.goose[i].plan.key;
+                        Check(service.CheckGoose(key, false, false).isEmpty(), "GOOSE preview check");
+                        Check(service.StartGoose(key, service.Status().goose[i].generation).isEmpty(), "GOOSE preview start");
+                    }
+                }
                 std::printf("START pid=%lu port=%u\n", (unsigned long)GetCurrentProcessId(), port);
             }
             break;
@@ -123,6 +132,21 @@ int main(int argc, char** argv)
             break;
         case 'c': {
             const auto direct = ReadField(service, StatusKey);
+            if (profile == "goose") {
+                const auto status = service.Status();
+                const auto& fast = status.goose[0];
+                const auto& slow = status.goose[1];
+                Check(direct.source == ValueSource::Control && fast.commit == slow.commit &&
+                    fast.frame.stNum == 2 && slow.frame.stNum == 2 && fast.commit == 2, "control preview commit");
+                bool found = false;
+                for (const auto& event : status.audit)
+                    if (event.action == "control-feedback" && event.revision.commit == fast.commit) found = true;
+                Check(found, "matching control audit");
+                service.StopGoose(fast.plan.key, fast.generation);
+                Check(service.Status().goose[1].active && service.Status().listenerVerified, "independent stop");
+                std::printf("GOOSE commit=%llu stNum=%u stopped=Fast active=Slow\n",
+                    (unsigned long long)fast.commit, fast.frame.stNum);
+            }
             const auto sbo = ReadField(service, "LAB_DOMAIN/GGIO1$ST$Ctl2$stVal");
             std::printf("CONTROL direct=%d sbo=%d directRev=%llu sboRev=%llu\n",
                 int(std::get<bool>(direct.value)), int(std::get<bool>(sbo.value)),
@@ -152,6 +176,7 @@ int main(int argc, char** argv)
             DWORD immediateHandles = 0;
             Check(GetProcessHandleCount(GetCurrentProcess(), &immediateHandles), "handle count");
             const auto stopMs = elapsed.elapsed();
+            Check(!after.gooseActive, "preview cleanup");
             Check(after.state == MmsServiceState::Stopped && after.releaseVerified, "stop verification");
             Check(!after.listenerVerified && after.connections == 0 && after.client.isEmpty(), "stop cleanup");
             const auto page = service.QueryValues({Setpoint});

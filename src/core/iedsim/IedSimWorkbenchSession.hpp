@@ -19,7 +19,9 @@ public:
     bool busy() const { return m_busy || m_loading || m_stopping; }
     bool loadingScl() const { return m_loading; }
     Scl::TaskStage sclStage() const { return m_scl.stage(); }
-    bool running() const { return m_status.state == MmsServiceState::Running; }
+    bool mmsRunning() const { return m_status.state == MmsServiceState::Running; }
+    bool runtimeRunning() const { return mmsRunning() || m_status.gooseActive; }
+    bool running() const { return runtimeRunning() || m_status.svActive; }
     bool canConfigure() const { return !busy() && !running(); }
     bool checked() const { return m_checked; }
     bool exporting() const { return bool(m_exportControl); }
@@ -46,6 +48,14 @@ public:
     void CheckStart();
     void Start();
     void Stop();
+    void StopMms();
+    void CheckGoose(const QString& key, bool test, bool simulation);
+    void StartGoose(const QString& key, quint64 generation);
+    void StopGoose(const QString& key, quint64 generation);
+    void CheckSv(const QString& key);
+    void StartSv(const QString& key, quint64 generation);
+    void AdvanceSv(const QString& key, quint64 generation, int count);
+    void StopSv(const QString& key, quint64 generation);
     void Cancel();
     void Shutdown();
     void SetQuery(Query);
@@ -59,6 +69,7 @@ signals:
 
 private:
     template<class Work, class Finish> void Run(Work work, Finish finish);
+    void SvCommand(const QString& key, quint64 generation, int count);
     void Parsed();
     void CompileTarget(std::shared_ptr<const SclSnapshot>, Target, std::optional<ReadSceneResult>);
     void Refresh();

@@ -125,6 +125,7 @@ void Runtime::Publish(CommitResult& result, const CommitClock& clock)
         m_monotonic = clock.monotonicMs;
     }
     result.revision = revision();
+    if (m_observer && !result.changes.isEmpty()) m_observer(result, clock);
 }
 
 const ValueRecord* Runtime::Record(SlotId slot) const

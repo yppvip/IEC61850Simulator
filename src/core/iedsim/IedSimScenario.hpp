@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IedSimModel.hpp"
+#include "IedSimSvWaveform.hpp"
 #include <optional>
 
 namespace iec61850sim::iedsim {
@@ -24,6 +25,7 @@ struct Scenario {
     QMap<QString, QStringList> groups;
     QStringList favorites;
     QMap<QString, bool> reports;
+    QMap<QString, SvSettings> sv;
     QMap<QString, QString> controls; // Exact CF ctlModel key -> explicit Boolean ST feedback key.
 };
 

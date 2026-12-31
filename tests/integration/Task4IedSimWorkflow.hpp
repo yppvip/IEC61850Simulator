@@ -233,6 +233,169 @@ void MainWindowBaselineTest::IedSimExtendedWorkflow()
     window.close();
 }
 
+void MainWindowBaselineTest::IedSimGooseWorkflow()
+{
+    if (!QCoreApplication::arguments().contains("IedSimGooseWorkflow")) QSKIP("Dedicated GOOSE workflow");
+    using namespace iec61850sim;
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    IsolateSettings(temporary.path());
+    MainWindow window;
+    window.resize(1000, 650);
+    window.show();
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
+    auto* view = window.findChild<IedSimWorkbench*>();
+    QVERIFY(view);
+    auto* session = view->Session();
+    auto* pages = view->findChild<QTabWidget*>("IedSimPages");
+    auto* publications = view->findChild<QTabWidget*>("IedSimPublications");
+    QVERIFY(pages && publications);
+    pages->setCurrentIndex(2);
+    publications->setCurrentIndex(1);
+    auto* table = view->findChild<QTableView*>("IedSimGoose");
+    auto* start = view->findChild<QPushButton*>("IedSimGooseStart");
+    auto* check = view->findChild<QPushButton*>("IedSimGooseCheck");
+    auto* stop = view->findChild<QPushButton*>("IedSimGooseStop");
+    QVERIFY(table && start && check && stop);
+    QVERIFY(!start->isEnabled() && !check->isEnabled());
+    const auto path = temporary.filePath("GooseModel.scd");
+    QVERIFY(QFile::copy(QStringLiteral(IED_SIM_FIXTURE_DIR "/GooseModel.scd"), path));
+    session->OpenScl(path);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    view->findChild<QComboBox*>("IedSimTargets")->setCurrentIndex(1);
+    view->findChild<QPushButton*>("IedSimCompile")->click();
+    QTRY_VERIFY(!session->busy() && session->model());
+    QTRY_COMPARE(table->model()->rowCount(), 3);
+    QVERIFY(!table->currentIndex().isValid());
+    table->setCurrentIndex(table->model()->index(2, 0));
+    QVERIFY(!check->isEnabled());
+    table->setCurrentIndex(table->model()->index(0, 0));
+    QCOMPARE(table->model()->index(0, 3).data().toString(), QString("0042"));
+    auto* test = view->findChild<QCheckBox*>("IedSimGooseTest");
+    QVERIFY(test);
+    test->setChecked(true);
+    QVERIFY(check->isEnabled() && !start->isEnabled());
+    check->click();
+    QTRY_VERIFY(!session->busy() && start->isEnabled());
+    test->setChecked(false);
+    QVERIFY(!start->isEnabled());
+    test->setChecked(true);
+    start->click();
+    QTRY_VERIFY(!session->busy() && session->status().goose[0].active);
+    QVERIFY(!session->status().listenerVerified);
+    QTRY_VERIFY(session->status().goose[0].frames > 1);
+    table->setCurrentIndex(table->model()->index(1, 0));
+    QVERIFY(!test->isChecked());
+    check->click();
+    QTRY_VERIFY(!session->busy() && start->isEnabled());
+    start->click();
+    QTRY_VERIFY(!session->busy() && session->status().goose[1].active);
+    if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
+        theme->ApplyLanguage("en");
+        QCOMPARE(table->currentIndex().row(), 1);
+        QVERIFY(session->status().goose[0].active && session->status().goose[1].active);
+        theme->ApplyLanguage("zh");
+    }
+    stop->click();
+    QTRY_VERIFY(!session->busy() && !session->status().goose[1].active);
+    QVERIFY(session->status().goose[0].active);
+    const auto frames = session->status().goose[0].frames;
+    QTRY_VERIFY(session->status().goose[0].frames > frames);
+    view->findChild<QPushButton*>("IedSimStop")->click();
+    QTRY_VERIFY(!session->busy() && !session->running());
+    QVERIFY(!session->status().gooseActive);
+    window.close();
+}
+
+void MainWindowBaselineTest::IedSimSvWorkflow()
+{
+    if (!QCoreApplication::arguments().contains("IedSimSvWorkflow")) QSKIP("Dedicated SV workflow");
+    using namespace iec61850sim;
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    IsolateSettings(temporary.path());
+    MainWindow window;
+    window.resize(1000, 650);
+    window.show();
+    window.findChild<QAction*>("ShowModuleSimulation")->trigger();
+    window.findChild<QComboBox*>("SimulationMode")->setCurrentIndex(1);
+    auto* view = window.findChild<IedSimWorkbench*>();
+    QVERIFY(view);
+    auto* session = view->Session();
+    view->findChild<QTabWidget*>("IedSimPages")->setCurrentIndex(2);
+    view->findChild<QTabWidget*>("IedSimPublications")->setCurrentIndex(2);
+    auto* table = view->findChild<QTableView*>("IedSimSv");
+    auto* channels = view->findChild<QTableView*>("IedSimSvChannels");
+    auto* configure = view->findChild<QPushButton*>("IedSimSvConfigure");
+    auto* check = view->findChild<QPushButton*>("IedSimSvCheck");
+    auto* start = view->findChild<QPushButton*>("IedSimSvStart");
+    auto* step = view->findChild<QPushButton*>("IedSimSvStep");
+    auto* cycle = view->findChild<QPushButton*>("IedSimSvCycle");
+    auto* stop = view->findChild<QPushButton*>("IedSimSvStop");
+    QVERIFY(table && channels && configure && check && start && step && cycle && stop);
+    QVERIFY(!start->isEnabled() && !check->isEnabled());
+    const auto path = temporary.filePath("SvModel.scd");
+    QVERIFY(QFile::copy(QStringLiteral(IED_SIM_FIXTURE_DIR "/SvModel.scd"), path));
+    session->OpenScl(path);
+    QTRY_VERIFY(!session->busy() && !session->targets().isEmpty());
+    view->findChild<QComboBox*>("IedSimTargets")->setCurrentIndex(1);
+    view->findChild<QPushButton*>("IedSimCompile")->click();
+    QTRY_VERIFY(!session->busy() && session->model());
+    QTRY_COMPARE(table->model()->rowCount(), 2);
+    QVERIFY(!table->currentIndex().isValid());
+    table->setCurrentIndex(table->model()->index(0, 0));
+    QCOMPARE(table->model()->index(0, 3).data().toString(), QString("4001"));
+    QTRY_COMPARE(channels->model()->rowCount(), 4);
+    check->click();
+    QTRY_VERIFY(!session->busy() && session->message() == "sv-channel-unconfigured");
+    QVERIFY(!start->isEnabled());
+    for (int i = 0; i < 4; ++i) {
+        channels->setCurrentIndex(channels->model()->index(i, 0));
+        QVERIFY(configure->isEnabled());
+        QTimer::singleShot(0, &window, [i] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            dialog->findChild<QComboBox*>("IedSimSvUnit")->setCurrentIndex(i == 3 ? 1 : 0);
+            dialog->findChild<QComboBox*>("IedSimSvMode")->setCurrentIndex(i == 3 ? 0 : 2);
+            dialog->findChild<QLineEdit*>("IedSimSvScale")->setText(i == 3 ? "0.01" : "0.001");
+            dialog->findChild<QLineEdit*>("IedSimSvAmplitude")->setText(i == 3 ? "-123.45" : "100");
+            dialog->findChild<QLineEdit*>("IedSimSvPhase")->setText(i == 1 ? "-120" : i == 2 ? "120" : "0");
+            dialog->accept();
+        });
+        configure->click();
+        QTRY_VERIFY(!session->busy() && session->scenario().sv.value("LAB_DOMAIN/LLN0$SampledValueControl$Primary").size() == i + 1);
+    }
+    check->click();
+    QTRY_VERIFY(!session->busy() && start->isEnabled());
+    start->click();
+    QTRY_VERIFY(!session->busy() && session->status().svActive);
+    QVERIFY(!session->status().listenerVerified && !configure->isEnabled());
+    step->click();
+    QTRY_COMPARE(session->status().sv[0].sampleIndex, 1u);
+    cycle->click();
+    QTRY_COMPARE(session->status().sv[0].sampleIndex, 81u);
+    QCOMPARE(channels->model()->index(3, 9).data().toString(), QString("-12345"));
+    QVERIFY(view->findChild<QLabel*>("IedSimSvInfo")->text().contains("smpSynch=0"));
+    if (auto* theme = qApp->findChild<ThemeManager*>("UiThemeManager")) {
+        theme->ApplyLanguage("en");
+        QCOMPARE(table->currentIndex().row(), 0);
+        QCOMPARE(session->status().sv[0].frames, 82u);
+        theme->ApplyLanguage("zh");
+    }
+    stop->click();
+    QTRY_VERIFY(!session->busy() && !session->running());
+    const auto scene = temporary.filePath("Sv.iedsim.json");
+    session->SaveScene(scene, false);
+    QTRY_VERIFY(!session->busy() && session->sceneRevision());
+    session->OpenScene(scene);
+    QTRY_VERIFY(!session->busy() && !session->running());
+    QCOMPARE(session->status().sv[0].frames, 0u);
+    QCOMPARE(session->status().sv[0].plan.channels[1].waveform.phaseDegrees, -120.0);
+    QVERIFY(!session->status().sv[0].checked);
+    window.close();
+}
+
 void MainWindowBaselineTest::IedSimScale_data()
 {
     QTest::addColumn<int>("leaves");
